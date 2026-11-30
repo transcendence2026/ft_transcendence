@@ -26,11 +26,11 @@ const API_BASE_URL =
       : "";
 
 const NAV_ITEMS = [
-  { id: "flux", label: "INICIO", icon: Compass, href: "/dashboard" },
-  { id: "curiosities", label: "EXPLORAR", icon: Search, href: "/discover" },
-  { id: "cave", label: "RESERVAS Y BODEGA", icon: Wine, href: "/reservations" },
-  { id: "salons", label: "MENSAJES", icon: MessageCircle, href: "/chat" },
-  { id: "atelier", label: "NOTIFICACIONES", icon: Bell, href: "/notifications" },
+  { id: "flux", label: "HOME", icon: Compass, href: "/dashboard" },
+  { id: "curiosities", label: "EXPLORE", icon: Search, href: "/discover" },
+  { id: "cave", label: "RESERVATIONS & CELLAR", icon: Wine, href: "/reservations" },
+  { id: "salons", label: "MENSSAGES", icon: MessageCircle, href: "/chat" },
+  { id: "atelier", label: "NOTIFICATIONS", icon: Bell, href: "/notifications" },
 ];
 
 interface AppLayoutProps {
@@ -139,7 +139,7 @@ export default function AppLayout({
           <div className="flex h-[80px] items-center justify-between border-b border-white/5 px-6">
             <div>
               <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                PANEL PRINCIPAL
+                DASHBOARD
               </p>
               <h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">Mi Espacio</h2>
             </div>
@@ -148,7 +148,7 @@ export default function AppLayout({
 
           <div className="px-4 pt-6">
             <p className="px-3 pb-2 text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-              MENÚ
+              MENU
             </p>
             <nav aria-label="Main navigation" className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
@@ -184,14 +184,14 @@ export default function AppLayout({
               <div>
                 <p className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">TasteSync</p>
                 <p className="text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-                  RESTAURANTE Y RESERVAS
+                  RESTAURANT & RESERVATIONS
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 border border-amber-500/10 bg-[#1d1b1a] px-3 py-1">
               <span className="size-1.5 rounded-full bg-[#fabc4d]" />
               <span className="text-[11px] font-bold tracking-[1.98px] text-[#fabc4d] uppercase">
-                EN LÍNEA
+                ONLINE
               </span>
             </div>
           </div>
@@ -234,7 +234,7 @@ export default function AppLayout({
                   <div className="flex items-start justify-between gap-4 border-b border-white/5 pb-3">
                     <div>
                       <p className="text-[11px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-                        CENTRO DE AVISOS
+                        NOTIFICATIONS CENTER
                       </p>
                       <h2 className="mt-1 text-[20px] text-[#e6e1df]">Notificaciones</h2>
                     </div>
@@ -244,14 +244,14 @@ export default function AppLayout({
                         onClick={() => markAllAsRead()}
                         className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
                       >
-                        Marcar leídas
+                        Mark as read
                       </button>
                     )}
                   </div>
                   <div className="max-h-64 overflow-y-auto py-2">
                     {notification.length === 0 ? (
                       <p className="py-5 text-center text-[12px] text-[#a88a83]">
-                        No tienes notificaciones nuevas.
+                        You have no new notifications.
                       </p>
                     ) : (
                       notification.slice(0, 5).map((item) => (
@@ -281,7 +281,7 @@ export default function AppLayout({
                     }}
                     className="mt-2 w-full border border-[#fabc4d]/30 bg-[#2b2a28] px-3 py-2 text-[11px] font-bold tracking-[1px] text-[#fabc4d] uppercase transition-colors hover:bg-[#fabc4d]/10"
                   >
-                    Ver todas las notificaciones
+                    View all notifications
                   </button>
                 </div>
               )}
@@ -295,7 +295,7 @@ export default function AppLayout({
               <div className="text-right">
                 <p className="text-[12px] text-[#e6e1df]">{username}</p>
                 <p className="text-[11px] font-bold tracking-[0.55px] text-[#a88a83] uppercase">
-                  MI PERFIL
+                  MY PROFILE
                 </p>
               </div>
               {(() => {
