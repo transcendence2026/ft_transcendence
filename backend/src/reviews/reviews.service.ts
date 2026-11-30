@@ -103,18 +103,18 @@ export class ReviewsService {
       select: { senderId: true, receiverId: true },
     });
 
-    friendships.forEach((friendship) => {
+    for (const friendship of friendships) {
       const receiverId = friendship.senderId === authorId
         ? friendship.receiverId
         : friendship.senderId;
-      this.eventEmitter.emit('notification.create', {
+      await this.eventEmitter.emitAsync('notification.create', {
         senderId: authorId,
         receiverId,
         type,
         message,
         requestId: reviewId,
       });
-    });
+    }
   }
 
   private async assertOwner(id: string, authorId: string) {

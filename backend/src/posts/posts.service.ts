@@ -96,7 +96,7 @@ export class PostsService {
     await this.prisma.postLike.create({ data: { postId, userId } });
 
     if (post.authorId !== userId) {
-      this.eventEmitter.emit('notification.create', {
+      await this.eventEmitter.emitAsync('notification.create', {
         senderId: userId,
         receiverId: post.authorId,
         type: 'like',
@@ -121,12 +121,14 @@ export class PostsService {
       select: { id: true, username: true },
     });
     
-    users.forEach((user) => this.eventEmitter.emit('notification.create', {
-      senderId,
-      receiverId: user.id,
-      type: 'mention',
-      message: `Te han mencionado en una publicación.`,
-    }));
+    for (const user of users) {
+      await this.eventEmitter.emitAsync('notification.create', {
+        senderId,
+        receiverId: user.id,
+        type: 'mention',
+        message: `Te han mencionado en una publicación.`,
+      });
+    }
   }
 
   private async notifyFriendsOfPost(
@@ -143,18 +145,18 @@ export class PostsService {
       select: { senderId: true, receiverId: true },
     });
 
-    friendships.forEach((friendship) => {
+    for (const friendship of friendships) {
       const receiverId = friendship.senderId === authorId
         ? friendship.receiverId
         : friendship.senderId;
-      this.eventEmitter.emit('notification.create', {
+      await this.eventEmitter.emitAsync('notification.create', {
         senderId: authorId,
         receiverId,
         type,
         message,
         requestId: postId,
       });
-    });
+    }
   }
 
   async update(id: string, authorId: string, dto: UpdatePostDto) {

@@ -43,7 +43,7 @@ export class FriendsService {
         });
       }
 
-      this.eventEmitter.emit('notification.create', {
+      await this.eventEmitter.emitAsync('notification.create', {
         senderId,
         receiverId,
         type: 'friend_request',
@@ -69,7 +69,7 @@ export class FriendsService {
       data: { status: FriendshipStatus.ACCEPTED },
       include: { sender: { select: userSummary } },
     });
-    this.eventEmitter.emit('notification.create', {
+    await this.eventEmitter.emitAsync('notification.create', {
       senderId: receiverId,
       receiverId: request.senderId,
       type: 'friend_accepted',
@@ -87,7 +87,7 @@ export class FriendsService {
       where: { id: requestId },
       data: { status: FriendshipStatus.DECLINED },
     });
-    this.eventEmitter.emit('notification.create', {
+    await this.eventEmitter.emitAsync('notification.create', {
       senderId: receiverId,
       receiverId: request.senderId,
       type: 'friend_rejected',
@@ -103,7 +103,7 @@ export class FriendsService {
     if (request.senderId !== senderId) throw new ForbiddenException('Only the sender can cancel this request');
     if (request.status !== FriendshipStatus.PENDING) throw new ConflictException('This request is no longer pending');
     const deleted = await this.prisma.friendship.delete({ where: { id: requestId } });
-    this.eventEmitter.emit('notification.create', {
+    await this.eventEmitter.emitAsync('notification.create', {
       senderId,
       receiverId: request.receiverId,
       type: 'friend_request_cancelled',
@@ -126,7 +126,7 @@ export class FriendsService {
     if (!friendship) throw new NotFoundException('Friendship not found');
 
     const deleted = await this.prisma.friendship.delete({ where: { id: friendship.id } });
-    this.eventEmitter.emit('notification.create', {
+    await this.eventEmitter.emitAsync('notification.create', {
       senderId: userId,
       receiverId: friendId,
       type: 'friend_removed',

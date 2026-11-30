@@ -20,12 +20,12 @@ describe('FriendsService notifications', () => {
         }),
       },
     };
-    const eventEmitter = { emit: jest.fn() };
+    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.acceptRequest('request-1', 'accepter-1');
 
-    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'accepter-1',
       receiverId: 'requester-1',
       type: 'friend_accepted',
@@ -49,12 +49,12 @@ describe('FriendsService notifications', () => {
         }),
       },
     };
-    const eventEmitter = { emit: jest.fn() };
+    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.rejectRequest('request-2', 'rejecter-1');
 
-    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'rejecter-1',
       receiverId: 'requester-2',
       type: 'friend_rejected',
@@ -76,12 +76,12 @@ describe('FriendsService notifications', () => {
         delete: jest.fn().mockResolvedValue(request),
       },
     };
-    const eventEmitter = { emit: jest.fn() };
+    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.cancelRequest('request-3', 'sender-1');
 
-    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'sender-1',
       receiverId: 'receiver-1',
       type: 'friend_request_cancelled',
@@ -103,12 +103,12 @@ describe('FriendsService notifications', () => {
         delete: jest.fn().mockResolvedValue(friendship),
       },
     };
-    const eventEmitter = { emit: jest.fn() };
+    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.removeFriend('user-2', 'user-1');
 
-    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'user-1',
       receiverId: 'user-2',
       type: 'friend_removed',

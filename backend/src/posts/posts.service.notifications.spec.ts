@@ -25,19 +25,19 @@ describe('PostsService notifications', () => {
         ]),
       },
     };
-    const eventEmitter = { emit: jest.fn() };
+    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
     const service = new PostsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.create('author-1', { title: 'Hello', content: 'world' });
 
-    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'author-1',
       receiverId: 'friend-1',
       type: 'post_created',
       message: 'Tu amigo ha publicado algo nuevo.',
       requestId: 'post-1',
     });
-    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'author-1',
       receiverId: 'friend-2',
       type: 'post_created',

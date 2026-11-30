@@ -114,7 +114,7 @@ export class WebsocketGateway {
     const savedMessage = await this.messagesService.createMessage(client.userId, data.receiverId, data.text)
 
     if (client.userId !== data.receiverId) {
-      this.eventEmitter.emit('notification.create', {
+      await this.eventEmitter.emitAsync('notification.create', {
         senderId: client.userId,
         receiverId: data.receiverId,
         type: 'message',
