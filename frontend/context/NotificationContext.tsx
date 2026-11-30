@@ -102,13 +102,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     for (const frame of messages) {
       if (processedMessages.current.has(frame)) continue;
       processedMessages.current.add(frame);
-      if (frame.data === 'Bienvenido al WebSocket !') continue;
-
       try {
         const lastMessage = JSON.parse(frame.data) as {
           event?: string;
           data?: NotificationType;
         };
+
+        if (lastMessage.event === 'ws:ready') continue;
 
         if (lastMessage.event === 'notification' && lastMessage.data) {
           setIncomingNotification(lastMessage.data);

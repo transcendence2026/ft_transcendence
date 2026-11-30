@@ -61,7 +61,14 @@ export class WebsocketGateway {
       this.presenceService.addClient(userId, client);
       this.logger.log(`WebSocket client authenticated: ${userId}`);
 
+<<<<<<< HEAD
+      client.send(JSON.stringify({
+        event: 'ws:ready',
+        data: { userId },
+      }));
+=======
       client.send('Welcome to the WebSocket!');
+>>>>>>> origin/dev
     } catch {
       this.logger.warn('WebSocket: Invalid or expired token');
       client.close(1008, 'Invalid token');
@@ -111,35 +118,60 @@ export class WebsocketGateway {
       return;
     }
 
-    const savedMessage = await this.messagesService.createMessage(client.userId, data.receiverId, data.text)
+    try {
+      const savedMessage = await this.messagesService.createMessage(client.userId, data.receiverId, data.text);
 
+<<<<<<< HEAD
+      if (client.userId !== data.receiverId) {
+        await this.eventEmitter.emitAsync('notification.create', {
+          senderId: client.userId,
+          receiverId: data.receiverId,
+          type: 'message',
+          message: 'Has recibido un nuevo mensaje.',
+        });
+      }
+
+      const receiver = this.presenceService.getUserSockets(data.receiverId);
+      const senderSockets = this.presenceService.getUserSockets(client.userId);
+
+      receiver?.forEach((user) => {
+        user.send(JSON.stringify({ event: 'chat:receive', data: savedMessage }));
+      });
+
+      senderSockets?.forEach((user) => {
+        user.send(JSON.stringify({ event: 'chat:receive', data: savedMessage }));
+        if (receiver && receiver.size > 0) {
+          user.send(JSON.stringify({ event: 'chat:delivered', data: { messageId: savedMessage.id } }));
+        }
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to send message';
+      this.presenceService.getUserSockets(client.userId)?.forEach((socket) => {
+        socket.send(JSON.stringify({
+          event: 'chat:error',
+          data: { message },
+        }));
+=======
     if (client.userId !== data.receiverId) {
       this.eventEmitter.emit('notification.create', {
         senderId: client.userId,
         receiverId: data.receiverId,
         type: 'message',
         message: 'You have received a new message.',
+>>>>>>> origin/dev
       });
     }
-
-    const receiver = this.presenceService.getUserSockets(data.receiverId)
-    const senderId = this.presenceService.getUserSockets(client.userId)
-
-    receiver?.forEach((user) => {
-      user.send(JSON.stringify({ event: 'chat:receive', data: savedMessage }));
-    })
-
-    senderId?.forEach((user) => {
-      user.send(JSON.stringify({ event: 'chat:receive', data: savedMessage }));
-      if (receiver && receiver.size > 0) {
-        user.send(JSON.stringify({ event: 'chat:delivered', data: { messageId: savedMessage.id } }));
-      }
-    })
   }
 
   @SubscribeMessage('chat:typing')
-  handleTyping(@MessageBody() data: TypingDto, @ConnectedSocket() client: Client) {
+  async handleTyping(@MessageBody() data: TypingDto, @ConnectedSocket() client: Client) {
     if (!client.userId || !data?.receiverId) {
+      return;
+    }
+
+    try {
+      await this.messagesService.assertCanMessage(client.userId, data.receiverId);
+    } catch {
       return;
     }
 
