@@ -44,7 +44,7 @@ certs:
 		echo "Certificate already exists; skipping."; \
 	fi
 
-up: app wait-network monitor seed push
+up: app wait-network monitor push seed
 
 app: certs
 	$(COMPOSE) up --build -d
