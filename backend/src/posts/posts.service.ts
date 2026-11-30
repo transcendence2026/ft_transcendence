@@ -99,7 +99,7 @@ export class PostsService {
         senderId: userId,
         receiverId: post.authorId,
         type: 'like',
-        message: 'A alguien le ha gustado tu publicación.',
+        message: 'Someone liked your post.',
       });
     }
     return { liked: true };
@@ -124,7 +124,7 @@ export class PostsService {
       senderId,
       receiverId: user.id,
       type: 'mention',
-      message: `Te han mencionado en una publicación.`,
+      message: `You were mentioned in a post.`,
     }));
   }
 
