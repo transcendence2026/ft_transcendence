@@ -11,6 +11,7 @@ import { PrismaModule } from '../prisma/prisma.module.js';
 import { FortyTwoStrategy } from './oauth/forty-two.strategy.js';
 import { TwoFactorController } from './2fa/two-factor.controller.js';
 import { TwoFactorService } from './2fa/two-factor.service.js';
+import { RolesGuard } from './guards/roles.guard.js';
 
 // Verifies OAuth credentials at startup to avoid crashing if env variables are missing
 const isFortyTwoOAuthConfigured = Boolean(
@@ -36,12 +37,13 @@ const isFortyTwoOAuthConfigured = Boolean(
 	providers: [
 		AuthService, 
 		JwtStrategy, 
+		RolesGuard,
 		// Conditionally registers FortyTwoStrategy only when OAuth environment variables are present
 		...(isFortyTwoOAuthConfigured ? [FortyTwoStrategy] : []),
 		TwoFactorService,
 	],
 	// Exports modules so guards and token handlers can be reused in other feature modules
-	exports: [JwtModule, PassportModule],
+	exports: [JwtModule, PassportModule, RolesGuard],
 })
 export class AuthModule {}
 

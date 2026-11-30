@@ -144,8 +144,13 @@ export class PostsService {
     });
   }
 
-  async remove(id: string, authorId: string) {
-    await this.assertOwner(id, authorId);
+  async remove(id: string, authorId: string, role?: string) {
+    const post = await this.prisma.post.findUnique({ where: { id }, select: { authorId: true } });
+    if (!post) throw new NotFoundException('Post not found');
+    const isStaff = role === 'ADMIN' || role === 'MODERATOR';
+    if (post.authorId !== authorId && !isStaff) {
+      throw new ForbiddenException('You can only delete your own posts');
+    }
     return this.prisma.post.delete({ where: { id } });
   }
 
