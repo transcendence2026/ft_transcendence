@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useDebounce } from "./useDebounce";
 import { searchRestaurants, type RestaurantResult } from "../api/explore";
+import { curlNoise } from "three/examples/jsm/tsl/math/curlNoise.js";
+import { Currency } from "lucide-react";
 
 export interface SearchFilters {
 	q: string;

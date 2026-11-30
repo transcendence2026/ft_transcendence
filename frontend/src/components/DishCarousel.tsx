@@ -10,6 +10,7 @@ import {
 	type DishRecommendation,
 } from "../api/explore";
 import { Link } from "react-router-dom";
+import { select } from "three/tsl";
 
 export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => void }) {
 	const [dishes, setDishes] = useState<DishRecommendation[]>([]);

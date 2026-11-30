@@ -15,10 +15,6 @@ export const Footer: React.FC = () => {
         <Link to="/privacy" className="hover:text-indigo-400 transition-colors">
           Privacy
         </Link>
-        <span>•</span>
-        <Link to="/status" className="hover:text-indigo-400 transition-colors">
-          Status
-        </Link>
       </div>
     </footer>
   );

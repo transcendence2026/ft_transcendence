@@ -67,20 +67,3 @@ pnpm-debug.log*
 .postgres-data/
 postgres-data/
 
-<<<<<<< HEAD
-# Database dump files (keep directory via .gitkeep)
-backups/*
-!backups/.gitkeep
-
- 
-# 8. TEST COVERAGE
-
-# Automated test coverage reports directory
-coverage/
-
-# 9. CERTS
-
-proxy/certs
-cookies.txt
-=======
->>>>>>> origin/dev

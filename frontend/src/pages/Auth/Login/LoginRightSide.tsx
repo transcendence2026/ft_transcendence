@@ -68,19 +68,10 @@ export default function LoginRightSide() {
   // Submit credentials
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setErrorMessage("Please enter a valid email address.");
-      return;
-    }
-    if (!password) {
-      setErrorMessage("Password is required.");
-      return;
-    }
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
-      const response = await login(trimmedEmail, password);
+      const response = await login(email, password);
 
       // If the backend indicates 2FA is required
       if (response && response.requiresTwoFactor) {

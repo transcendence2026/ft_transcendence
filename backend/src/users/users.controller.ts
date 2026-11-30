@@ -1,14 +1,10 @@
-import { Body, Controller, Get, Delete, Header, Patch, Post, Param, Req, StreamableFile, UseGuards, UseInterceptors, UploadedFile, BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, Delete, Header, Patch, Post, Req, StreamableFile, UseGuards, UseInterceptors, UploadedFile, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { Role } from '@prisma/client';
 import { fileTypeFromFile } from 'file-type';
 import { unlink } from 'node:fs/promises';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
-import { RolesGuard } from '../auth/guards/roles.guard.js';
-import { Roles } from '../auth/decorators/roles.decorator.js';
 import { createMulterOptions } from '../files/multer-opts-builder.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
-import { AdminUpdateUserDto } from './dto/admin-update-user.dto.js';
 import { UsersService } from './users.service.js';
 import { GastronomicJournalService } from './gastronomic-journal.service.js';
 
@@ -19,15 +15,6 @@ export class UsersController {
     private readonly usersService: UsersService,
     private readonly gastronomicJournalService: GastronomicJournalService,
   ) {}
-
-  // GET /api/users — admin/moderator user directory
-  @Get()
-  @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN, Role.MODERATOR)
-  listUsers() {
-    return this.usersService.listUsers();
-  }
-
   //GET /api/users/me
   @UseGuards(JwtAuthGuard)
   @Get('me')
@@ -67,22 +54,6 @@ export class UsersController {
     return this.usersService.unblockUser(req.user.id, req.params.id);
   }
 
-
-  // PATCH /api/users/:id — admin/moderator edit (role change = admin only)
-  @Patch(':id')
-  @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN, Role.MODERATOR)
-  adminUpdateUser(@Param('id') id: string, @Body() dto: AdminUpdateUserDto, @Req() req: any) {
-    return this.usersService.adminUpdateUser(id, dto, req.user.id, req.user.role);
-  }
-
-  // DELETE /api/users/:id — admin-only hard delete
-  @Delete(':id')
-  @UseGuards(RolesGuard)
-  @Roles(Role.ADMIN)
-  adminDeleteUser(@Param('id') id: string, @Req() req: any) {
-    return this.usersService.adminDeleteUser(id, req.user.id);
-  }
 
   //GET /api/users/:id
   @UseGuards(JwtAuthGuard)

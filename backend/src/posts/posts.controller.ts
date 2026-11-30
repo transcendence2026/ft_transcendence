@@ -37,9 +37,7 @@ export class PostsController {
 
   @UseGuards(JwtAuthGuard)
   @Delete(':id')
-  remove(@Param('id') id: string, @Req() req: any) {
-    return this.postsService.remove(id, req.user.id, req.user.role);
-  }
+  remove(@Param('id') id: string, @Req() req: any) { return this.postsService.remove(id, req.user.id); }
 
   @UseGuards(JwtAuthGuard)
   @Post(':id/images')

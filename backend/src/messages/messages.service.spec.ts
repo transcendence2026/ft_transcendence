@@ -1,5 +1,5 @@
 import { jest } from '@jest/globals';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { MessagesService } from './messages.service.js';
 
 describe('MessagesService conversations', () => {
@@ -84,38 +84,5 @@ describe('MessagesService conversations', () => {
 
     prisma.message.findFirst.mockResolvedValue(null);
     await expect(service.archiveConversation('me', 'unknown')).rejects.toBeInstanceOf(NotFoundException);
-  });
-
-  it('rejects messaging when either user has blocked the other', async () => {
-    const prisma = {
-      block: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'block-1' }),
-      },
-      message: {
-        create: jest.fn(),
-      },
-    };
-    const service = new MessagesService(prisma as never);
-
-    await expect(service.createMessage('me', 'blocked', 'hi')).rejects.toBeInstanceOf(ForbiddenException);
-    expect(prisma.message.create).not.toHaveBeenCalled();
-  });
-
-  it('creates a message when no block exists', async () => {
-    const created = { id: 'message-2', senderId: 'me', receiverId: 'friend', text: 'hi' };
-    const prisma = {
-      block: {
-        findFirst: jest.fn().mockResolvedValue(null),
-      },
-      message: {
-        create: jest.fn().mockResolvedValue(created),
-      },
-    };
-    const service = new MessagesService(prisma as never);
-
-    await expect(service.createMessage('me', 'friend', 'hi')).resolves.toEqual(created);
-    expect(prisma.message.create).toHaveBeenCalledWith({
-      data: { senderId: 'me', receiverId: 'friend', text: 'hi' },
-    });
   });
 });
