@@ -5,7 +5,7 @@ services:
       context: ./frontend
     ports:
       - "${HTTPS_PORT:-8443}:443"
-      - "${HTTP_PORT:-8080}:80"   # HTTP redirects to HTTPS (see frontend/nginx.conf).
+      - "${HTTP_PORT:-8080}:80"   # HTTP kept available for local PWA testing (no forced redirect).
     volumes:
       # Certificates are mounted read-only so they can be replaced without rebuilding.
       - ./proxy/certs:/etc/nginx/certs:ro

@@ -32,9 +32,11 @@ make up
 
 This builds and starts PostgreSQL, NestJS backend, Nginx (static frontend + TLS), and the monitoring stack. Certificates are generated automatically if missing.
 
-- App: https://localhost:8443 (accept the self-signed certificate warning)
-- HTTP on http://localhost:8080 redirects to HTTPS
+- App (HTTPS): https://localhost:8443 (accept the self-signed certificate warning)
+- App (HTTP, PWA-friendly local eval): http://localhost:8080
 - Grafana/Prometheus: see `monitoring/` (started by `make monitor` / included in `make up`)
+
+Note: HTTP on `:8080` intentionally does **not** force-redirect to HTTPS so the PWA can be tested without self-signed certificate blocking. Prefer HTTPS for subject evaluation when demonstrating browser→backend TLS.
 
 ### Seed demo data (optional, destructive to seed rows)
 ```sh
