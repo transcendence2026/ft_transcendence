@@ -68,7 +68,7 @@ export class PresenceService {
             }
           })
         } catch {
-		// Previene error de Prisma si el usuario desconecta por ej al ejercer derecho al olvido
+		// Prevents Prisma errors if a user disconnects, e.g. when exercising their right to be forgotten
 		}
       }
 	}

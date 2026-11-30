@@ -12,16 +12,16 @@ import { unlink } from 'node:fs/promises';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { createMulterOptions } from './multer-opts-builder.js';
 
-// El cliente hace una petición POST.
-// Envía el header Authorization: Bearer TOKEN.
-// JwtAuthGuard valida el token.
-// FileInterceptor busca el campo multipart llamado file.
-// Multer valida y guarda el archivo.
-// El método recibe el archivo mediante @UploadedFile().
-// El controlador devuelve el nombre y la URL pública.
+// The client sends a POST request.
+// It sends the Authorization: Bearer TOKEN header.
+// JwtAuthGuard validates the token.
+// FileInterceptor looks for the multipart field named file.
+// Multer validates and saves the file.
+// The method receives the file through @UploadedFile().
+// The controller returns the filename and public URL.
 
 @Controller('api/files')
-@UseGuards(JwtAuthGuard) // 1. Protege todas las rutas de este controlador con JWT
+@UseGuards(JwtAuthGuard) // 1. Protects all routes in this controller with JWT.
 export class FilesController {
 
   private async ensureJpegOrPng(file: Express.Multer.File) {
@@ -46,25 +46,8 @@ export class FilesController {
     };
   }
 
-//   @Post(['avatar', 'upload/avatar'])
-//   @UseInterceptors(FileInterceptor('file', createMulterOptions('avatars')))
-//   async uploadAvatar(@UploadedFile() file: Express.Multer.File) {
-//     if (!file) {
-//       throw new BadRequestException('You need to attach an image file');
-//     }
-//     await this.ensureJpegOrPng(file);
 
-//     // 2. Devuelve la URL relativa lista para guardar en el perfil
-//     return {
-//       filename: file.filename,
-//       url: `/uploads/avatars/${file.filename}`,
-//     };
-//   }
-
-
-
-
-//a la espera de la logica de post para pasar a post.service.ts donde se actualice la base de datos con la url de la imagen del post, y luego devolver la url al front para que se muestre en el post creado.
+// Waiting for the post logic to be moved to post.service.ts, where the database will be updated with the post image URL, then returned to the frontend to display in the created post.
   @Post(['post', 'upload/post'])
   @UseInterceptors(FileInterceptor('file', createMulterOptions('posts')))
   async uploadPostImage(@UploadedFile() file: Express.Multer.File) {
@@ -73,7 +56,7 @@ export class FilesController {
     }
     await this.ensureJpegOrPng(file);
 
-    // 3. Devuelve la URL equivalente para las imágenes de posts
+    // 3. Returns the corresponding URL for post images.
     return {
       filename: file.filename,
       url: `/uploads/posts/${file.filename}`,

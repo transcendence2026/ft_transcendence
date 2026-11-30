@@ -24,7 +24,7 @@ export class UsersController {
 
   @Get('export/pdf')
   @Header('Content-Type', 'application/pdf')
-  @Header('Content-Disposition', 'attachment; filename="diario-gastronomico.pdf"')
+  @Header('Content-Disposition', 'attachment; filename="gastronomic-journal.pdf"')
   async exportJournal(@Req() req: any): Promise<StreamableFile> {
     const pdf = await this.gastronomicJournalService.generatePdf(req.user.id);
     return new StreamableFile(pdf);
@@ -36,7 +36,7 @@ export class UsersController {
     return this.usersService.updateProfile(req.user.id, updateProfileDto);
   }
 
-  // GET /api/users/blocked (¡DEBE IR ANTES DE :id!)
+  // GET /api/users/blocked (MUST COME BEFORE :id!)
   @Get('blocked')
   getBlockedUsers(@Req() req: any) {
     return this.usersService.getBlockedUsers(req.user.id);
@@ -78,7 +78,7 @@ export class UsersController {
     const userId = req.user?.id;
     if (!userId) {
       await unlink(file.path).catch(() => undefined);
-      throw new UnauthorizedException('Usuario no autenticado');
+      throw new UnauthorizedException('User not authenticated');
     }
 
     const url = `/uploads/avatars/${file.filename}`;
@@ -97,18 +97,18 @@ export class UsersController {
     @Body('avatarUrl') avatarUrl: string,
     @Req() req: any,
   ) {
-    // 1. Validar que la petición incluya el campo avatarUrl
+    // 1. Validate that the request includes the avatarUrl field
     if (!avatarUrl) {
-      throw new BadRequestException('Debes proporcionar la propiedad avatarUrl');
+      throw new BadRequestException('You must provide the avatarUrl property');
     }
 
-    // 2. Obtener el ID del usuario autenticado a través del token JWT
+    // 2. Get the authenticated user's ID from the JWT
     const userId = req.user?.id;
     if (!userId) {
-      throw new UnauthorizedException('Usuario no autenticado');
+      throw new UnauthorizedException('User not authenticated');
     }
 
-    // 3. Delegar la actualización de la base de datos al servicio
+    // 3. Delegate the database update to the service
     return this.usersService.updateAvatar(userId, avatarUrl);
   }
 }

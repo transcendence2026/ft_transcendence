@@ -15,7 +15,7 @@ export class MetricsInterceptor implements NestInterceptor {
 
         //ignore metrics from /api/health and /metrics
         if (IGNORED_ROUTES.includes(request.route?.path)) {
-            return next.handle();   // pasa sin medir nada
+            return next.handle();   // it doen't measure metrics for these routes, just pass the request to the next handlers
         }
 
         const endTimer = this.metricsService.httpRequestDurationSeconds.startTimer({ method:request.method, route: request.route?.path });
