@@ -97,6 +97,10 @@ pnpm-debug.log*
 .postgres-data/
 postgres-data/
 
+# Database dump files (keep directory via .gitkeep)
+backups/*
+!backups/.gitkeep
+
  
 # 8. TEST COVERAGE
 
