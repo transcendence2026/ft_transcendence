@@ -4,7 +4,7 @@
 *.crt
 certs/
 proxy/certs/
- 
+
 # macOS system folder view settings
 .DS_Store
 
@@ -24,7 +24,7 @@ proxy/certs/
 
 # Unignores example environment template file
 !.env.example
- 
+
 # Node modules directories
 node_modules/
 /node_modules
@@ -67,12 +67,11 @@ pnpm-debug.log*
 .postgres-data/
 postgres-data/
 
-<<<<<<< HEAD
 # Database dump files (keep directory via .gitkeep)
 backups/*
 !backups/.gitkeep
 
- 
+
 # 8. TEST COVERAGE
 
 # Automated test coverage reports directory
@@ -82,5 +81,3 @@ coverage/
 
 proxy/certs
 cookies.txt
-=======
->>>>>>> origin/dev
