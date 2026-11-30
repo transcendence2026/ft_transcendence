@@ -1,7 +1,7 @@
 import React, { createContext, useState, useEffect, type ReactNode } from 'react';
 import axios from 'axios';
 
-// Si existe la variable de entorno la usa; si no, en desarrollo local recurre a :3000 y en prod a rutas relativas
+// Use the environment variable if it exists; otherwise, use :3000 in local development and relative paths in production.
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
     ? import.meta.env.VITE_API_URL
     : (import.meta.env.DEV ? 'http://localhost:3000' : '');
@@ -9,7 +9,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
 if (API_BASE_URL) {
     axios.defaults.baseURL = API_BASE_URL;
 }
-// Permite que viajen las cookies HttpOnly en todas las peticiones
+// Send HttpOnly cookies with every request.
 axios.defaults.withCredentials = true;
 
 export interface LoginResponse {
@@ -36,7 +36,7 @@ interface AuthResponse {
 
 interface AuthContextType {
     user: User | null;
-    token: string | null; // Mantenido para evitar errores en componentes que aún lo busquen
+    token: string | null; // Kept to avoid errors in components that still reference it.
     isAuthenticated: boolean;
     loading: boolean;
     login: (email: string, password: string) => Promise<LoginResponse>;
@@ -53,14 +53,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [user, setUser] = useState<User | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
 
-    // 2. Interceptor de Axios: renovación transparente mediante cookies (Silent Refresh)
+    // 2. Axios interceptor: transparent renewal using cookies (silent refresh).
     useEffect(() => {
         const interceptor = axios.interceptors.response.use(
             (response) => response,
             async (error) => {
                 const originalRequest = error.config;
 
-                // Si responde 401 y no es una llamada ya en curso de refresh, login o logout
+                // If the response is 401 and this isn't an ongoing refresh, login, or logout request.
                 if (
                     error.response?.status === 401 &&
                     !originalRequest?._retry &&
@@ -71,12 +71,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
                     originalRequest._retry = true;
 
                     try {
-                        // El navegador envía automáticamente la cookie refreshToken a /api/auth/refresh
+                        // The browser automatically sends the refreshToken cookie to /api/auth/refresh.
                         await axios.post('/api/auth/refresh');
-                        // Reintentamos la petición original con la cookie accessToken recién renovada
+                        // Retry the original request with the newly renewed accessToken cookie.
                         return axios(originalRequest);
                     } catch (refreshErr) {
-                        // Si el refreshToken también expiró (7 días), la sesión terminó
+                        // If the refreshToken has also expired (after 7 days), the session has ended.
                         setUser(null);
                         return Promise.reject(refreshErr);
                     }
@@ -91,7 +91,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         };
     }, []);
 
-    // 3. Comprobación de sesión al arrancar o recargar (F5)
+    // 3. Check the session on startup or page reload (F5).
     const refreshUser = async () => {
         try {
             const response = await axios.get<User | { user: User }>('/api/auth/me');
@@ -99,7 +99,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const currentUser: User = data.user ? data.user : data;
             setUser(currentUser);
 
-            // Redirección si ya está autenticado y accede a /login (excepto flujo 2FA)
+            // Redirect authenticated users who access /login (except during the 2FA flow).
             const params = new URLSearchParams(window.location.search);
             const isPending2Fa = params.has('userId');
             if (!isPending2Fa && (window.location.pathname === '/login' || window.location.pathname === '/login/')) {
@@ -116,7 +116,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         void refreshUser();
     }, []);
 
-    // 4. Iniciar sesión
+    // 4. Log in.
     const login = async (email: string, password: string): Promise<LoginResponse> => {
         const res = await axios.post<LoginResponse>('/api/auth/login', { email, password });
 
@@ -124,20 +124,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             return res.data;
         }
 
-        // Si el login fue exitoso, el backend ya inyectó las cookies HttpOnly
+        // If login succeeded, the backend has already set the HttpOnly cookies.
         await refreshUser();
         window.location.href = '/';
         return res.data;
     };
 
-    // 5. Registro
+    // 5. Register.
     const register = async (username: string, email: string, password: string) => {
         await axios.post('/api/auth/register', { username, email, password });
         await refreshUser();
         window.location.href = '/';
     };
 
-    // 6. OAuth 42: Redirección al endpoint del backend
+    // 6. 42 OAuth: redirect to the backend endpoint.
     const oauth42 = () => {
         window.location.href = '/api/auth/oauth/42';
     };
@@ -147,15 +147,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         window.location.href = '/';
     };
 
-    // 7. Cerrar sesión
+    // 7. Log out.
     const logout = async () => {
         try {
             await axios.post('/api/auth/logout');
         } catch (err) {
-            console.error('Error durante el logout:', err);
+            console.error('Error during logout:', err);
         } finally {
             setUser(null);
-            // Reemplazamos la ubicación para no rebotar
+            // Replace the location to prevent going back.
             window.location.replace('/login');
         }
     };

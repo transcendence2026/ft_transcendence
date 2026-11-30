@@ -112,7 +112,7 @@ function toThreadTimestamp(timestamp: string): string {
 function toSalonThread(conversation: BackendConversation): SalonThread {
   return {
     id: conversation.userId,
-    category: "Conversación",
+    category: "Conversation",
     timestamp: toThreadTimestamp(conversation.lastMessageAt),
     title: conversation.username,
     participants: `@${conversation.username}`,
@@ -270,8 +270,8 @@ export default function EpicureSalonWorkspace() {
         setActiveThreadId((current) => current ?? loadedThreads[0]?.id ?? null);
       } catch (error) {
         if (isCurrent) {
-          console.error("Error al recuperar las conversaciones", error);
-          setNotice("No se pudieron cargar las conversaciones.");
+          console.error("Error fetching conversations", error);
+          setNotice("Failed to load conversations.");
         }
       }
     };
@@ -304,12 +304,12 @@ export default function EpicureSalonWorkspace() {
         }
 
         const backendMessages: BackendChatMessage[] = await response.json();
-        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "Usuario";
+        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "User";
         setMessages(backendMessages.map((message) => (
-          toChatMessage(message, user?.id, peerName, user?.username ?? "Tú")
+          toChatMessage(message, user?.id, peerName, user?.username ?? "You")
         )));
       } catch (error) {
-        console.error("Error al recuperar los mensajes", error);
+        console.error("Error fetching messages", error);
       }
     };
 
@@ -339,10 +339,10 @@ export default function EpicureSalonWorkspace() {
         ((lastMessage.data.senderId === activeThreadId && lastMessage.data.receiverId === user?.id) ||
           (lastMessage.data.senderId === user?.id && lastMessage.data.receiverId === activeThreadId))
       ) {
-        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "Usuario";
+        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "User";
         setMessages((prev) => [
           ...prev,
-          toChatMessage(lastMessage.data!, user?.id, peerName, user?.username ?? "Tú"),
+          toChatMessage(lastMessage.data!, user?.id, peerName, user?.username ?? "You"),
         ]);
       }
 
@@ -363,7 +363,7 @@ export default function EpicureSalonWorkspace() {
         }
       }
     } catch (err) {
-      console.error("Error al procesar el mensaje entrante", err);
+      console.error("Error processing incoming message", err);
     }
   }, [wsMessages, status, activeThreadId, threads, user?.id, user?.username]);
 
@@ -430,8 +430,8 @@ export default function EpicureSalonWorkspace() {
       setDraft("");
       stopTypingIndicator();
     } catch (error) {
-      console.error("Error al enviar el mensaje:", error);
-      setNotice("No se pudo enviar el mensaje. Comprueba tu conexión.");
+      console.error("Error sending message:", error);
+      setNotice("Could not send the message. Check your connection.");
     } finally {
       setIsSending(false);
     }
@@ -454,8 +454,8 @@ const handleSelectUser = async (selected: UserResult) => {
       if (!response.ok) throw new Error(`Unable to restore conversation: ${response.status}`);
       setArchivedThreads((current) => current.filter((thread) => thread.id !== selected.id));
     } catch (error) {
-      console.error("Error al restaurar la conversación", error);
-      setNotice("No se pudo restaurar la conversación.");
+      console.error("Error restoring conversation", error);
+      setNotice("Could not restore the conversation.");
       return;
     }
   }
@@ -467,7 +467,7 @@ const handleSelectUser = async (selected: UserResult) => {
       : [
           archivedThread ?? {
             id: selected.id,
-            category: selected.friendshipStatus === "ACCEPTED" ? "Amigo" : "Usuario",
+            category: selected.friendshipStatus === "ACCEPTED" ? "Friend" : "User",
             timestamp: "",
             title: selected.username,
             participants: fullName || `@${selected.username}`,
@@ -504,10 +504,10 @@ const handleSelectUser = async (selected: UserResult) => {
       setThreads(nextThreads);
       setActiveThreadId(nextThreads[0]?.id ?? null);
       setMessages([]);
-      setNotice("Conversación archivada");
+      setNotice("Conversation archived");
     } catch (error) {
-      console.error("Error al archivar la conversación", error);
-      setNotice("No se pudo archivar la conversación.");
+      console.error("Error archiving conversation", error);
+      setNotice("Could not archive the conversation.");
     } finally {
       setIsArchiving(false);
     }
@@ -533,10 +533,10 @@ const handleSelectUser = async (selected: UserResult) => {
         setShowArchivedThreads(false);
         setActiveThreadId(restoredThread.id);
       }
-      setNotice("Conversación restaurada");
+      setNotice("Conversation restored");
     } catch (error) {
-      console.error("Error al restaurar la conversación", error);
-      setNotice("No se pudo restaurar la conversación.");
+      console.error("Error restoring conversation", error);
+      setNotice("Could not restore the conversation.");
     } finally {
       setIsArchiving(false);
     }
@@ -545,12 +545,12 @@ const handleSelectUser = async (selected: UserResult) => {
   const handleAttachment = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    setDraft((current) => `${current}${current ? " " : ""}[Archivo: ${file.name}]`);
+    setDraft((current) => `${current}${current ? " " : ""}[File: ${file.name}]`);
     event.target.value = "";
   };
 
   const handleVoiceNote = () => {
-    setNotice("La nota de voz estará disponible próximamente");
+    setNotice("Voice notes will be available soon.");
   };
 
   const handleConfirmDish = async (dishId: string) => {
@@ -565,8 +565,8 @@ const handleSelectUser = async (selected: UserResult) => {
         )
       );
     } catch (error) {
-      console.error("Error al confirmar el plato:", error);
-      setNotice("No se pudo confirmar el plato");
+      console.error("Error confirming dish:", error);
+      setNotice("Could not confirm the dish.");
     }
   };
 
@@ -590,8 +590,8 @@ const handleSelectUser = async (selected: UserResult) => {
         })
       );
     } catch (error) {
-      console.error("Error al votar en la encuesta:", error);
-      setNotice("No se pudo registrar tu voto");
+      console.error("Error submitting poll vote:", error);
+      setNotice("Could not submit your vote.");
     }
   };
 
@@ -601,7 +601,7 @@ const handleSelectUser = async (selected: UserResult) => {
       isSaved={isSaved}
       onToggleSaved={() => {
         setIsSaved((current) => !current);
-        setNotice(isSaved ? "Eliminado de guardados" : "Guardado");
+        setNotice(isSaved ? "Removed from saved items" : "Saved");
       }}
     >
         {notice && (
@@ -615,7 +615,7 @@ const handleSelectUser = async (selected: UserResult) => {
               onClick={() => setNotice(null)}
               className="text-[#a88a83] underline hover:text-[#e6e1df]"
             >
-              Cerrar
+              Close
             </button>
           </div>
         )}
@@ -627,14 +627,14 @@ const handleSelectUser = async (selected: UserResult) => {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                      BANDEJA DE ENTRADA
+                      INBOX
                     </p>
-                    <h1 className="text-[20px] tracking-[-0.5px] text-[#e6e1df]">Mensajes</h1>
+                    <h1 className="text-[20px] tracking-[-0.5px] text-[#e6e1df]">Messages</h1>
                   </div>
                   <div className="relative">
                     <button
                       type="button"
-                      aria-label="Nueva conversación"
+                      aria-label="New conversation"
                       aria-expanded={isNewChatOpen}
                       onClick={handleStartConversation}
                       className="flex size-8 items-center justify-center border border-white/5 bg-[#211f1e] hover:border-[#fabc4d]/40"
@@ -645,21 +645,21 @@ const handleSelectUser = async (selected: UserResult) => {
                     {isNewChatOpen && (
                       <div
                         role="dialog"
-                        aria-label="Nueva conversación"
+                        aria-label="New conversation"
                         className="absolute top-10 right-0 z-20 w-72 border border-[#fabc4d]/20 bg-[#211f1e] p-3 shadow-2xl"
                       >
                         <div className="mb-3 flex items-start justify-between gap-3">
                           <div>
                             <p className="text-[10px] font-bold tracking-[1.8px] text-[#fabc4d] uppercase">
-                              NUEVO MENSAJE
+                              NEW MESSAGE
                             </p>
                             <p className="mt-1 text-[12px] text-[#a88a83]">
-                              Elige un usuario para contactar
+                              Choose a user to contact
                             </p>
                           </div>
                           <button
                             type="button"
-                            aria-label="Cerrar"
+                            aria-label="Close"
                             onClick={() => setIsNewChatOpen(false)}
                             className="text-[18px] leading-none text-[#a88a83] hover:text-[#e6e1df]"
                           >
@@ -676,8 +676,8 @@ const handleSelectUser = async (selected: UserResult) => {
                           <input
                             autoFocus
                             type="search"
-                            aria-label="Buscar un usuario"
-                            placeholder="Buscar un usuario..."
+                            aria-label="Search for a user"
+                            placeholder="Search for a user..."
                             value={newChatQuery}
                             onChange={(event) => setNewChatQuery(event.target.value)}
                             className="w-full border border-white/10 bg-[#0f0e0d]/80 py-2 pr-3 pl-8 text-[12px] text-[#e6e1df] outline-none placeholder:text-[#a88a83] focus:border-[#fabc4d]/40"
@@ -706,7 +706,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         : "border-white/5 text-[#a88a83] hover:bg-white/5"
                     }`}
                   >
-                    Conversaciones ({threads.length})
+                    Conversations ({threads.length})
                   </button>
                   <button
                     type="button"
@@ -724,7 +724,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         : "border-white/5 text-[#a88a83] hover:bg-white/5"
                     }`}
                   >
-                    Archivadas ({archivedThreads.length})
+                    Archived ({archivedThreads.length})
                   </button>
                 </div>
 
@@ -736,8 +736,8 @@ const handleSelectUser = async (selected: UserResult) => {
                   />
                   <input
                     type="text"
-                    aria-label="Buscar una conversación"
-                    placeholder="Buscar conversación..."
+                    aria-label="Search conversations"
+                    placeholder="Search conversations..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full border border-white/5 bg-[#0f0e0d]/80 py-2 pr-3 pl-8 text-[12px] text-[#e6e1df] outline-none placeholder:text-[#a88a83] focus:border-[#fabc4d]/40"
@@ -752,17 +752,17 @@ const handleSelectUser = async (selected: UserResult) => {
                   </div>
                   <p className="text-[15px] text-[#e6e1df]">
                     {searchQuery.trim()
-                      ? "No se encontraron resultados"
+                      ? "No results found"
                       : showArchivedThreads
-                        ? "No hay conversaciones archivadas"
-                        : "No hay conversaciones"}
+                        ? "No archived conversations"
+                        : "No conversations"}
                   </p>
                   <p className="mt-1 text-[12px] leading-relaxed text-[#a88a83]">
                     {searchQuery.trim()
-                      ? "Prueba con otro término de búsqueda."
+                      ? "Try another search term."
                       : showArchivedThreads
-                        ? "Las conversaciones archivadas aparecerán aquí."
-                        : "Cuando inicies un chat, aparecerá aquí."}
+                        ? "Archived conversations will appear here."
+                        : "Start a chat to see it here."}
                   </p>
                 </div>
               ) : (
@@ -853,14 +853,14 @@ const handleSelectUser = async (selected: UserResult) => {
                   <MessageCircle aria-hidden="true" className="size-7" strokeWidth={1.25} />
                 </div>
                 <span className="mt-4 text-[10px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-                  MENSAJERÍA DIRECTA
+                  DIRECT MESSAGING
                 </span>
                 <h2 className="mt-1 text-[24px] text-[#e6e1df]">
-                  Ninguna conversación seleccionada
+                  No conversation selected
                 </h2>
                 <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#a88a83]">
-                  Selecciona un chat en la lista de la izquierda o inicia una nueva conversación
-                  para hablar con el equipo del restaurante.
+                  Select a chat from the list on the left or start a new conversation
+                  to message the restaurant team.
                 </p>
               </div>
             ) : (
@@ -873,7 +873,7 @@ const handleSelectUser = async (selected: UserResult) => {
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="bg-[#ef6540]/20 px-1.5 py-0.5 text-[9px] tracking-[0.9px] text-[#ffb4a1] uppercase">
-                          CHAT DIRECTO
+                          DIRECT CHAT
                         </span>
                         <span className="text-[10px] tracking-[1px] text-[#fabc4d] uppercase">
                           • {activeThread.category}
@@ -891,11 +891,11 @@ const handleSelectUser = async (selected: UserResult) => {
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label="Fijar"
+                      aria-label="Pin"
                       aria-pressed={isPinned}
                       onClick={() => {
                         setIsPinned((current) => !current);
-                        setNotice(isPinned ? "Conversación desfijada" : "Conversación fijada");
+                        setNotice(isPinned ? "Conversation unpinned" : "Conversation pinned");
                       }}
                       className="flex size-8 items-center justify-center border border-white/5 bg-[#211f1e] hover:border-white/20"
                     >
@@ -907,7 +907,7 @@ const handleSelectUser = async (selected: UserResult) => {
                     </button>
                     <button
                       type="button"
-                      aria-label="Información"
+                      aria-label="Information"
                       aria-pressed={showThreadInfo}
                       onClick={() => setShowThreadInfo((current) => !current)}
                       className="flex size-8 items-center justify-center border border-white/5 bg-[#211f1e] hover:border-white/20"
@@ -923,13 +923,13 @@ const handleSelectUser = async (selected: UserResult) => {
                       className="flex items-center gap-1.5 border border-[#fabc4d]/20 bg-[#211f1e] px-3 py-1.5 text-[10px] tracking-[1px] text-[#fabc4d] uppercase hover:bg-[#fabc4d]/10 disabled:opacity-50"
                     >
                       <Archive aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
-                      <span>{showArchivedThreads ? "RESTAURER" : "ARCHIVER"}</span>
+                      <span>{showArchivedThreads ? "RESTORE" : "ARCHIVE"}</span>
                     </button>
                   </div>
                 </div>
                 {showThreadInfo && (
                   <div className="border-b border-white/5 bg-[#1d1b1a] px-6 py-3 text-[12px] text-[#a88a83]">
-                    <span className="text-[#fabc4d]">Participantes:</span>{" "}
+                    <span className="text-[#fabc4d]">Participants:</span>{" "}
                     {activeThread.participants}
                   </div>
                 )}
@@ -937,16 +937,16 @@ const handleSelectUser = async (selected: UserResult) => {
                 <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
                   {messages.length === 0 ? (
                     <div className="my-auto flex flex-col items-center justify-center py-12 text-center">
-                      <p className="text-[16px] text-[#e6e1df]">No hay mensajes todavía</p>
+                      <p className="text-[16px] text-[#e6e1df]">No messages yet</p>
                       <p className="mt-1 max-w-xs text-[13px] text-[#a88a83]">
-                        Escribe un mensaje abajo para empezar la conversación.
+                        Type a message below to start the conversation.
                       </p>
                     </div>
                   ) : (
                     <>
                       <div className="py-2 text-center">
                         <span className="text-[10px] tracking-[2px] text-[#a88a83] uppercase">
-                          — INICIO DE LA CONVERSACIÓN —
+                          — CONVERSATION START —
                         </span>
                       </div>
 
@@ -982,7 +982,7 @@ const handleSelectUser = async (selected: UserResult) => {
 
                                   <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3">
                                     <div className="text-[10px] text-[#a88a83]">
-                                      <p>Hora prevista:</p>
+                                      <p>Scheduled time:</p>
                                       <p>{dish.scheduledTime}</p>
                                     </div>
                                     <button
@@ -991,7 +991,7 @@ const handleSelectUser = async (selected: UserResult) => {
                                       disabled={dish.confirmed}
                                       className="bg-[#ef6540] px-6 py-1.5 text-[10px] tracking-[0.5px] text-[#611300] uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
                                     >
-                                      {dish.confirmed ? "PLATO CONFIRMADO" : "CONFIRMAR PLATO"}
+                                      {dish.confirmed ? "DISH CONFIRMED" : "CONFIRM DISH"}
                                     </button>
                                   </div>
                                 </div>
@@ -1013,7 +1013,7 @@ const handleSelectUser = async (selected: UserResult) => {
                                     </span>
                                   </div>
                                   <span className="text-[9px] text-[#a88a83] uppercase">
-                                    {poll.totalVotes} VOTOS
+                                    {poll.totalVotes} VOTES
                                   </span>
                                 </div>
 
@@ -1051,7 +1051,7 @@ const handleSelectUser = async (selected: UserResult) => {
                                         }`}
                                       >
                                         {opt.isSelected
-                                          ? `Seleccionado ${opt.percentage}%`
+                                          ? `Selected ${opt.percentage}%`
                                           : `${opt.percentage}%`}
                                       </span>
                                     </button>
@@ -1082,7 +1082,7 @@ const handleSelectUser = async (selected: UserResult) => {
                                 <div className="flex items-center gap-3 border border-white/5 bg-[#1d1b1a] p-3">
                                   <button
                                     type="button"
-                                    aria-label="Reproducir nota de voz"
+                                    aria-label="Play voice note"
                                     className="flex size-8 shrink-0 items-center justify-center bg-[#ffb4a1]"
                                   >
                                     <Play aria-hidden="true" className="size-3.5 text-[#611300]" fill="currentColor" strokeWidth={1.5} />
@@ -1140,7 +1140,7 @@ const handleSelectUser = async (selected: UserResult) => {
                               </div>
                               {msg.isChefVerified && (
                                 <BadgeCheck
-                                  aria-label="Chef verificado"
+                                  aria-label="Verified chef"
                                   className="absolute -right-1 -bottom-1 size-3.5"
                                   strokeWidth={2}
                                 />
@@ -1215,14 +1215,14 @@ const handleSelectUser = async (selected: UserResult) => {
                       <div className="flex items-center gap-2">
                         <span className="size-1.5 rounded-full bg-[#fabc4d]" />
                         <span className="text-[9px] tracking-[0.9px] text-[#fabc4d] uppercase">
-                          NUEVO MENSAJE
+                          NEW MESSAGE
                         </span>
                       </div>
 
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          aria-label="Nota de voz"
+                          aria-label="Voice note"
                           onClick={handleVoiceNote}
                           className="hover:opacity-80"
                         >
@@ -1230,7 +1230,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         </button>
                         <button
                           type="button"
-                          aria-label="Adjuntar imagen"
+                          aria-label="Attach image"
                           onClick={() => imageInputRef.current?.click()}
                           className="hover:opacity-80"
                         >
@@ -1238,7 +1238,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         </button>
                         <button
                           type="button"
-                          aria-label="Adjuntar archivo"
+                          aria-label="Attach file"
                           onClick={() => fileInputRef.current?.click()}
                           className="hover:opacity-80"
                         >
@@ -1261,8 +1261,8 @@ const handleSelectUser = async (selected: UserResult) => {
 
                     <textarea
                       rows={2}
-                      aria-label="Escribe un mensaje"
-                      placeholder="Escribe un mensaje..."
+                      aria-label="Type a message"
+                      placeholder="Type a message..."
                       value={draft}
                       onChange={(e) => {
                         const nextDraft = e.target.value;
@@ -1287,7 +1287,7 @@ const handleSelectUser = async (selected: UserResult) => {
 
                     <div className="flex items-center justify-between border-t border-white/5 pt-2">
                       <span className="pl-2 text-[9px] tracking-[0.45px] text-[#a88a83] uppercase">
-                        {isTyping ? "ESCRIBIENDO..." : "CHAT ACTIVO"}
+                        {isTyping ? "TYPING..." : "ACTIVE CHAT"}
                       </span>
 
                       <button
@@ -1295,7 +1295,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         disabled={isSending || !draft.trim()}
                         className="flex items-center gap-2 bg-[#ef6540] px-4 py-1.5 text-[14px] tracking-[0.35px] text-[#611300] shadow-[0_2px_6px_rgba(239,101,64,0.3)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <span>Enviar mensaje</span>
+                        <span>Send message</span>
                         <Send aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
                       </button>
                     </div>

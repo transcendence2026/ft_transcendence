@@ -10,7 +10,7 @@ import { MetricsInterceptor } from './metrics.interceptor.js';
     MetricsService,
     {
       provide: APP_INTERCEPTOR,
-      useClass: MetricsInterceptor, // Hace que mida la latencia de toda la API automáticamente
+      useClass: MetricsInterceptor, // Automatically measures latency across the entire API.
     },
   ],
   exports: [MetricsService],

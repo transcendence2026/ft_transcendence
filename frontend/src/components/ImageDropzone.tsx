@@ -2,13 +2,14 @@ import React, { useState, useRef } from 'react';
 import UploadCloud from './Elements/UploadCloud';
 import Close from './Elements/Close';
 import AlertCircle from './Elements/AlertCircle';
-// 1. Definición del contrato / tipos
+
+// 1. Contract / type definition
 interface ImageDropzoneProps {
-  currentImageUrl?: string; // <-- Mucho mejor y genérico
+  currentImageUrl?: string; // <-- Much better and more generic
   onFileSelect: (file: File) => void;
   isUploading?: boolean;
   uploadProgress?: number;
-  variant?: 'avatar' | 'post'; // Opcional: para cambiar el diseño visual (redondo o rectangular)
+  variant?: 'avatar' | 'post'; // Optional: changes the visual design (round or rectangular)
 }
 
 export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
@@ -18,46 +19,44 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   uploadProgress = 0,
   variant = 'post',
 }) => {
-  // 1. Estado para detectar si el usuario está arrastrando un archivo sobre el área (para cambiar el borde/color)
+  // 1. State to detect when the user is dragging a file over the area (to change the border/color)
   const [isDragging, setIsDragging] = useState<boolean>(false);
-
-  // 2. Estado para la URL de la vista previa (empieza con la foto actual si existe)
+  // 2. State for the preview URL (starts with the current photo if one exists)
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentImageUrl || null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  // 3. Estado para guardar el mensaje de error visual si la validación falla
+  // 3. State to store the visual error message if validation fails
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  // 4. Referencia para conectar el clic de la zona con el <input type="file" hidden />[cite: 1]
+  // 4. Reference to connect clicks on the area to the hidden <input type="file" />[cite: 1]
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ... (Siguiente paso)
-  // 2. Procesar y Validar Archivo
+
+  // 2. Process and validate the file
   const processAndValidateFile = (file: File) => {
     setErrorMessage(null);
 
-    // Validar tipo MIME (Solo imágenes válidas)
+    // Validate MIME type (valid images only)
     const allowedTypes = ['image/jpeg', 'image/png'];
     if (!allowedTypes.includes(file.type)) {
       setErrorMessage('Invalid format. Only images are allowed (JPG, PNG).');
       return;
     }
 
-    // Validar Tamaño (Máximo 2 MB)
+    // Validate size (maximum 2 MB)
     const maxSizeBytes = 2 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
       setErrorMessage('The image exceeds the maximum allowed weight (2 MB).');
       return;
     }
 
-    // Guardar archivo y crear Preview local
+    // Save the file and create a local preview
     setSelectedFile(file);
     const objectUrl = URL.createObjectURL(file);
     setPreviewUrl(objectUrl);
 
-    // Enviar archivo al componente padre
+    // Send the file to the parent component
     onFileSelect(file);
   };
-  // 3. Manejadores de Drag & Drop Nativos
+  // 3. Native drag-and-drop handlers
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(true);
@@ -83,7 +82,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
     }
   };
 
-  // 4. Limpiar Selección Actual
+  // 4. Clear the current selection
   const handleClear = () => {
     setSelectedFile(null);
     setPreviewUrl(currentImageUrl || null);
@@ -92,7 +91,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
     };    
     return (
         <div className="w-full max-w-md mx-auto space-y-4">
-          {/* Input nativo oculto */}
+          {/* Hidden native input */}
           <input
             type="file"
             ref={fileInputRef}
@@ -101,7 +100,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
             className="hidden"
           />
     
-          {/* Zona Interactiva Dropzone */}
+          {/* Interactive dropzone area */}
           <div
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -114,7 +113,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
             }`}
           >
             {previewUrl ? (
-              /* Muestra Vista Previa */
+              /* Show preview */
               <div className="relative group">
                 <img
                   src={previewUrl}
@@ -129,7 +128,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
                   <button
                     type="button"
                     onClick={(e) => {
-                      e.stopPropagation(); // Evita reabrir el selector de archivos
+                      e.stopPropagation(); // Prevent reopening the file picker
                       handleClear();
                     }}
                     className="absolute -top-2 -right-2 p-1.5 bg-red-600 text-white rounded-full hover:bg-red-700 transition shadow"
@@ -140,7 +139,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
                 )}
               </div>
             ) : (
-              /* Muestra Placeholder inicial */
+              /* Show initial placeholder */
               <div
                 className={`rounded-full p-4 text-secondary transition-colors duration-200 ${
                   isDragging ? 'bg-primary/40' : 'bg-primary/10'
@@ -162,7 +161,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
             </div>
           </div>
     
-          {/* Indicador / Barra de Progreso */}
+          {/* Progress indicator / bar */}
           {isUploading && (
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-semibold text-text text-text-soft">
@@ -178,7 +177,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
             </div>
           )}
     
-          {/* Feedback de Error Visual */}
+          {/* Visual error feedback */}
           {errorMessage && (
             <div className="flex items-center gap-2 p-3 text-xs text-red-600 bg-red-50 bg-red-950/30 rounded-lg border border-red-200 border-red-900">
               <AlertCircle className="w-4 h-4 shrink-0" />
@@ -190,94 +189,94 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
 };
 
 
-// COMPONENTE ImageDropzone(props)
+// ImageDropzone COMPONENT (props)
 // │
-// ├── 1. CONTRATO Y ENTRADAS (Props)
-// │   ├── currentImageUrl  : Cadena opcional (URL de la imagen inicial)
-// │   ├── onFileSelect     : Función callback para entregar el archivo al padre
-// │   ├── isUploading      : Booleano (Indica si hay subida en curso)
-// │   ├── uploadProgress   : Número de 0 a 100 (Porcentaje de subida)
-// │   └── variant          : Enum ('avatar' | 'post') -> Define la forma visual
+// ├── 1. CONTRACT AND INPUTS (Props)
+// │   ├── currentImageUrl  : Optional string (URL of the initial image)
+// │   ├── onFileSelect     : Callback function to pass the file to the parent
+// │   ├── isUploading      : Boolean (Indicates whether an upload is in progress)
+// │   ├── uploadProgress   : Number from 0 to 100 (Upload progress percentage)
+// │   └── variant          : Enum ('avatar' | 'post') -> Defines the visual shape
 // │
-// ├── 2. ESTADOS LOCALES Y REFERENCIAS (State & Refs)
-// │   ├── isDragging       : Booleano = Falso
-// │   ├── previewUrl       : Cadena = currentImageUrl O Nulo
-// │   ├── selectedFile     : Archivo = Nulo
-// │   ├── errorMessage     : Cadena = Nulo
-// │   └── fileInputRef     : Referencia al <input type="file"> HTML oculto
+// ├── 2. LOCAL STATE AND REFERENCES (State & Refs)
+// │   ├── isDragging       : Boolean = False
+// │   ├── previewUrl       : String = currentImageUrl OR null
+// │   ├── selectedFile     : File = null
+// │   ├── errorMessage     : String = null
+// │   └── fileInputRef     : Reference to the hidden HTML <input type="file">
 // │
-// ├── 3. ALGORITMOS / FUNCIONES INTERNAS
+// ├── 3. ALGORITHMS / INTERNAL FUNCTIONS
 // │   │
-// │   ├── FUNCION processAndValidateFile(archivo):
-// │   │   ├── Limpiar errorMessage
+// │   ├── FUNCTION processAndValidateFile(file):
+// │   │   ├── Clear errorMessage
 // │   │   │
-// │   │   ├── SI archivo.tipo NO ES ('image/jpeg' O 'image/png' O 'image/webp'):
-// │   │   │   ├── Establecer errorMessage = "Formato no válido"
-// │   │   │   └── RETORNAR
+// │   │   ├── IF file.type IS NOT ('image/jpeg' OR 'image/png' OR 'image/webp'):
+// │   │   │   ├── Set errorMessage = "Invalid format"
+// │   │   │   └── RETURN
 // │   │   │
-// │   │   ├── SI archivo.tamaño > 2 MB (2 * 1024 * 1024 bytes):
-// │   │   │   ├── Establecer errorMessage = "Excede el límite de 2MB"
-// │   │   │   └── RETORNAR
+// │   │   ├── IF file.size > 2 MB (2 * 1024 * 1024 bytes):
+// │   │   │   ├── Set errorMessage = "Exceeds the 2 MB limit"
+// │   │   │   └── RETURN
 // │   │   │
-// │   │   ├── Guardar archivo en selectedFile
-// │   │   ├── Generar URL temporal local en memoria (URL.createObjectURL(archivo))
-// │   │   ├── Guardar la URL temporal en previewUrl
-// │   │   └── EJECUTAR onFileSelect(archivo)  <-- Entrega el archivo al componente padre
+// │   │   ├── Save the file in selectedFile
+// │   │   ├── Generate a temporary local URL in memory (URL.createObjectURL(file))
+// │   │   ├── Save the temporary URL in previewUrl
+// │   │   └── CALL onFileSelect(file)  <-- Pass the file to the parent component
 // │   │
-// │   ├── FUNCIONES DRAG & DROP (Nativas):
-// │   │   ├── FUNCION handleDragOver(evento):
-// │   │   │   ├── Cancelar comportamiento por defecto (e.preventDefault)
-// │   │   │   └── Establecer isDragging = Verdadero
+// │   ├── DRAG & DROP FUNCTIONS (Native):
+// │   │   ├── FUNCTION handleDragOver(event):
+// │   │   │   ├── Cancel the default behavior (e.preventDefault)
+// │   │   │   └── Set isDragging = True
 // │   │   │
-// │   │   ├── FUNCION handleDragLeave(evento):
-// │   │   │   ├── Cancelar comportamiento por defecto (e.preventDefault)
-// │   │   │   └── Establecer isDragging = Falso
+// │   │   ├── FUNCTION handleDragLeave(event):
+// │   │   │   ├── Cancel the default behavior (e.preventDefault)
+// │   │   │   └── Set isDragging = False
 // │   │   │
-// │   │   └── FUNCION handleDrop(evento):
-// │   │       ├── Cancelar comportamiento por defecto (e.preventDefault)
-// │   │       ├── Establecer isDragging = Falso
-// │   │       └── SI existen archivos soltados (e.dataTransfer.files[0]):
-// │   │           └── EJECUTAR processAndValidateFile(archivo)
+// │   │   └── FUNCTION handleDrop(event):
+// │   │       ├── Cancel the default behavior (e.preventDefault)
+// │   │       ├── Set isDragging = False
+// │   │       └── IF dropped files exist (e.dataTransfer.files[0]):
+// │   │           └── CALL processAndValidateFile(file)
 // │   │
-// │   ├── FUNCION handleInputChange(evento):
-// │   │   └── SI se selecciona archivo desde el explorador del SO:
-// │   │       └── EJECUTAR processAndValidateFile(archivo)
+// │   ├── FUNCTION handleInputChange(event):
+// │   │   └── IF a file is selected from the OS file picker:
+// │   │       └── CALL processAndValidateFile(file)
 // │   │
-// │   └── FUNCION handleClear():
-// │       ├── Resetear selectedFile = Nulo
-// │       ├── Restaurar previewUrl = currentImageUrl
-// │       ├── Limpiar errorMessage
-// │       └── Resetear el valor físico de fileInputRef
+// │   └── FUNCTION handleClear():
+// │       ├── Reset selectedFile = null
+// │       ├── Restore previewUrl = currentImageUrl
+// │       ├── Clear errorMessage
+// │       └── Reset the actual value of fileInputRef
 // │
-// └── 4. ESTRUCTURA VISUAL Y RENDERIZADO (UI / JSX)
+// └── 4. VISUAL STRUCTURE AND RENDERING (UI / JSX)
 //     │
-//     ├── CONTENEDOR OCULTO:
+//     ├── HIDDEN CONTAINER:
 //     │   └── <input type="file" ref={fileInputRef} onChange={handleInputChange} style="hidden" />
 //     │
-//     ├── CONTENEDOR INTERACTIVO (Dropzone Main Area):
-//     │   ├── Eventos vinculados: onDragOver, onDragLeave, onDrop, onClick=(disparar fileInputRef)
-//     │   ├── Estilos dinámicos:
-//     │   │   └── SI isDragging == Verdadero -> Borde iluminado + Fondo activo
-//     │   │   └── SI isDragging == Falso     -> Borde punteado estándar
+//     ├── INTERACTIVE CONTAINER (Dropzone Main Area):
+//     │   ├── Bound events: onDragOver, onDragLeave, onDrop, onClick=(trigger fileInputRef)
+//     │   ├── Dynamic styles:
+//     │   │   └── IF isDragging == True -> Highlighted border + active background
+//     │   │   └── IF isDragging == False -> Standard dashed border
 //     │   │
-//     │   ├── SECCIÓN DE IMAGEN / PLACEHOLDER:
-//     │   │   ├── SI previewUrl existe:
-//     │   │   │   ├── Renderizar <img src={previewUrl} />
-//     │   │   │   ├── Aplicar forma: SI variant == 'avatar' ? Círculo : Rectángulo
-//     │   │   │   └── SI selectedFile existe Y NO isUploading:
-//     │   │   │       └── Renderizar Botón (X) flotante -> Al hacer clic: EJECUTAR handleClear()
+//     │   ├── IMAGE / PLACEHOLDER SECTION:
+//     │   │   ├── IF previewUrl exists:
+//     │   │   │   ├── Render <img src={previewUrl} />
+//     │   │   │   ├── Set shape: IF variant == 'avatar' ? Circle : Rectangle
+//     │   │   │   └── IF selectedFile exists AND NOT isUploading:
+//     │   │   │       └── Render floating (X) button -> On click: CALL handleClear()
 //     │   │   │
-//     │   │   └── SI NO existe previewUrl:
-//     │   │       └── Renderizar Icono de Nube + Texto ("Arrastra tu imagen aquí")
+//     │   │   └── IF previewUrl does NOT exist:
+//     │   │       └── Render cloud icon + text ("Drag your image here")
 //     │   │
-//     │   └── TEXTO DE INFORMACIÓN:
-//     │       └── Muestra el nombre del archivo seleccionado O las extensiones permitidas
+//     │   └── INFORMATION TEXT:
+//     │       └── Shows the selected file name OR the allowed extensions
 //     │
-//     ├── INDICADOR DE PROGRESO:
-//     │   └── SI isUploading == Verdadero:
-//     │       ├── Muestra etiqueta de texto ("Subiendo... XX%")
-//     │       └── Muestra Barra de Carga con ancho = uploadProgress%
+//     ├── PROGRESS INDICATOR:
+//     │   └── IF isUploading == True:
+//     │       ├── Show text label ("Uploading... XX%")
+//     │       └── Show progress bar with width = uploadProgress%
 //     │
-//     └── NOTIFICACIÓN DE ERROR:
-//         └── SI errorMessage NO es Nulo:
-//             └── Renderizar Alerta Visual en rojo con errorMessage
+//     └── ERROR NOTIFICATION:
+//         └── IF errorMessage is not null:
+//             └── Render a red visual alert with errorMessage
