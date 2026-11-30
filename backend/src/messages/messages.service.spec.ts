@@ -2,6 +2,10 @@ import { jest } from '@jest/globals';
 import { NotFoundException } from '@nestjs/common';
 import { MessagesService } from './messages.service.js';
 
+function asyncMock<T>() {
+  return jest.fn<(...args: unknown[]) => Promise<T>>();
+}
+
 describe('MessagesService conversations', () => {
   it('returns each peer conversation using its latest message', async () => {
     const newest = new Date('2026-11-25T10:00:00.000Z');
@@ -34,10 +38,10 @@ describe('MessagesService conversations', () => {
     ];
     const prisma = {
       message: {
-        findMany: jest.fn().mockResolvedValue(messages),
+        findMany: asyncMock<typeof messages>().mockResolvedValue(messages),
       },
       conversationArchive: {
-        findMany: jest.fn().mockResolvedValue([{ peerId: 'friend-1' }]),
+        findMany: asyncMock<{ peerId: string }[]>().mockResolvedValue([{ peerId: 'friend-1' }]),
       },
     };
     const service = new MessagesService(prisma as never);
@@ -67,8 +71,10 @@ describe('MessagesService conversations', () => {
 
   it('creates an archive entry only for an existing conversation', async () => {
     const prisma = {
-      message: { findFirst: jest.fn().mockResolvedValue({ id: 'message-1' }) },
-      conversationArchive: { upsert: jest.fn().mockResolvedValue({ userId: 'me', peerId: 'friend-1' }) },
+      message: { findFirst: asyncMock<{ id: string } | null>().mockResolvedValue({ id: 'message-1' }) },
+      conversationArchive: {
+        upsert: asyncMock<{ userId: string; peerId: string }>().mockResolvedValue({ userId: 'me', peerId: 'friend-1' }),
+      },
     };
     const service = new MessagesService(prisma as never);
 
