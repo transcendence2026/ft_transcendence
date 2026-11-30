@@ -22,7 +22,7 @@ export class UsersController {
 
   // GET /api/users — admin/moderator user directory
   @Get()
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.MODERATOR)
   listUsers() {
     return this.usersService.listUsers();
@@ -70,7 +70,7 @@ export class UsersController {
 
   // PATCH /api/users/:id — admin/moderator edit (role change = admin only)
   @Patch(':id')
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.MODERATOR)
   adminUpdateUser(@Param('id') id: string, @Body() dto: AdminUpdateUserDto, @Req() req: any) {
     return this.usersService.adminUpdateUser(id, dto, req.user.id, req.user.role);
@@ -78,7 +78,7 @@ export class UsersController {
 
   // DELETE /api/users/:id — admin-only hard delete
   @Delete(':id')
-  @UseGuards(RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN)
   adminDeleteUser(@Param('id') id: string, @Req() req: any) {
     return this.usersService.adminDeleteUser(id, req.user.id);

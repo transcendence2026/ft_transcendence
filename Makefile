@@ -1,4 +1,4 @@
-.PHONY: help build certs up push seed backup restore down restart logs ps clean monitor monitor-down monitor-logs
+.PHONY: help build certs up push seed backup restore down restart logs ps clean monitor monitor-down monitor-logs wait-network wait-backend app
 
 COMPOSE_FILE ?= docker-compose-prod.yml
 COMPOSE := docker compose -f $(COMPOSE_FILE)
@@ -47,8 +47,8 @@ certs:
 		echo "Certificate already exists; skipping."; \
 	fi
 
-# Starts the stack + monitoring. Does NOT seed (run `make seed` explicitly).
-up: app wait-network monitor
+# Starts the stack + monitoring, then pushes schema and seeds demo data.
+up: app wait-network monitor wait-backend push seed
 
 app: certs
 	$(COMPOSE) up --build -d
@@ -60,6 +60,15 @@ wait-network:
 		sleep 1; \
 	done; \
 	echo "La red $(NET) no existe tras 30s"; exit 1
+
+wait-backend:
+	@echo "Waiting for backend to be healthy..."
+	@for i in $$(seq 1 60); do \
+		status=$$($(COMPOSE) ps --format '{{.Service}} {{.Health}}' 2>/dev/null | awk '$$1=="backend"{print $$2}'); \
+		[ "$$status" = "healthy" ] && exit 0; \
+		sleep 2; \
+	done; \
+	echo "Backend not healthy after 120s"; exit 1
 
 monitor:
 	$(MONITORING) up --build -d
