@@ -1,5 +1,4 @@
 import React, { useEffect } from 'react';
-import { Button } from './Button';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -10,7 +9,7 @@ export interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footerActions }) => {
-  // Deshabilitar scroll del body cuando el modal está abierto
+  // Disable body scrolling while the modal is open
   useEffect(() => {
 	if (isOpen) {
 	  document.body.style.overflow = 'hidden';
