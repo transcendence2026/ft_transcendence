@@ -16,12 +16,10 @@ services:
         #Mounts the host's entire root filesystem as a virtual directory
         - "/:/rootfs:ro"
         #The directory containing the Docker daemon socket (docker.sock) and other system processes.
-        #- "/var/run:/var/run:ro"
         # cAdvisor reads the exact CPU, memory, and I/O usage assigned by the kernel cgroups to each process and container from here.
         - "/sys:/sys:ro"
         # Directory containing Docker's data and metadata, including container images, layers, and configuration files.
         - "${DOCKER_SOCK:-/var/run/docker.sock}:/run/docker-host.sock"
-        #- "/var/lib/docker/:/var/lib/docker:ro"
         #Information about physical disks and partitions connected to the operating system
         - "/dev/disk/:/dev/disk:ro"
       ports:
@@ -35,7 +33,6 @@ services:
       - source: prometheus_cfg
         target: /etc/prometheus/prometheus.yml
     volumes:
-    # - ./prometheus-config.yml:/etc/prometheus/prometheus.yml:ro
     - prometheus_data:/prometheus
     ports:
       - "9090:9090"

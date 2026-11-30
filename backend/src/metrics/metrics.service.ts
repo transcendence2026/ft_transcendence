@@ -12,20 +12,20 @@ import { Counter, Histogram } from 'prom-client';
     constructor() {
         this.registry = new client.Registry();
 
-        // Recolectar métricas por defecto de Node.js (memoria, CPU, etc.)
+        // Collect default Node.js metrics (memory, CPU, etc.).
         client.collectDefaultMetrics({ register: this.registry });
 
-        // 1. Histograma para medir la latencia HTTP
+        // 1. Histogram to measure HTTP latency.
         this.httpRequestDurationSeconds = new client.Histogram({
         name: 'http_request_duration_seconds',
         help: 'Duration of HTTP requests in seconds',
         labelNames: ['method', 'route', 'status_code'],
-        // Rangos de tiempo (buckets) ideales para latencia web (desde 5ms hasta 5s)
+        // Time ranges (buckets) suited to web latency (from 5 ms to 5 s).
         buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5],
         registers: [this.registry],
         });
 
-        // 2. Contador de peticiones (necesario para complementar la latencia)
+        // 2. Request counter (needed to complement latency measurements).
         this.httpRequestsTotal = new client.Counter({
         name: 'http_requests_total',
         help: 'Total number of HTTP requests, by method, route and status code',
@@ -34,7 +34,7 @@ import { Counter, Histogram } from 'prom-client';
         registers: [this.registry],
         });
 
-        // 3. Subidas totales y tamaño
+        // 3. Total uploads and size.
         this.httpUploadBytesTotal = new client.Counter({
             name: 'http_upload_bytes_total',
             help: 'Total of bytes from the uploads',
@@ -43,7 +43,7 @@ import { Counter, Histogram } from 'prom-client';
         });
     }
 
-    // Método para que Prometheus pueda leer las métricas
+    // Method for Prometheus to read the metrics.
     async getMetrics(): Promise<string> {
         return this.registry.metrics();
     }
