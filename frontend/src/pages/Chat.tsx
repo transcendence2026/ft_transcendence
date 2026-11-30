@@ -330,7 +330,13 @@ export default function EpicureSalonWorkspace() {
       if (lastMessage.event === 'ws:ready') return;
 
       if (lastMessage.event === 'chat:error') {
-        console.error(lastMessage.data?.message ?? 'Unable to send message');
+        const errorMessage = lastMessage.data?.message ?? 'Unable to send message';
+        console.error(errorMessage);
+        setNotice(
+          errorMessage.includes('blocked')
+            ? 'No puedes enviar mensajes a este usuario (bloqueo activo).'
+            : 'No se pudo enviar el mensaje.',
+        );
         return;
       }
 
