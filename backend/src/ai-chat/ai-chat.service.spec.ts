@@ -58,7 +58,8 @@ describe('AiChatService', () => {
     const [url, options] = fetchMock.mock.calls[0]!;
     expect(url.toString()).toBe('https://provider.example/v1/chat/completions');
     expect(options?.headers).toMatchObject({ Authorization: 'Bearer test-key' });
-    expect(JSON.parse(String(options?.body))).toMatchObject({
+    const requestBody = JSON.parse(String(options?.body));
+    expect(requestBody).toMatchObject({
       model: 'test-model',
       messages: [
         { role: 'system' },
@@ -71,9 +72,10 @@ describe('AiChatService', () => {
       ]),
       stream: false,
     });
+    expect(requestBody).not.toHaveProperty('max_tokens');
   });
 
-  it('uses Ollama chat, disables Qwen3 thinking, and limits output', async () => {
+  it('uses Ollama chat, disables Qwen3 thinking, and leaves output uncapped', async () => {
     const configValues: Record<string, string> = {
       AI_PROVIDER_URL: 'http://ollama:11434/v1',
       AI_MODEL: 'qwen3:4b',
@@ -104,7 +106,7 @@ describe('AiChatService', () => {
     );
     expect(JSON.parse(String(options?.body))).toMatchObject({
       model: 'qwen3:4b',
-      options: { num_predict: 384 },
+      options: { num_predict: -1 },
       think: false,
       stream: false,
     });
@@ -705,13 +707,16 @@ describe('AiChatService', () => {
     expect(requestBody.tools).toBeUndefined();
   });
 
-  it('returns planning-like text instead of retrying or rejecting it', async () => {
+  it('extracts the final user-facing paragraph from planning-like text', async () => {
     const config = {
       get: (key: string) =>
         ({ AI_PROVIDER_URL: 'http://ollama:11434/v1', AI_MODEL: 'qwen3:4b' })[key],
     } as unknown as ConfigService;
-    const planningText =
-      'Okay, the user is asking for some data. The tools provided are search_menu and get_cheapest_dishes.';
+    const planningText = [
+      'Okay, the user is asking for a derivative. I should reason through the response.',
+      'The tools provided are search_menu and get_cheapest_dishes, which are not relevant.',
+      'La derivada de x al cuadrado es 2x.',
+    ].join('\n\n');
     const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(
         JSON.stringify({ message: { content: planningText } }),
@@ -721,16 +726,60 @@ describe('AiChatService', () => {
     const service = new AiChatService(config, makeMenuTools());
 
     await expect(service.chat(userMessage)).resolves.toEqual({
-      reply: planningText,
+      reply: 'La derivada de x al cuadrado es 2x.',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(requestBody.think).toBe(false);
     expect(requestBody.messages[0].content).toContain(
-      'Keep private reasoning and <think> content hidden.',
+      'Reply with the answer only.',
     );
-    expect(requestBody.messages[0].content).not.toContain('answer only');
-    expect(requestBody.messages[0].content).not.toContain('planning');
+    expect(requestBody.messages[0].content).toContain(
+      'Do not include analysis or planning.',
+    );
+  });
+
+  it('retries planning-only output without exposing it in the reply', async () => {
+    const config = {
+      get: (key: string) =>
+        ({ AI_PROVIDER_URL: 'http://ollama:11434/v1', AI_MODEL: 'qwen3:4b' })[key],
+    } as unknown as ConfigService;
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            message: {
+              content:
+                'Okay, the user is asking a question. I need to think about the best response.',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            message: { content: 'La derivada es 2x.' },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    const service = new AiChatService(config, makeMenuTools());
+
+    await expect(service.chat(userMessage)).resolves.toEqual({
+      reply: 'La derivada es 2x.',
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const retryMessages = JSON.parse(
+      String(fetchMock.mock.calls[1]?.[1]?.body),
+    ).messages;
+    expect(retryMessages).toContainEqual(
+      expect.objectContaining({
+        role: 'system',
+        content: expect.stringContaining('Do not include analysis or planning.'),
+      }),
+    );
   });
 
   it('retries an empty provider reply and returns an error if it stays empty', async () => {
@@ -759,7 +808,9 @@ describe('AiChatService', () => {
     expect(retryMessages).toContainEqual(
       expect.objectContaining({
         role: 'system',
-        content: expect.stringContaining('previous response was empty'),
+        content: expect.stringContaining(
+          'previous response did not contain a direct answer',
+        ),
       }),
     );
   });
