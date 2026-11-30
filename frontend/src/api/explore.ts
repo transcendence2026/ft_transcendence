@@ -11,18 +11,18 @@ export const CUISINE = [
 ] as const;
 
 export const CUISINE_LABELS: Record<string, string> = {
-	ITALIAN: 'Italiana',
-	JAPANESE: 'Japonesa',
-	MEXICAN: 'Mejicana',
-	INDIAN: 'India',
-	FRENCH: 'Francesa',
-	SPANISH: 'Española',
-	THAI: 'Thailandesa',
-	AMERICAN: 'Americana',
-	MEDITERRANEAN: 'Mediterránea',
-	CHINESE: 'China',
-	KOREAN: 'Coreana',
-	VIETNAMESE: 'Vietnamita',
+	ITALIAN: 'Italian',
+	JAPANESE: 'Japanese',
+	MEXICAN: 'Mexican',
+	INDIAN: 'Indian',
+	FRENCH: 'French',
+	SPANISH: 'Spanish',
+	THAI: 'Thai',
+	AMERICAN: 'American',
+	MEDITERRANEAN: 'Mediterranean',
+	CHINESE: 'Chinese',
+	KOREAN: 'Korean',
+	VIETNAMESE: 'Vietnamese',
 };
 
 export interface RestaurantResult {

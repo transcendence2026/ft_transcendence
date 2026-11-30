@@ -15,15 +15,17 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import {
   getNotificationDestination,
+  getNotificationMessage,
+  getNotificationTypeLabel,
   useNotification,
 } from "../../context/NotificationContext";
 
 const NAV_ITEMS = [
-  { id: "flux", label: "INICIO", icon: Compass, href: "/dashboard" },
-  { id: "curiosities", label: "EXPLORAR", icon: Search, href: "/discover" },
-  { id: "cave", label: "RESERVAS Y BODEGA", icon: Wine, href: "/reservations" },
-  { id: "salons", label: "MENSAJES", icon: MessageCircle, href: "/chat" },
-  { id: "atelier", label: "NOTIFICACIONES", icon: Bell, href: "/notifications" },
+  { id: "flux", label: "HOME", icon: Compass, href: "/dashboard" },
+  { id: "curiosities", label: "DISCOVER", icon: Search, href: "/discover" },
+  { id: "cave", label: "RESERVATIONS & CELLAR", icon: Wine, href: "/reservations" },
+  { id: "salons", label: "MESSAGES", icon: MessageCircle, href: "/chat" },
+  { id: "atelier", label: "NOTIFICATIONS", icon: Bell, href: "/notifications" },
 ];
 
 interface AppLayoutProps {
@@ -44,7 +46,7 @@ export default function AppLayout({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const username = user?.username ?? "Usuario";
+  const username = user?.username ?? "User";
   const { notification, incomingNotification, markAllAsRead, markAsRead } = useNotification();
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [toastNotification, setToastNotification] = useState<typeof notification[number]>();
@@ -99,18 +101,18 @@ export default function AppLayout({
               }}
             >
               <p className="text-[10px] font-bold tracking-[1.8px] text-[#fabc4d] uppercase">
-                Nueva notificación
+                New notification
               </p>
-              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{toastNotification.message}</p>
+              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{getNotificationMessage(toastNotification)}</p>
               <p className="mt-2 text-[10px] tracking-[1px] text-[#a88a83] uppercase">
                 {toastNotification.type === "message"
-                  ? "Ver conversación"
-                  : "Ver centro de avisos"}
+                  ? "View conversation"
+                  : "View notifications"}
               </p>
             </button>
             <button
               type="button"
-              aria-label="Cerrar notificación"
+              aria-label="Close notification"
               onClick={() => setToastNotification(undefined)}
               className="text-[#a88a83] transition-colors hover:text-[#e6e1df]"
             >
@@ -127,16 +129,16 @@ export default function AppLayout({
           <div className="flex h-[80px] items-center justify-between border-b border-white/5 px-6">
             <div>
               <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                PANEL PRINCIPAL
+                MAIN DASHBOARD
               </p>
-              <h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">Mi Espacio</h2>
+              <h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">My Space</h2>
             </div>
             <ChefHat aria-hidden="true" className="h-4 w-4 text-[#fabc4d]" strokeWidth={1.5} />
           </div>
 
           <div className="px-4 pt-6">
             <p className="px-3 pb-2 text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-              MENÚ
+              MENU
             </p>
             <nav aria-label="Main navigation" className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
@@ -172,14 +174,14 @@ export default function AppLayout({
               <div>
                 <p className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">TasteSync</p>
                 <p className="text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-                  RESTAURANTE Y RESERVAS
+                  RESTAURANTS & RESERVATIONS
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 border border-amber-500/10 bg-[#1d1b1a] px-3 py-1">
               <span className="size-1.5 rounded-full bg-[#fabc4d]" />
               <span className="text-[11px] font-bold tracking-[1.98px] text-[#fabc4d] uppercase">
-                EN LÍNEA
+                ONLINE
               </span>
             </div>
           </div>
@@ -202,7 +204,7 @@ export default function AppLayout({
               <button
                 type="button"
                 onClick={() => setIsNotificationOpen((current) => !current)}
-                aria-label="Notificaciones"
+                aria-label="Notifications"
                 aria-expanded={isNotificationOpen}
                 className="relative flex size-9 items-center justify-center hover:bg-white/5"
               >
@@ -216,15 +218,15 @@ export default function AppLayout({
               {isNotificationOpen && (
                 <div
                   role="dialog"
-                  aria-label="Aperçu des notifications"
+                  aria-label="Notification preview"
                   className="absolute top-[68px] right-[116px] z-30 w-[320px] border border-white/10 bg-[#211f1e] p-4 text-left shadow-2xl shadow-black/40"
                 >
                   <div className="flex items-start justify-between gap-4 border-b border-white/5 pb-3">
                     <div>
                       <p className="text-[11px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-                        CENTRO DE AVISOS
+                        NOTIFICATION CENTER
                       </p>
-                      <h2 className="mt-1 text-[20px] text-[#e6e1df]">Notificaciones</h2>
+                      <h2 className="mt-1 text-[20px] text-[#e6e1df]">Notifications</h2>
                     </div>
                     {unreadNotifications.length > 0 && (
                       <button
@@ -232,14 +234,14 @@ export default function AppLayout({
                         onClick={() => markAllAsRead()}
                         className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
                       >
-                        Marcar leídas
+                        Mark as read
                       </button>
                     )}
                   </div>
                   <div className="max-h-64 overflow-y-auto py-2">
                     {notification.length === 0 ? (
                       <p className="py-5 text-center text-[12px] text-[#a88a83]">
-                        No tienes notificaciones nuevas.
+                        You have no new notifications.
                       </p>
                     ) : (
                       notification.slice(0, 5).map((item) => (
@@ -253,9 +255,9 @@ export default function AppLayout({
                           }}
                           className={`border-b border-white/5 px-1 py-3 last:border-0 ${item.read ? "opacity-60" : ""}`}
                         >
-                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{item.message}</span>
+                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
                           <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
-                            {item.type}
+                            {getNotificationTypeLabel(item.type)}
                           </p>
                         </button>
                       ))
@@ -269,7 +271,7 @@ export default function AppLayout({
                     }}
                     className="mt-2 w-full border border-[#fabc4d]/30 bg-[#2b2a28] px-3 py-2 text-[11px] font-bold tracking-[1px] text-[#fabc4d] uppercase transition-colors hover:bg-[#fabc4d]/10"
                   >
-                    Ver todas las notificaciones
+                    View all notifications
                   </button>
                 </div>
               )}
@@ -283,7 +285,7 @@ export default function AppLayout({
               <div className="text-right">
                 <p className="text-[12px] text-[#e6e1df]">{username}</p>
                 <p className="text-[11px] font-bold tracking-[0.55px] text-[#a88a83] uppercase">
-                  MI PERFIL
+                  MY PROFILE
                 </p>
               </div>
               <div className="flex size-8 items-center justify-center rounded-full bg-[#ffb4a1]">
@@ -302,7 +304,7 @@ export default function AppLayout({
 
 export function SidebarAccount({ onLogout }: { onLogout: () => void }) {
   const { user } = useAuth();
-  const username = user?.username ?? "Usuario";
+  const username = user?.username ?? "User";
 
   return (
     <div className="border-t border-white/5 bg-[#1d1b1a]/60 p-4">
@@ -314,8 +316,8 @@ export function SidebarAccount({ onLogout }: { onLogout: () => void }) {
         <button
           type="button"
           onClick={onLogout}
-          title="Cerrar sesión"
-          aria-label="Cerrar sesión"
+          title="Log out"
+          aria-label="Log out"
           className="flex size-8 shrink-0 items-center justify-center border border-white/5 bg-[#141312] text-[#ffb4a1] transition-colors hover:border-[#ef6540]/40 hover:bg-[#ef6540]/10"
         >
           <LogOut aria-hidden="true" className="size-3.5" strokeWidth={1.75} />

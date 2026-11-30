@@ -57,10 +57,14 @@ services:
       FORTY_TWO_CLIENT_ID: ${FORTY_TWO_CLIENT_ID:-dummy_id}
       FORTY_TWO_CLIENT_SECRET: ${FORTY_TWO_CLIENT_SECRET:-dummy_secret}
       FORTY_TWO_REDIRECT_URI: ${FORTY_TWO_REDIRECT_URI:-https://localhost:8443/api/auth/oauth/42/callback}
+      AI_PROVIDER_URL: ${AI_PROVIDER_URL:-http://ollama:11434/v1}
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      AI_API_KEY: ${AI_API_KEY:-}
     networks:
       # The backend can access the database and receive traffic from the proxy.
       - backend-net
       - proxy-net
+      - ai-net
     expose:
       # Expose port 3000 only to other services, not directly to the host.
       - "3000"
@@ -77,6 +81,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      ollama:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/ollama-entrypoint.sh"]
+    environment:
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./docker/ollama-entrypoint.sh:/opt/ollama-entrypoint.sh:ro
+    networks:
+      - ai-net
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$${AI_MODEL}\" >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
 
 networks:
   # Frontend and Nginx communication network.
@@ -86,8 +111,14 @@ networks:
   backend-net:
     driver: bridge
     internal: true
+  # Private to the backend and model service; not published to the host.
+  ai-net:
+    driver: bridge
 
 volumes:
   # Named volumes preserve state and dependencies between container restarts.
   postgres_data:
   uploads_data:
+  ollama_models:
+    external: true
+    name: ft_transcendence_ollama_models

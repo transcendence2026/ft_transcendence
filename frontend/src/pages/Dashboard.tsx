@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
@@ -15,6 +15,12 @@ import ProtectedRoute from "../components/ProtectedRoute";
 import { useAuth } from "../../context/AuthContext";
 import { useWebSocket } from "@/context/WebSocketContext";
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
+
+const AiChatWidget = lazy(() =>
+  import("../components/AiChatWidget").then((module) => ({
+    default: module.AiChatWidget,
+  })),
+);
 
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined 
   ? import.meta.env.VITE_API_URL 
@@ -39,9 +45,9 @@ interface FeedResponse {
 const placeholderPosts: FeedPost[] = [
   {
     id: "placeholder-1",
-    title: "El feed está listo para tu mesa",
+    title: "Your community feed is ready",
     content:
-      "Aún no hay publicaciones disponibles. Comparte tu próximo plato con la comunidad y aparecerá aquí.",
+      "There are no posts yet. Share your next dish with the community and it will appear here.",
     createdAt: new Date().toISOString(),
     author: { id: "placeholder-author", username: "transcendence", profile: null },
     images: [],
@@ -113,11 +119,11 @@ export function PostCard({ post }: { post: FeedPost }) {
             onClick={() => void addFriend()}
             className="px-2 py-1 text-xs text-[#ffb4a1]"
           >
-            {friendshipLoading ? "..." : "+ Amigo"}
+            {friendshipLoading ? "..." : "+ Add friend"}
           </Button>
         )}
-        {friendshipStatus === "PENDING" && <Badge tone="muted">Solicitud enviada</Badge>}
-        {friendshipStatus === "ACCEPTED" && <Badge tone="success">Amigos</Badge>}
+        {friendshipStatus === "PENDING" && <Badge tone="muted">Request sent</Badge>}
+        {friendshipStatus === "ACCEPTED" && <Badge tone="success">Friends</Badge>}
       </div>
       <div className="mt-5">
         <h2 className="text-xl text-[#e6e1df]">{post.title}</h2>
@@ -149,7 +155,7 @@ export function PostCard({ post }: { post: FeedPost }) {
           □ 0
         </Button>
         <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-[#a88a83]">
-          ↗ Compartir
+          ↗ Share
         </Button>
       </div>
     </article>
@@ -162,7 +168,7 @@ function DashboardContent() {
   const { sendMessage, messages } = useWebSocket();
   void sendMessage;
   void messages;
-  const username = user?.username ?? "Usuario";
+  const username = user?.username ?? "User";
 
   // States for the 2FA activation flow
   const [show2FaModal, setShow2FaModal] = useState<boolean>(false);
@@ -232,7 +238,7 @@ function DashboardContent() {
           setPosts(placeholderPosts);
           setUsingPlaceholder(true);
           setHasMore(false);
-          setError("El feed en directo no está disponible en este momento.");
+          setError("The live feed is currently unavailable.");
         }
       })
       .finally(() => {
@@ -259,7 +265,7 @@ function DashboardContent() {
             setCursor(data.nextCursor);
             setHasMore(data.hasMore);
           })
-          .catch(() => setError("No se pudieron cargar más publicaciones."))
+          .catch(() => setError("Could not load more posts."))
           .finally(() => setLoadingMore(false));
       },
       { rootMargin: "320px" }
@@ -419,10 +425,10 @@ function DashboardContent() {
             <div className="mb-6 flex items-end justify-between border-b border-white/5 pb-5">
               <div>
                 <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                  COMUNIDAD GASTRONÓMICA
+                  FOOD COMMUNITY
                 </p>
                 <h1 className="mt-1 text-[28px] tracking-[-0.5px] text-[#e6e1df]">
-                  Bienvenido de nuevo, {username}
+                  Welcome back, {username}
                 </h1>
               </div>
               <button
@@ -454,7 +460,7 @@ function DashboardContent() {
                     />
                     <p className="w-full truncate text-[12px] text-[#e6e1df]">{name}</p>
                     <span className="bg-[#211f1e] px-1.5 py-0.5 text-[9px] tracking-[0.8px] text-[#fabc4d] uppercase">
-                      {index === 0 ? "EN LÍNEA" : "COCINA"}
+                      {index === 0 ? "ONLINE" : "KITCHEN"}
                     </span>
                   </div>
                 );
@@ -584,7 +590,7 @@ function DashboardContent() {
             {/* Liste des publications */}
             <div className="space-y-5 pb-8">
               {loading ? (
-                <Loader label="Cargando publicaciones..." />
+                <Loader label="Loading posts..." />
               ) : (
                 posts.map((post) => (
                   <SocialPostCard
@@ -604,7 +610,7 @@ function DashboardContent() {
 
               {!loading && !usingPlaceholder && (
                 <div ref={sentinelRef} className="min-h-20">
-                  {loadingMore && <Loader label="Cargando más publicaciones..." />}
+                  {loadingMore && <Loader label="Loading more posts..." />}
                 </div>
               )}
             </div>
@@ -794,12 +800,15 @@ function DashboardContent() {
               </p>
               <h3 className="mt-1 text-[18px] text-[#e6e1df]">Aprender juntos</h3>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[#a88a83]">
-                Comparte tus platos favoritos, descubre nuevas técnicas y conecta con otros
-                apasionados de la cocina.
+                Share your favorite dishes, discover new techniques, and connect with other
+                food enthusiasts.
               </p>
             </div>
           </aside>
         </main>
+        <Suspense fallback={null}>
+          <AiChatWidget />
+        </Suspense>
     </AppLayout>
   );
 }

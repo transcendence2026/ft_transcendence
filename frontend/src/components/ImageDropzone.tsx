@@ -38,14 +38,14 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
     // Validar tipo MIME (Solo imágenes válidas)
     const allowedTypes = ['image/jpeg', 'image/png'];
     if (!allowedTypes.includes(file.type)) {
-      setErrorMessage('Formato no válido. Solo se permiten imágenes (JPG, PNG).');
+      setErrorMessage('Invalid format. Only JPG and PNG images are allowed.');
       return;
     }
 
     // Validar Tamaño (Máximo 2 MB)
     const maxSizeBytes = 2 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      setErrorMessage('La imagen supera el peso máximo permitido (2 MB).');
+      setErrorMessage('The image exceeds the maximum allowed size (2 MB).');
       return;
     }
 
@@ -118,7 +118,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               <div className="relative group">
                 <img
                   src={previewUrl}
-                  alt="Vista previa"
+                  alt="Image preview"
                   className={
                     variant === 'avatar'
                       ? 'w-28 h-28 rounded-full object-cover shadow-md border-2 border-secondary mx-auto'
@@ -154,10 +154,10 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               <p className="text-sm font-medium text-text dark:text-text-soft">
                 {selectedFile
                   ? selectedFile.name
-                  : `Drag and drop your ${variant === 'avatar' ? 'avatar' : 'imagen'} here, or click to explore`}
+                  : `Drag and drop your ${variant === 'avatar' ? 'avatar' : 'image'} here, or click to browse`}
               </p>
               <p className="text-xs text-text dark:text-text-soft">
-                PNG o JPG (máx. 2MB)
+                PNG or JPG (max. 2 MB)
               </p>
             </div>
           </div>
@@ -166,7 +166,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
           {isUploading && (
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-semibold text-text dark:text-text-soft">
-                <span>Subiendo archivo...</span>
+                <span>Uploading file...</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">

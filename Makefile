@@ -1,7 +1,15 @@
-.PHONY: help build certs up push seed down restart logs ps clean
+.PHONY: help build certs ollama-volume up push seed down restart logs ps clean
 
 COMPOSE_FILE ?= docker-compose-prod.yml
-COMPOSE := docker compose -f $(COMPOSE_FILE)
+NVIDIA_GPU_AVAILABLE ?= $(shell \
+	if command -v nvidia-smi >/dev/null 2>&1 \
+		&& nvidia-smi -L >/dev/null 2>&1 \
+		&& docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q '"nvidia"'; then \
+		printf "1"; \
+	fi)
+GPU_COMPOSE_ARGS := $(if $(NVIDIA_GPU_AVAILABLE),-f docker-compose-gpu.yml,)
+COMPOSE := docker compose -f $(COMPOSE_FILE) $(GPU_COMPOSE_ARGS)
+OLLAMA_MODELS_VOLUME := ft_transcendence_ollama_models
 
 CERT_DIR := proxy/certs
 CERT_KEY := $(CERT_DIR)/selfsigned.key
@@ -10,7 +18,7 @@ CERT_CRT := $(CERT_DIR)/selfsigned.crt
 help:
 	@printf "Available commands:\n"
 	@printf "  make build    Build all service images\n"
-	@printf "  make up       Build and start the development stack\n"
+	@printf "  make up       Build/start the stack (auto-detect NVIDIA GPU support)\n"
 	@printf "  make push     Push the Prisma schema to the database\n"
 	@printf "  make seed     Seed the database\n"
 	@printf "  make up COMPOSE_FILE=docker-compose-prod.yml  Start the production stack\n"
@@ -18,7 +26,7 @@ help:
 	@printf "  make restart  Restart all services\n"
 	@printf "  make logs     Follow service logs\n"
 	@printf "  make ps       Show service status\n"
-	@printf "  make clean    Stop services and remove database volume\n"
+	@printf "  make clean    Stop services and remove app data (preserve Ollama models)\n"
 
 build:
 	$(COMPOSE) build
@@ -37,7 +45,15 @@ certs:
 		echo "Certificate already exists; skipping."; \
 	fi
 
-up: certs
+ollama-volume:
+	@docker volume inspect $(OLLAMA_MODELS_VOLUME) >/dev/null 2>&1 || docker volume create $(OLLAMA_MODELS_VOLUME) >/dev/null
+
+up: certs ollama-volume
+	@if [ "$(NVIDIA_GPU_AVAILABLE)" = "1" ]; then \
+		printf "NVIDIA GPU and Docker runtime detected; enabling Ollama GPU support.\n"; \
+	else \
+		printf "No supported NVIDIA Docker GPU detected; Ollama will use CPU.\n"; \
+	fi
 	$(COMPOSE) up --build -d
 
 push:
@@ -62,6 +78,7 @@ ps:
 	$(COMPOSE) ps
 
 clean:
+	@printf "Ollama model volume is external and will be preserved.\n"
 	@if [ -d proxy/certs ]; then \
 		rm -rf proxy/certs; \
 		printf "Self-signed certificate deleted\n"; \

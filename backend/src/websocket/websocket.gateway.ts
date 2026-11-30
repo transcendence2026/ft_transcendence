@@ -118,7 +118,7 @@ export class WebsocketGateway {
         senderId: client.userId,
         receiverId: data.receiverId,
         type: 'message',
-        message: 'Has recibido un nuevo mensaje.',
+        message: 'You received a new message.',
       });
     }
 
