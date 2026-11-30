@@ -1,21 +1,27 @@
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
-import { HealthService } from './health.service.js';
+import { Controller, Get, Inject, ServiceUnavailableException, NotFoundException} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { UseInterceptors } from '@nestjs/common';
+import { MetricsInterceptor } from '../metrics/metrics.interceptor.js';
 
 @Controller('api/health')
 export class HealthController {
-  constructor(private readonly healthService: HealthService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   @Get()
   async check() {
-    const ok = await this.healthService.pingDatabase();
-    if (!ok) {
+    try {
+      await this.prisma.$queryRawUnsafe('SELECT 1');
+    } catch {
       throw new ServiceUnavailableException({ status: 'error' });
     }
     return { status: 'ok' };
   }
 
-  @Get('status')
-  async status() {
-    return this.healthService.getStatus();
-  }
+    // TEMPORARY: delete after the test
+    //@UseInterceptors(MetricsInterceptor)
+    // @Get('boom')
+    // boom() {
+    //     throw new NotFoundException();
+    // }
 }
+

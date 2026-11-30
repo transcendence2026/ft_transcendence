@@ -12,6 +12,7 @@ import { useAuth } from './AuthContext';
 const WS_URL = import.meta.env.VITE_WS_URL
   ?? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws/`;
 const MAX_RECONNECT_DELAY = 10_000;
+const ALLOW_ANONYMOUS = import.meta.env.VITE_WS_ALLOW_ANONYMOUS === "true";
 
 export type WebSocketStatus = 'idle' | 'connecting' | 'open' | 'closed' | 'error';
 
@@ -47,13 +48,13 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const connect = useCallback(() => {
-    if (
-      !isAuthenticated ||
-      manuallyClosedRef.current ||
+if (
+      (!isAuthenticated && !ALLOW_ANONYMOUS) || 
+      manuallyClosedRef.current || 
       socketRef.current?.readyState === WebSocket.OPEN ||
       socketRef.current?.readyState === WebSocket.CONNECTING
     ) {
-      return;
+        return;
     }
 
     clearReconnectTimer();
@@ -119,11 +120,11 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
     manuallyClosedRef.current = false;
     reconnectAttemptRef.current = 0;
 
-    if (isAuthenticated) {
-      connect();
+    if (isAuthenticated || ALLOW_ANONYMOUS) {
+        connect();
     } else {
-      close();
-      setMessages([]);
+        close();
+        setMessages([]);
     }
 
     return close;
