@@ -298,7 +298,9 @@ export default function EpicureSalonWorkspace() {
       }
 
       try {
-        const response = await fetch(`/api/message/${activeThreadId}`);
+        const response = await fetch(`/api/message/${activeThreadId}`, {
+          credentials: "include",
+        });
         if (!response.ok) {
           throw new Error(`Unable to load messages: ${response.status}`);
         }
@@ -322,8 +324,15 @@ export default function EpicureSalonWorkspace() {
     try {
       const lastMessage: {
         event: string;
-        data?: BackendChatMessage & { isTyping?: boolean; messageId?: string };
+        data?: BackendChatMessage & { isTyping?: boolean; messageId?: string; message?: string };
       } = JSON.parse(wsMessages[wsMessages.length - 1].data);
+
+      if (lastMessage.event === 'ws:ready') return;
+
+      if (lastMessage.event === 'chat:error') {
+        console.error(lastMessage.data?.message ?? 'Unable to send message');
+        return;
+      }
 
       if (lastMessage.event === 'chat:delivered' && lastMessage.data?.messageId) {
         setMessages((prev) => prev.map((message) => (
