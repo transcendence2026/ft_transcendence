@@ -41,7 +41,7 @@ describe('WebsocketGateway direct messages', () => {
       senderId: 'sender-1',
       receiverId: 'receiver-1',
       type: 'message',
-      message: 'Has recibido un nuevo mensaje.',
+      message: 'You have received a new message.',
     });
     expect(receiverSocket.send).toHaveBeenCalledWith(
       JSON.stringify({ event: 'chat:receive', data: savedMessage }),
