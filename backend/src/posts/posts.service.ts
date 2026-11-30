@@ -82,6 +82,7 @@ export class PostsService {
       include: { author: { select: { id: true, username: true } }, images: true },
     });
     await this.emitMentions(authorId, dto.content);
+    await this.notifyFriendsOfPost(authorId, post.id, 'post_created', 'Tu amigo ha publicado algo nuevo.');
     return post;
   }
 
@@ -128,10 +129,38 @@ export class PostsService {
     }));
   }
 
+  private async notifyFriendsOfPost(
+    authorId: string,
+    postId: string,
+    type: string,
+    message: string,
+  ) {
+    const friendships = await this.prisma.friendship.findMany({
+      where: {
+        status: 'ACCEPTED',
+        OR: [{ senderId: authorId }, { receiverId: authorId }],
+      },
+      select: { senderId: true, receiverId: true },
+    });
+
+    friendships.forEach((friendship) => {
+      const receiverId = friendship.senderId === authorId
+        ? friendship.receiverId
+        : friendship.senderId;
+      this.eventEmitter.emit('notification.create', {
+        senderId: authorId,
+        receiverId,
+        type,
+        message,
+        requestId: postId,
+      });
+    });
+  }
+
   async update(id: string, authorId: string, dto: UpdatePostDto) {
     await this.assertOwner(id, authorId);
     dto.imageUrls?.forEach((url) => this.assertPostImageUrl(url));
-    return this.prisma.post.update({
+    const post = await this.prisma.post.update({
       where: { id },
       data: {
         title: dto.title,
@@ -142,6 +171,11 @@ export class PostsService {
       },
       include: { author: { select: { id: true, username: true } }, images: true },
     });
+    if (dto.content !== undefined) {
+      await this.emitMentions(authorId, dto.content);
+    }
+    await this.notifyFriendsOfPost(authorId, post.id, 'post_updated', 'Tu amigo ha actualizado una publicación.');
+    return post;
   }
 
   async remove(id: string, authorId: string, role?: string) {
@@ -151,7 +185,9 @@ export class PostsService {
     if (post.authorId !== authorId && !isStaff) {
       throw new ForbiddenException('You can only delete your own posts');
     }
-    return this.prisma.post.delete({ where: { id } });
+    const deleted = await this.prisma.post.delete({ where: { id } });
+    await this.notifyFriendsOfPost(authorId, id, 'post_deleted', 'Tu amigo ha eliminado una publicación.');
+    return deleted;
   }
 
   async addImage(id: string, authorId: string, url: string) {

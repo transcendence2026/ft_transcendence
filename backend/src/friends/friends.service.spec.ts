@@ -32,4 +32,88 @@ describe('FriendsService notifications', () => {
       message: 'Tu solicitud de amistad ha sido aceptada.',
     });
   });
+
+  it('notifies the requester when their request is rejected', async () => {
+    const request = {
+      id: 'request-2',
+      senderId: 'requester-2',
+      receiverId: 'rejecter-1',
+      status: FriendshipStatus.PENDING,
+    };
+    const prisma = {
+      friendship: {
+        findUnique: jest.fn().mockResolvedValue(request),
+        update: jest.fn().mockResolvedValue({
+          ...request,
+          status: FriendshipStatus.DECLINED,
+        }),
+      },
+    };
+    const eventEmitter = { emit: jest.fn() };
+    const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
+
+    await service.rejectRequest('request-2', 'rejecter-1');
+
+    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+      senderId: 'rejecter-1',
+      receiverId: 'requester-2',
+      type: 'friend_rejected',
+      message: 'Tu solicitud de amistad ha sido rechazada.',
+      requestId: 'request-2',
+    });
+  });
+
+  it('notifies the receiver when a pending request is cancelled', async () => {
+    const request = {
+      id: 'request-3',
+      senderId: 'sender-1',
+      receiverId: 'receiver-1',
+      status: FriendshipStatus.PENDING,
+    };
+    const prisma = {
+      friendship: {
+        findUnique: jest.fn().mockResolvedValue(request),
+        delete: jest.fn().mockResolvedValue(request),
+      },
+    };
+    const eventEmitter = { emit: jest.fn() };
+    const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
+
+    await service.cancelRequest('request-3', 'sender-1');
+
+    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+      senderId: 'sender-1',
+      receiverId: 'receiver-1',
+      type: 'friend_request_cancelled',
+      message: 'Una solicitud de amistad pendiente ha sido cancelada.',
+      requestId: 'request-3',
+    });
+  });
+
+  it('notifies the other user when a friendship is removed', async () => {
+    const friendship = {
+      id: 'friendship-1',
+      senderId: 'user-1',
+      receiverId: 'user-2',
+      status: FriendshipStatus.ACCEPTED,
+    };
+    const prisma = {
+      friendship: {
+        findFirst: jest.fn().mockResolvedValue(friendship),
+        delete: jest.fn().mockResolvedValue(friendship),
+      },
+    };
+    const eventEmitter = { emit: jest.fn() };
+    const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
+
+    await service.removeFriend('user-2', 'user-1');
+
+    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+      senderId: 'user-1',
+      receiverId: 'user-2',
+      type: 'friend_removed',
+      message: 'Un usuario ha eliminado tu amistad.',
+      requestId: 'friendship-1',
+    });
+  });
 });
