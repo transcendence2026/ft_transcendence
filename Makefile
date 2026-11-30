@@ -15,7 +15,7 @@ export DOCKER_SOCK := $(shell docker context inspect --format '{{.Endpoints.dock
 help:
 	@printf "Available commands:\n"
 	@printf "  make build    Build all service images\n"
-	@printf "  make up       Build and start the development stack\n"
+	@printf "  make up       Build and start the stack (default: docker-compose-prod.yml)\n"
 	@printf "  make push     Push the Prisma schema to the database\n"
 	@printf "  make seed     Seed the database\n"
 	@printf "  make up COMPOSE_FILE=docker-compose-prod.yml  Start the production stack\n"
@@ -43,7 +43,8 @@ certs:
 		echo "Certificate already exists; skipping."; \
 	fi
 
-up: app wait-network monitor seed push
+# Starts the stack + monitoring. Does NOT seed (run `make seed` explicitly).
+up: app wait-network monitor
 
 app: certs
 	$(COMPOSE) up --build -d
