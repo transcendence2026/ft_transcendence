@@ -100,7 +100,7 @@ export class PostsService {
         senderId: userId,
         receiverId: post.authorId,
         type: 'like',
-        message: 'A alguien le ha gustado tu publicación.',
+        message: 'Someone liked your post.',
       });
     }
     return { liked: true };
@@ -121,6 +121,7 @@ export class PostsService {
       select: { id: true, username: true },
     });
     
+<<<<<<< HEAD
     for (const user of users) {
       await this.eventEmitter.emitAsync('notification.create', {
         senderId,
@@ -157,6 +158,14 @@ export class PostsService {
         requestId: postId,
       });
     }
+=======
+    users.forEach((user) => this.eventEmitter.emit('notification.create', {
+      senderId,
+      receiverId: user.id,
+      type: 'mention',
+      message: `You were mentioned in a post.`,
+    }));
+>>>>>>> origin/dev
   }
 
   async update(id: string, authorId: string, dto: UpdatePostDto) {

@@ -42,7 +42,7 @@ export class WebsocketGateway {
     }
 
     if (!token) {
-      this.logger.warn('WebSocket: Token ausente en cookies o URL');
+      this.logger.warn('WebSocket: Missing token in cookies or URL');
       client.close(1008, 'Token manquant');
       return;
     }
@@ -51,7 +51,7 @@ export class WebsocketGateway {
       const payload = jwt.verify(token, process.env.JWT_SECRET as string);
 
       if (typeof payload === 'string' || (!payload.id && !payload.sub)) {
-        client.close(1008, 'Token invalido');
+        client.close(1008, 'Invalid token');
         return;
       }
 
@@ -59,15 +59,19 @@ export class WebsocketGateway {
 
       client.userId = userId;
       this.presenceService.addClient(userId, client);
-      this.logger.log(`Cliente WebSocket autenticado: ${userId}`);
+      this.logger.log(`WebSocket client authenticated: ${userId}`);
 
+<<<<<<< HEAD
       client.send(JSON.stringify({
         event: 'ws:ready',
         data: { userId },
       }));
+=======
+      client.send('Welcome to the WebSocket!');
+>>>>>>> origin/dev
     } catch {
-      this.logger.warn('WebSocket: Token inválido o expirado');
-      client.close(1008, 'Token invalido');
+      this.logger.warn('WebSocket: Invalid or expired token');
+      client.close(1008, 'Invalid token');
     }
   }
 
@@ -117,6 +121,7 @@ export class WebsocketGateway {
     try {
       const savedMessage = await this.messagesService.createMessage(client.userId, data.receiverId, data.text);
 
+<<<<<<< HEAD
       if (client.userId !== data.receiverId) {
         await this.eventEmitter.emitAsync('notification.create', {
           senderId: client.userId,
@@ -146,6 +151,14 @@ export class WebsocketGateway {
           event: 'chat:error',
           data: { message },
         }));
+=======
+    if (client.userId !== data.receiverId) {
+      this.eventEmitter.emit('notification.create', {
+        senderId: client.userId,
+        receiverId: data.receiverId,
+        type: 'message',
+        message: 'You have received a new message.',
+>>>>>>> origin/dev
       });
     }
   }

@@ -15,8 +15,8 @@ const LABEL_CLASS = 'block text-[10px] tracking-[1px] text-[#a88a83] uppercase';
 type Tab = 'restaurants' | 'users';
 
 const TABS: { id: Tab; label: string }[] = [
-	{ id: 'restaurants', label: 'Restaurantes' },
-	{ id: 'users', label: 'Usuarios' },
+	{ id: 'restaurants', label: 'Restaurants' },
+	{ id: 'users', label: 'Users' },
 ];
 
 export default function Discover() {
@@ -123,9 +123,9 @@ export default function Discover() {
 										onChange={(event) => setRating(event.target.value)}
 									>
 										<option value="">Any rating</option>
-										<option value="2">2 ★ o más</option>
-										<option value="3">3 ★ o más</option>
-										<option value="4">4 ★ o más</option>
+										<option value="2">2 ★ or more</option>
+										<option value="3">3 ★ or more</option>
+										<option value="4">4 ★ or more</option>
 										<option value="5">5 ★ </option>
 									</select>
 								</label>

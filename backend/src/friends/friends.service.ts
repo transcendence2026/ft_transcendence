@@ -47,7 +47,7 @@ export class FriendsService {
         senderId,
         receiverId,
         type: 'friend_request',
-        message: 'Has recibido una nueva solicitud de amistad.',
+        message: 'You have received a new friend request.',
         requestId: friendship.id,
       });
       return friendship;
@@ -73,7 +73,7 @@ export class FriendsService {
       senderId: receiverId,
       receiverId: request.senderId,
       type: 'friend_accepted',
-      message: 'Tu solicitud de amistad ha sido aceptada.',
+      message: 'Your friend request has been accepted.',
     });
     return friendship;
   }

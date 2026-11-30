@@ -29,7 +29,7 @@ describe('FriendsService notifications', () => {
       senderId: 'accepter-1',
       receiverId: 'requester-1',
       type: 'friend_accepted',
-      message: 'Tu solicitud de amistad ha sido aceptada.',
+      message: 'Your friend request has been accepted.',
     });
   });
 

@@ -26,9 +26,9 @@ export default function Notifications() {
       }
       if (item) await dismissNotification(item.id);
     } catch (error) {
-      console.error("No se pudo actualizar la solicitud de amistad", error);
+      console.error("Could not update the friend request", error);
       if (item) await dismissNotification(item.id);
-      setActionError("No se pudo actualizar la solicitud de amistad.");
+      setActionError("Could not update the friend request.");
     } finally {
       setProcessingRequestId(null);
     }
@@ -41,11 +41,11 @@ export default function Notifications() {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/5 pb-5">
             <div>
               <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                CENTRO DE AVISOS
+                NOTIFICATION CENTER
               </p>
-              <h1 className="mt-1 text-[30px] tracking-[-0.5px] text-[#e6e1df]">Notificaciones</h1>
+              <h1 className="mt-1 text-[30px] tracking-[-0.5px] text-[#e6e1df]">Notifications</h1>
               <p className="mt-2 text-sm text-[#a88a83]">
-                Mantente al día con la actividad de tu espacio Épicure.
+                Stay up to date with activity in your TasteSync space.
               </p>
             </div>
             {notification.some((item) => !item.read) && (
@@ -54,7 +54,7 @@ export default function Notifications() {
                 onClick={markAllAsRead}
                 className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#fabc4d]"
               >
-                Marcar todo como leído
+                Mark all as read
               </button>
             )}
           </div>
@@ -73,11 +73,11 @@ export default function Notifications() {
             {notification.length === 0 ? (
               <div className="px-6 py-16 text-center">
                 <p className="text-[11px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-                  TODO EN ORDEN
+                  ALL CAUGHT UP
                 </p>
-                <h2 className="mt-2 text-xl text-[#e6e1df]">No tienes notificaciones</h2>
+                <h2 className="mt-2 text-xl text-[#e6e1df]">No notifications yet</h2>
                 <p className="mt-2 text-sm text-[#a88a83]">
-                  Aquí aparecerán los avisos importantes de tu actividad.
+                  Important updates about your activity will appear here.
                 </p>
               </div>
             ) : (
@@ -123,7 +123,7 @@ export default function Notifications() {
                                 }}
                                 className="border border-[#fabc4d]/40 px-2 py-1 text-[10px] tracking-[1px] text-[#fabc4d] uppercase disabled:opacity-50"
                               >
-                                Aceptar
+                                Accept
                               </button>
                               <button
                                 type="button"
@@ -134,14 +134,14 @@ export default function Notifications() {
                                 }}
                                 className="border border-white/10 px-2 py-1 text-[10px] tracking-[1px] text-[#a88a83] uppercase disabled:opacity-50"
                               >
-                                Rechazar
+                                Reject
                               </button>
                             </span>
                           </>
                         )}
                         {!item.read && (
                           <span className="text-[10px] tracking-[1px] text-[#fabc4d] uppercase">
-                            Nueva
+                            New
                           </span>
                         )}
                       </span>

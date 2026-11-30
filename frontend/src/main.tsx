@@ -2,7 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './style.css';
-import { registerSW } from 'virtual:pwa-register'; // 1. AÑADIR ESTA IMPORTACIÓN
+import { registerSW } from 'virtual:pwa-register'; // 1. ADD THIS IMPORT
 
 registerSW({ immediate: true });
 

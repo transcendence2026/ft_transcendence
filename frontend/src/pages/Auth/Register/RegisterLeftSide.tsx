@@ -38,11 +38,19 @@ function validateRegisterForm(
 
 function getAuthErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) {
+<<<<<<< HEAD
     return "Could not create the account.";
   }
 
   if (!error.response) {
     return "Unable to reach the server. Make sure the backend is running.";
+=======
+    return "Could not create your account.";
+  }
+
+  if (!error.response) {
+    return "Unable to connect to the server. Make sure the backend is running.";
+>>>>>>> origin/dev
   }
 
   const message = error.response.data?.message;
@@ -51,7 +59,11 @@ function getAuthErrorMessage(error: unknown): string {
   }
   if (typeof message === "string" && message.length > 0) {
     if (message === "Email already registered") {
+<<<<<<< HEAD
       return "This email is already registered.";
+=======
+      return "This email address is already registered.";
+>>>>>>> origin/dev
     }
     if (message === "Username already taken") {
       return "This username is already taken.";
@@ -98,11 +110,11 @@ export default function RegisterLeftSide() {
           Test
         </div>
         <h1 className="text-3xl font-normal text-text sm:text-4xl">
-          Crea tu cuenta.
+          Create your account.
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Únete a tu equipo, gestiona tus proyectos y conecta con tus
-          compañeros.
+          Join your team, manage your projects, and connect with your
+          teammates.
         </p>
 
         <div className="mt-5">
@@ -114,24 +126,24 @@ export default function RegisterLeftSide() {
             <span className="flex h-5 w-5 items-center justify-center rounded-control bg-primary-soft text-xs font-bold text-background">
               42
             </span>
-            Continuar con 42
+            Continue with 42
           </button>
         </div>
 
         <div className="my-5 flex items-center gap-4 text-center font-sans text-[10px] font-semibold uppercase tracking-widest text-muted">
           <hr className="flex-1 border-border" />
-          o registrarte con email
+          or sign up with email
           <hr className="flex-1 border-border" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {errorMessage && <AuthErrorAlert message={errorMessage} />}
           <label className="auth-label">
-            <span className="mb-1 block">Nombre de usuario</span>
+            <span className="mb-1 block">Username</span>
             <div className="auth-input-shell">
               <input
                 type="text"
-                placeholder="Elige un nombre de usuario"
+                placeholder="Choose a username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -145,12 +157,12 @@ export default function RegisterLeftSide() {
           </label>
 
           <label className="auth-label">
-            <span className="mb-1 block">Correo electrónico</span>
+            <span className="mb-1 block">Email address</span>
             <div className="auth-input-shell">
               <Mail />
               <input
                 type="email"
-                placeholder="usuario@dominio.com"
+                placeholder="user@domain.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -161,7 +173,7 @@ export default function RegisterLeftSide() {
           </label>
 
           <label className="auth-label">
-            <span className="mb-1 block">Contraseña</span>
+            <span className="mb-1 block">Password</span>
             <div className="auth-input-shell">
               <Lock />
               <input
@@ -190,7 +202,7 @@ export default function RegisterLeftSide() {
             disabled={isSubmitting}
             className="auth-button mt-2"
           >
-            {isSubmitting ? "Creando cuenta..." : "Crear cuenta"}
+            {isSubmitting ? "Creating account..." : "Create account"}
             <Arrow />
           </button>
         </form>
@@ -199,16 +211,24 @@ export default function RegisterLeftSide() {
           to="/login"
           className="auth-outline-button mt-4"
         >
-          ¿Ya tienes una cuenta? Iniciar sesión
+          Already have an account? Log in
         </Link>
       </div>
 
       <footer className="mt-auto flex items-center justify-center gap-4 pt-4 font-sans text-[11px] text-muted">
+<<<<<<< HEAD
         <Link to="/terms" className="hover:text-text-soft">
           Terms of service
         </Link>
         <span className="h-1 w-1 rounded-full bg-border" />
         <Link to="/privacy" className="hover:text-text-soft">
+=======
+        <Link to="#" className="hover:text-text-soft">
+          Terms of Service
+        </Link>
+        <span className="h-1 w-1 rounded-full bg-border" />
+        <Link to="#" className="hover:text-text-soft">
+>>>>>>> origin/dev
           Privacy Policy
         </Link>
       </footer>

@@ -16,7 +16,7 @@ import { AuthProvider, useAuth } from "../context/AuthContext";
 import { WebSocketProvider } from "../context/WebSocketContext";
 import { NotificationProvider } from "../context/NotificationContext";
 
-// Componente para proteger rutas privadas (Dashboard)
+// Component to protect private routes (e.g. Dashboard)
 function PrivateRoute({ children }: { children: React.ReactElement }) {
   const { token, loading } = useAuth();
   if (loading) {
@@ -25,7 +25,7 @@ function PrivateRoute({ children }: { children: React.ReactElement }) {
   return token ? children : <Navigate to="/login" replace />;
 }
 
-// Componente para evitar que un usuario ya logueado vuelva a ver Login o Register
+// Component to prevent signed-in users from viewing Login or Register again
 function PublicOnlyRoute({ children }: { children: React.ReactElement }) {
   const { token, loading } = useAuth();
   if (loading) {

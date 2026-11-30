@@ -113,7 +113,7 @@ export class UsersService {
         return { status: friendship.status, requestId: friendship.id };
       });
 
-	  // Comprobar bloqueos en ambos sentidos (si yo le bloqueé o si él me bloqueó)
+	  // Check blocks in both directions (whether I blocked them or they blocked me)
     let isBlockedByViewer = false;
     let isBlockedByTarget = false;
 
@@ -130,12 +130,12 @@ export class UsersService {
       isBlockedByTarget = blocks.some((b) => b.blockerId === userId);
     }
 
-    // Regla de privacidad: Si es privado (y no somos amigos) O hay bloqueo entre ambos
+    // Privacy rule: If private (and we're not friends) OR there's a block between us
     const isSelf = userId === viewerId;
     const isFriend = relationship.status === 'ACCEPTED';
     const isRestricted = !isSelf && (isBlockedByViewer || isBlockedByTarget || (user.isPrivate && !isFriend));
 
-    // CASO 1: Perfil restringido por privacidad o bloqueo
+    // CASE 1: Profile restricted by privacy or blocking
     if (isRestricted) {
       return {
         id: user.id,
@@ -155,11 +155,11 @@ export class UsersService {
         stats: null,
       };
     }
-	// CASO 2: Perfil público o consulta propia (return completo)
+	// CASE 2: Public profile or own profile request (full return)
     return {
       id: user.id,
       username: user.username,
-      email: isSelf ? user.email : null, //Solo visible para el dueño
+      email: isSelf ? user.email : null, // Only visible to the owner
       status: user.status,
 	    isPrivate: user.isPrivate,
 	    isBlocked: isBlockedByViewer,
@@ -230,17 +230,17 @@ export class UsersService {
   }
 
   async updateAvatar(userId: string, avatarUrl: string) {
-    // 1. Verificamos que el usuario exista en la base de datos
+    // 1. Verify that the user exists in the database
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
     });
 
     if (!user) {
-      throw new NotFoundException('Usuario no encontrado');
+      throw new NotFoundException('User not found');
     }
 
-    // 2. Actualizamos la propiedad avatarUrl dentro del perfil (Profile) o User
-    // avatarUrl vive dentro de Profile
+    // 2. Update the avatarUrl property in the Profile or User
+    // avatarUrl is stored in Profile
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },
       data: {
@@ -261,13 +261,13 @@ export class UsersService {
         isTwoFactorEnabled: true,
         createdAt: true,
         updatedAt: true,
-        profile: true, // Incluye el perfil actualizado con la nueva avatarUrl
+        profile: true, // Includes the updated profile with the new avatarUrl
       },
     });
 
     return updatedUser;
   }
-  // Métodos del módulo de bloqueo
+  // Block module methods
   async getBlockedUsers(userId: string) {
     const blocks = await this.prisma.block.findMany({
       where: { blockerId: userId },
@@ -301,7 +301,7 @@ export class UsersService {
       throw new BadRequestException('You cannot block yourself');
     }
 
-    // 1. Si ya está bloqueado, devolvemos respuesta exitosa sin fallar con 409
+    // 1. If already blocked, return success without failing with a 409
     const existing = await this.prisma.block.findUnique({
       where: {
         blockerId_blockedId: { blockerId, blockedId },
@@ -311,7 +311,7 @@ export class UsersService {
     if (existing) {
       return { message: 'Already blocked' };
     }
-	// 2. Si existía una relación de amistad o solicitud pendiente, se elimina
+	// 2. If a friendship or pending request exists, delete it
     await this.prisma.friendship.deleteMany({
       where: {
         OR: [
@@ -320,7 +320,7 @@ export class UsersService {
         ],
       },
     });
-	//3. Creamos el registro en el modelo Block
+	// 3. Create the record in the Block model
     return this.prisma.block.create({
       data: {
         blockerId,
