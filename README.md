@@ -1,417 +1,229 @@
-# ft_transcendence
+# TasteSync
 
-## Local development
+TasteSync is a restaurant discovery and food-focused social application. Users
+can explore restaurants and dishes, rate and review dishes, get
+recommendations, manage friends and blocked users, share posts, and chat in
+real time.
 
-The application uses PostgreSQL with Prisma. Start the development stack with:
+## Architecture
+
+| Component | Technology | Purpose |
+| --- | --- | --- |
+| Frontend | React, TypeScript, Vite | Single-page web application |
+| Backend | NestJS, TypeScript | REST API, authentication, and WebSocket gateway |
+| Database | PostgreSQL 15, Prisma | Relational data and schema management |
+| Reverse proxy | Nginx | Serves the production build and proxies API, WebSocket, and upload traffic |
+| Monitoring | Prometheus, Grafana, cAdvisor | Backend and container metrics |
+
+The repository includes two application Compose configurations:
+
+- `docker-compose-dev.yml` runs PostgreSQL, a watched NestJS backend, and the
+  Vite development server. Source directories are bind-mounted.
+- `docker-compose-prod.yml` runs PostgreSQL, the backend, and Nginx serving a
+  built frontend. PostgreSQL is private to the Compose networks; Nginx is the
+  public entry point.
+
+The file named `docker-compose-prod.yml` is a **local production-style setup**,
+not a ready-to-deploy production configuration. It uses a self-signed
+certificate and development fallbacks, and synchronizes the schema with
+`prisma db push`.
+
+## Prerequisites
+
+- Docker Engine or Docker Desktop with Docker Compose v2
+- GNU Make
+- OpenSSL (used by `make certs` to create a local certificate)
+
+Node.js and npm are only needed if you want to run the frontend or backend
+directly on the host.
+
+## Run the development stack
+
+From the repository root:
 
 ```sh
-make up
+docker compose -f docker-compose-dev.yml up --build
 ```
 
-The Makefile uses `docker-compose-dev.yml` by default. It builds and starts the
-database, backend, and frontend containers in the background. The application
-is available at https://localhost:8443 when using the production proxy stack,
-or at http://localhost:8080 for the development stack.
+Open:
 
-To use the production Compose configuration instead, pass the file explicitly:
+- Frontend: <http://localhost:8080>
+- Backend API: <http://localhost:3000>
+- Health check: <http://localhost:3000/api/health>
+- PostgreSQL: `localhost:5432`
+
+The development Compose file supplies local database credentials and starts the
+backend with schema synchronization and NestJS watch mode. The frontend runs
+Vite in development mode. You do not need to create an environment file for
+the default setup.
+
+To stop the development services:
 
 ```sh
-make up COMPOSE_FILE=docker-compose-prod.yml
+docker compose -f docker-compose-dev.yml down
 ```
 
-After the backend and database are running, seed the database with:
+Named volumes preserve database data and installed container dependencies when
+containers are stopped. Add `-v` to `down` only if you intend to delete those
+volumes.
+
+### Seed development data
+
+The seed script creates sample restaurants, dishes, users, reviews, and posts:
 
 ```sh
-make seed
+docker compose -f docker-compose-dev.yml exec backend npx tsx --no-cache prisma/seed.ts
 ```
 
-This is equivalent to:
+**Warning:** seeding first deletes records from several application tables,
+including users, posts, reviews, restaurants, and dishes. Use it only with a
+disposable development database.
+
+## Run the Nginx/TLS stack
+
+The production-style Compose file uses a local self-signed certificate. To
+start the app without the Makefile's automatic seed step:
 
 ```sh
-docker compose -f docker-compose-dev.yml exec backend npx prisma db seed
+cp .env.example .env
+# Edit .env: replace placeholder secrets and configure OAuth if needed.
+make certs
+docker compose -f docker-compose-prod.yml up --build -d
 ```
 
-The seed script clears and recreates the seed data, so do not run it against a
-database whose data you need to preserve. For a production Compose stack, use:
+Open <https://localhost:8443> and accept the browser warning for the
+self-signed certificate. The current Nginx configuration also serves HTTP at
+<http://localhost:8080>; it does not redirect HTTP to HTTPS.
+
+In this stack, Nginx serves the compiled frontend and proxies `/api/` and
+`/ws/` requests to the backend. Uploaded files are served from `/uploads/`.
+The backend is not published directly to the host, and PostgreSQL is only
+reachable on the internal backend network.
+
+Stop the stack while preserving named volumes:
 
 ```sh
-make seed COMPOSE_FILE=docker-compose-prod.yml
+docker compose -f docker-compose-prod.yml down
 ```
 
-Useful commands while developing:
+### Environment configuration
+
+The root `.env.example` documents variables used by the Nginx/TLS stack. Copy
+it to `.env` and replace its placeholder values before use. Important
+variables include:
+
+| Variable | Purpose |
+| --- | --- |
+| `JWT_SECRET` | Secret used to sign authentication tokens |
+| `DATABASE_URL` | Prisma connection string for PostgreSQL |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database container credentials and database name |
+| `FRONTEND_URL`, `BACKEND_URL` | Public application and API URLs used by the backend |
+| `VITE_API_URL` | API base URL compiled into the frontend |
+| `FORTY_TWO_CLIENT_ID`, `FORTY_TWO_CLIENT_SECRET`, `FORTY_TWO_REDIRECT_URI` | Optional 42 OAuth configuration |
+| `HTTP_PORT`, `HTTPS_PORT` | Optional host port overrides for Nginx |
+
+The Compose files provide local defaults, but the sample secrets and OAuth
+values are not suitable for a real deployment. The 42 OAuth callback URL must
+match the URL registered with 42. For the development stack, keep
+`VITE_API_URL` set to `http://localhost:3000` if you override it.
+
+## Makefile commands
+
+The Makefile defaults to `docker-compose-prod.yml`:
 
 ```sh
+make help
+make build
 make logs
 make ps
 make down
 ```
 
-When using `docker-compose-prod.yml`, the application is available at
-https://localhost:8443. Because the local certificate is self-signed, your
-browser will show a certificate warning; accept it for local development. HTTP
-on http://localhost:8080 redirects to HTTPS.
-Backend and frontend source directories are bind-mounted into their containers, so edits on the host are picked up by `tsx watch` and Vite without rebuilding. Prisma runs `db push` when the backend starts.
+`make up` is a convenience workflow that starts the default application stack,
+waits for its network, starts monitoring, runs the seed script, and pushes the
+Prisma schema. **Because it runs the destructive seed script, do not use it
+with data you need to keep. This workflow expects the production-style Compose
+network; for ordinary development, use the direct development Compose command
+above instead of changing `COMPOSE_FILE`.
 
-Frontend component usage is documented in [`frontend/COMPONENTS.md`](frontend/COMPONENTS.md), including the interactive component playground at `/components`.
+Other useful targets:
 
-This project started as a minimal full-stack app with Dockerized services and evolved into a secure authentication flow with local login/register and a 42 OAuth-ready backend.
+- `make certs` creates `proxy/certs/selfsigned.crt` and
+  `proxy/certs/selfsigned.key` if they do not exist.
+- `make push` runs `prisma db push` in the backend container.
+- `make seed` runs the destructive seed script.
+- `make monitor` and `make monitor-down` start and stop monitoring.
+- `make monitor-logs` follows monitoring logs.
+- `make clean` removes application and monitoring containers and volumes, and
+  deletes the generated local certificates. This permanently deletes stored
+  database and monitoring data.
 
-The goal of this README is to explain the project in order:
-- what the app looked like at first
-- what was added step by step
-- which files were created and why
-- how to run and configure it in its current state
+The Compose startup commands synchronize the Prisma schema with `db:push`.
+Migration files are stored in `backend/prisma/migrations`; the Compose startup
+does not run `prisma migrate deploy`.
 
----
+## Monitoring
 
-## Step 0: Initial state — no login or registration logic
+The monitoring stack is defined in `monitoring/docker-compose.yml` and uses
+the `ft_transcendence_shared` network created by `docker-compose-prod.yml`.
+Start that application stack first, then run `make monitor` if it is not
+already running. The development Compose file does not create this network.
 
-At the beginning, the app only had:
-- a React frontend
-- an Express API
-- a MongoDB container
+- Grafana: <http://localhost:9000> (default login: `admin` / `admin`)
+- Prometheus: <http://localhost:9090>
+- cAdvisor: <http://localhost:8081>
 
-There was no authentication flow yet, no user collection, no JWT handling, and no protected routes.
+Set `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` to override the default
+Grafana credentials. cAdvisor is configured with privileged access and mounts
+the Docker socket and host system directories, so use this monitoring setup
+only in an environment you control.
 
-The project structure was essentially:
-- `frontend/` for the UI shell
-- `backend/` for the API server
-- `db/` for MongoDB setup
-- `docker-compose.yml` for service orchestration
+The backend health endpoint is `/api/health`; Prometheus scrapes backend
+metrics from `/metrics`.
 
-This stage was useful for verifying the stack could build correctly and that the services could communicate with each other.
+## Development and validation
 
----
-
-## Step 1: Add the base Docker stack
-
-The first major setup was the containerized architecture.
-
-### Files involved
-- `docker-compose.yml`
-- `backend/Dockerfile`
-- `frontend/Dockerfile`
-- `db/Dockerfile`
-- `db/init-mongo.js`
-
-### Purpose
-- run MongoDB, backend, and frontend as separate services
-- expose the app on:
-  - frontend: http://localhost:8080
-  - backend: http://localhost:3000
-  - MongoDB: localhost:27017
-- ensure the backend starts only after the database is healthy
-
-### Why it matters
-This gave us a reproducible development environment and made the project easier to run locally with a single command:
+Backend commands (run from `backend/`):
 
 ```sh
-make up
+npm ci
+npm run prisma:generate
+npm test
+npm run build
 ```
 
----
-
-## Step 2: Add the backend API and health check
-
-The backend was set up with Express and a basic health endpoint.
-
-### Files involved
-- `backend/src/server.ts`
-- `backend/package.json`
-- `backend/tsconfig.json`
-
-### Purpose
-- start the Express server
-- connect to MongoDB with Mongoose
-- expose `/api/health`
-- mount the authentication API under `/api/auth`
-- define the app runtime port and DB configuration
-
-### What changed
-The backend moved from a static placeholder to a real API layer capable of handling DB connectivity and future auth endpoints.
-
----
-
-## Step 3: Add the MongoDB user model
-
-A proper authentication system needs a database user model.
-
-### Files involved
-- `backend/models/User.ts`
-
-### Purpose
-- define the `User` schema
-- store:
-  - username
-  - email
-  - password
-- hash passwords before saving with `bcryptjs`
-- compare submitted passwords during login
-
-### Why it matters
-This step introduced the actual persistence layer needed for register/login. Before this, there was no user storage or password hashing.
-
----
-
-## Step 4: Add JWT auth middleware and auth route structure
-
-Once the database user model existed, the next step was to add authentication logic.
-
-### Files involved
-- `backend/middleware/auth.ts`
-- `backend/types/index.ts`
-- `backend/routes/auth.ts`
-
-### Purpose
-- authenticate incoming requests using bearer JWT tokens
-- decode and verify tokens
-- attach the user payload to the request object
-- create secure local auth endpoints for register and login
-
-### What the route handles
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-
-### Why this is important
-Before this, there was no identity system. This step created the core backend auth flow and allowed the frontend to securely log in and access protected routes.
-
----
-
-## Step 5: Add local login and registration
-
-The app then gained the classic email/password flow.
-
-### Files involved
-- `backend/routes/auth.ts`
-- `frontend/context/AuthContext.tsx`
-- `frontend/components/Login.tsx`
-- `frontend/components/Register.tsx`
-
-### Purpose
-- register a new user with username, email and password
-- validate credentials during login
-- generate a JWT token on successful auth
-- persist the auth token and user data in local storage
-- send requests to the backend API from the frontend
-
-### Why it matters
-This was the first working user authentication flow:
-- the frontend sends credentials to the backend
-- the backend checks MongoDB
-- the backend returns a JWT
-- the frontend stores the session and uses it for protected pages
-
----
-
-## Step 6: Add protected routes and dashboard access
-
-Once auth existed, the app needed to restrict access to parts of the UI.
-
-### Files involved
-- `frontend/components/ProtectedRoute.tsx`
-- `frontend/App.tsx`
-
-### Purpose
-- check whether a user has a valid token
-- redirect unauthenticated users to `/login`
-- allow only authenticated users to view the dashboard
-
-### What happened
-The app evolved from a free access frontend into a gated application where only signed-in users could access the protected area.
-
----
-
-## Step 7: Improve the frontend UI and user experience
-
-The app was not only functional, it also needed to feel like an actual authentication screen.
-
-### Files involved
-- `frontend/src/style.css`
-- `frontend/components/Login.tsx`
-- `frontend/components/Register.tsx`
-- `frontend/App.tsx`
-
-### Purpose
-- create a cleaner login/register look
-- show proper labels and input fields
-- style the dashboard panel
-- display profile information such as username and email after login
-- make the app feel consistent and polished
-
----
-
-## Step 8: Add 42 OAuth support (prepared for later production use)
-
-The project also includes a 42 OAuth implementation, but it is intentionally kept ready for later activation when real production credentials are available.
-
-### Files involved
-- `backend/routes/auth.ts`
-- `frontend/context/AuthContext.tsx`
-- `frontend/App.tsx`
-- `docker-compose.yml`
-
-### Purpose
-- redirect the user to the 42 authorization URL
-- exchange the returned authorization code for an access token
-- fetch user info from the 42 API
-- create or reuse a local user profile
-- redirect back to the frontend with a JWT token
-
-### Available endpoints
-- `GET /api/auth/oauth/42`
-- `GET /api/auth/oauth/42/callback`
-
-### Important note
-This flow is implemented and ready, but it is not required for local development right now. It should be enabled only when real values are configured for:
-- `FORTY_TWO_CLIENT_ID`
-- `FORTY_TWO_CLIENT_SECRET`
-- `FORTY_TWO_REDIRECT_URI`
-
----
-
-## Step 9: Add environment configuration
-
-The app now relies on environment variables for secrets and URLs.
-
-### Files involved
-- `.env.example`
-- `docker-compose.yml`
-
-### Purpose
-- keep secrets out of source control
-- configure backend values like JWT secret and DB connection
-- configure frontend values like the API URL
-- add placeholders for 42 OAuth credentials
-
-### Example variables
-```env
-PORT=3000
-DATABASE_URL=mongodb://db:27017
-MONGO_DB=transcendence
-JWT_SECRET=change-me-in-production
-FRONTEND_URL=http://localhost:8080
-BACKEND_URL=http://localhost:3000
-FORTY_TWO_CLIENT_ID=
-FORTY_TWO_CLIENT_SECRET=
-FORTY_TWO_REDIRECT_URI=http://localhost:3000/api/auth/oauth/42/callback
-VITE_API_URL=http://localhost:3000
-```
-
----
-
-## Current project file map and purpose
-
-### Backend
-- `backend/src/server.ts`
-  Starts the Express app, connects to MongoDB, and mounts the auth routes.
-
-- `backend/routes/auth.ts`
-  Contains register, login, profile lookup, and 42 OAuth logic.
-
-- `backend/middleware/auth.ts`
-  Verifies JWT tokens and protects endpoints.
-
-- `backend/models/User.ts`
-  Stores user data and hashes passwords securely.
-
-- `backend/types/index.ts`
-  Defines the custom request shape used by authenticated routes.
-
-- `backend/package.json`
-  Defines the backend dependencies and build scripts.
-
-- `backend/tsconfig.json`
-  Configures TypeScript for the backend runtime.
-
-- `backend/Dockerfile`
-  Builds the backend container image.
-
-### Frontend
-- `frontend/App.tsx`
-  Main route structure, protected dashboard wiring, and OAuth callback handling.
-
-- `frontend/context/AuthContext.tsx`
-  Central auth state, token persistence, login/register actions, and profile loading.
-
-- `frontend/components/Login.tsx`
-  Local login form and optional 42 login button.
-
-- `frontend/components/Register.tsx`
-  Local sign-up form and optional 42 login button.
-
-- `frontend/components/ProtectedRoute.tsx`
-  Blocks unauthenticated users from protected pages.
-
-- `frontend/src/main.tsx`
-  Bootstraps the React application.
-
-- `frontend/src/style.css`
-  Styles the app and auth screens.
-
-- `frontend/package.json`
-  Defines frontend dependencies and scripts.
-
-- `frontend/vite.config.ts`
-  Vite configuration for the React frontend.
-
-- `frontend/tsconfig.json`
-  TypeScript configuration for frontend development and build.
-
-- `frontend/Dockerfile`
-  Builds the frontend production container.
-
-### Database
-- `db/init-mongo.js`
-  Initializes the MongoDB database for local development.
-
-- `db/Dockerfile`
-  Builds the MongoDB container image.
-
-### Root files
-- `docker-compose.yml`
-  Orchestrates the full multi-service stack.
-
-- `Makefile`
-  Provides shortcuts like `make up`, `make down`, `make logs`, etc.
-
-- `.env.example`
-  Documents the expected environment variables.
-
-- `README.md`
-  Project documentation and architecture history.
-
----
-
-## How to run the app
-
-From the project root:
+Frontend commands (run from `frontend/`):
 
 ```sh
-make up
+npm ci
+npm run dev
+npm run build
 ```
 
-Then open:
-- frontend: http://localhost:8080
-- backend API: http://localhost:3000
-- MongoDB: localhost:27017
+The frontend component playground is available at `/components` while the
+frontend is running.
 
-Useful commands:
+Additional backend scripts:
 
-```sh
-make logs
-make ps
-make down
-make clean
+- `npm run test:websocket:stress` opens 50 WebSocket clients by default and
+  checks room broadcasts and reconnection. It may start the development
+  database/backend and create a test account if the API is unavailable.
+- `npm run benchmark:reviews` measures recommendation latency against the
+  configured database and creates temporary test data.
+
+Run these scripts only against a local development environment. See
+[`frontend/COMPONENTS.md`](frontend/COMPONENTS.md) for shared component
+documentation.
+
+## Main directories
+
+```text
+backend/
+  prisma/       Prisma schema, migrations, and seed script
+  src/          NestJS modules, REST controllers, and WebSocket gateway
+frontend/
+  src/          React application, pages, components, and API clients
+db/             PostgreSQL image configuration
+monitoring/     Prometheus, Grafana, and cAdvisor configuration
+proxy/certs/    Generated local TLS certificates
 ```
-
----
-
-## Current status
-
-The app currently supports:
-- local registration
-- local login
-- JWT-based protected routes
-- authenticated dashboard
-- 42 OAuth flow prepared for later production use
