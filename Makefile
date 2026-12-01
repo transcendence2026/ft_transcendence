@@ -58,7 +58,7 @@ certs:
 ollama-volume:
 	@docker volume inspect $(OLLAMA_MODELS_VOLUME) >/dev/null 2>&1 || docker volume create $(OLLAMA_MODELS_VOLUME) >/dev/null
 
-up: app wait-network monitor wait-backend
+up: app wait-network monitor wait-backend seed
 
 app: certs ollama-volume
 	@if [ "$(NVIDIA_GPU_AVAILABLE)" = "1" ]; then \
