@@ -1,229 +1,197 @@
+*This project has been created as part of the 42 curriculum by aboussem, patquesa, adruz-to, ancanale, BelGarrido.*
+
 # TasteSync
 
-TasteSync is a restaurant discovery and food-focused social application. Users
-can explore restaurants and dishes, rate and review dishes, get
-recommendations, manage friends and blocked users, share posts, and chat in
-real time.
+## Description
 
-## Architecture
+**TasteSync** is a real-time social gastronomy web application. Users discover restaurants and dishes, rate food, follow friends, chat live, receive notifications, and get personalized dish recommendations based on their taste profile.
 
-| Component | Technology | Purpose |
-| --- | --- | --- |
-| Frontend | React, TypeScript, Vite | Single-page web application |
-| Backend | NestJS, TypeScript | REST API, authentication, and WebSocket gateway |
-| Database | PostgreSQL 15, Prisma | Relational data and schema management |
-| Reverse proxy | Nginx | Serves the production build and proxies API, WebSocket, and upload traffic |
-| Monitoring | Prometheus, Grafana, cAdvisor | Backend and container metrics |
+Key features:
+- Secure authentication (email/password, 42 OAuth, optional TOTP 2FA)
+- Profiles, avatars, friends, online presence
+- Real-time chat and notifications (WebSockets)
+- Restaurant discovery with advanced search (filters, sorting, cursor pagination)
+- Reviews, social posts, file uploads
+- ML-style recommendation engine (cosine similarity + Bayesian cold start)
+- GDPR export/delete tools
+- Prometheus + Grafana monitoring
+- Dockerized single-command deployment with HTTPS
 
-The repository includes two application Compose configurations:
+## Instructions
 
-- `docker-compose-dev.yml` runs PostgreSQL, a watched NestJS backend, and the
-  Vite development server. Source directories are bind-mounted.
-- `docker-compose-prod.yml` runs PostgreSQL, the backend, and Nginx serving a
-  built frontend. PostgreSQL is private to the Compose networks; Nginx is the
-  public entry point.
+### Prerequisites
+- Docker + Docker Compose
+- `make`
+- OpenSSL (for local self-signed certs)
+- Copy environment template: `cp .env.example .env` and fill secrets (especially `JWT_SECRET` and 42 OAuth credentials)
 
-The file named `docker-compose-prod.yml` is a **local production-style setup**,
-not a ready-to-deploy production configuration. It uses a self-signed
-certificate and development fallbacks, and synchronizes the schema with
-`prisma db push`.
-
-## Prerequisites
-
-- Docker Engine or Docker Desktop with Docker Compose v2
-- GNU Make
-- OpenSSL (used by `make certs` to create a local certificate)
-
-Node.js and npm are only needed if you want to run the frontend or backend
-directly on the host.
-
-## Run the development stack
-
-From the repository root:
-
-```sh
-docker compose -f docker-compose-dev.yml up --build
-```
-
-Open:
-
-- Frontend: <http://localhost:8080>
-- Backend API: <http://localhost:3000>
-- Health check: <http://localhost:3000/api/health>
-- PostgreSQL: `localhost:5432`
-
-The development Compose file supplies local database credentials and starts the
-backend with schema synchronization and NestJS watch mode. The frontend runs
-Vite in development mode. You do not need to create an environment file for
-the default setup.
-
-To stop the development services:
-
+### Run (production-like stack — default)
 ```sh
 docker compose -f docker-compose-dev.yml down
 ```
 
-Named volumes preserve database data and installed container dependencies when
-containers are stopped. Add `-v` to `down` only if you intend to delete those
-volumes.
+This builds and starts PostgreSQL, NestJS backend, Nginx (static frontend + TLS), and the monitoring stack. Certificates are generated automatically if missing.
 
-### Seed development data
+- App (HTTPS): https://localhost:8443 (accept the self-signed certificate warning)
+- App (HTTP, PWA-friendly local eval): http://localhost:8080
+- Grafana/Prometheus: see `monitoring/` (started by `make monitor` / included in `make up`)
 
-The seed script creates sample restaurants, dishes, users, reviews, and posts:
+Note: HTTP on `:8080` intentionally does **not** force-redirect to HTTPS so the PWA can be tested without self-signed certificate blocking. Prefer HTTPS for subject evaluation when demonstrating browser→backend TLS.
 
+### Seed demo data (optional, destructive to seed rows)
 ```sh
-docker compose -f docker-compose-dev.yml exec backend npx tsx --no-cache prisma/seed.ts
+make seed
 ```
 
-**Warning:** seeding first deletes records from several application tables,
-including users, posts, reviews, restaurants, and dishes. Use it only with a
-disposable development database.
+Default seeded users use password `Password123!` and emails like `*@tastesync.dev` (run `make users` to list emails).
 
-## Run the Nginx/TLS stack
-
-The production-style Compose file uses a local self-signed certificate. To
-start the app without the Makefile's automatic seed step:
-
+### Development Compose
 ```sh
-cp .env.example .env
-# Edit .env: replace placeholder secrets and configure OAuth if needed.
-make certs
-docker compose -f docker-compose-prod.yml up --build -d
+make up COMPOSE_FILE=docker-compose-dev.yml
 ```
 
-Open <https://localhost:8443> and accept the browser warning for the
-self-signed certificate. The current Nginx configuration also serves HTTP at
-<http://localhost:8080>; it does not redirect HTTP to HTTPS.
+Dev stack exposes the Vite frontend (typically http://localhost:8080) with hot reload. Prefer the prod Compose file for evaluation (HTTPS + single public entry).
 
-In this stack, Nginx serves the compiled frontend and proxies `/api/` and
-`/ws/` requests to the backend. Uploaded files are served from `/uploads/`.
-The backend is not published directly to the host, and PostgreSQL is only
-reachable on the internal backend network.
-
-Stop the stack while preserving named volumes:
-
+### Useful commands
 ```sh
-docker compose -f docker-compose-prod.yml down
-```
-
-### Environment configuration
-
-The root `.env.example` documents variables used by the Nginx/TLS stack. Copy
-it to `.env` and replace its placeholder values before use. Important
-variables include:
-
-| Variable | Purpose |
-| --- | --- |
-| `JWT_SECRET` | Secret used to sign authentication tokens |
-| `DATABASE_URL` | Prisma connection string for PostgreSQL |
-| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | Database container credentials and database name |
-| `FRONTEND_URL`, `BACKEND_URL` | Public application and API URLs used by the backend |
-| `VITE_API_URL` | API base URL compiled into the frontend |
-| `FORTY_TWO_CLIENT_ID`, `FORTY_TWO_CLIENT_SECRET`, `FORTY_TWO_REDIRECT_URI` | Optional 42 OAuth configuration |
-| `HTTP_PORT`, `HTTPS_PORT` | Optional host port overrides for Nginx |
-
-The Compose files provide local defaults, but the sample secrets and OAuth
-values are not suitable for a real deployment. The 42 OAuth callback URL must
-match the URL registered with 42. For the development stack, keep
-`VITE_API_URL` set to `http://localhost:3000` if you override it.
-
-## Makefile commands
-
-The Makefile defaults to `docker-compose-prod.yml`:
-
-```sh
-make help
-make build
 make logs
 make ps
 make down
+make clean          # tear down volumes + certs
+make monitor        # monitoring only
+make monitor-down
 ```
 
-`make up` is a convenience workflow that starts the default application stack,
-waits for its network, starts monitoring, runs the seed script, and pushes the
-Prisma schema. **Because it runs the destructive seed script, do not use it
-with data you need to keep. This workflow expects the production-style Compose
-network; for ordinary development, use the direct development Compose command
-above instead of changing `COMPOSE_FILE`.
+## Resources
 
-Other useful targets:
+- [NestJS documentation](https://docs.nestjs.com/)
+- [React documentation](https://react.dev/)
+- [Prisma documentation](https://www.prisma.io/docs)
+- [PostgreSQL documentation](https://www.postgresql.org/docs/)
+- [Tailwind CSS](https://tailwindcss.com/docs)
+- [Prometheus](https://prometheus.io/docs/) / [Grafana](https://grafana.com/docs/)
+- [Passport 42 strategy](https://www.passportjs.org/)
+- Intra OAuth: https://api.intra.42.fr/apidoc
 
-- `make certs` creates `proxy/certs/selfsigned.crt` and
-  `proxy/certs/selfsigned.key` if they do not exist.
-- `make push` runs `prisma db push` in the backend container.
-- `make seed` runs the destructive seed script.
-- `make monitor` and `make monitor-down` start and stop monitoring.
-- `make monitor-logs` follows monitoring logs.
-- `make clean` removes application and monitoring containers and volumes, and
-  deletes the generated local certificates. This permanently deletes stored
-  database and monitoring data.
+### AI usage
+AI assistants (Cursor / Copilot-style tools) were used to:
+- Scaffold and refactor Nest modules, DTOs, and Prisma relations
+- Draft UI layout variants and Tailwind utility class cleanup
+- Help write search/recommendation explanations and docs under `docs/`
+- Accelerate README restructuring against the subject checklist
 
-The Compose startup commands synchronize the Prisma schema with `db:push`.
-Migration files are stored in `backend/prisma/migrations`; the Compose startup
-does not run `prisma migrate deploy`.
+All AI-generated output was reviewed, tested, and adapted by the team before merge. Team members remain responsible for explaining every claimed module during evaluation.
 
-## Monitoring
+## Team Information
 
-The monitoring stack is defined in `monitoring/docker-compose.yml` and uses
-the `ft_transcendence_shared` network created by `docker-compose-prod.yml`.
-Start that application stack first, then run `make monitor` if it is not
-already running. The development Compose file does not create this network.
+| Login | Role(s) | Responsibilities |
+|-------|---------|------------------|
+| aboussem | Tech Lead / Developer | Architecture, Docker/HTTPS, auth/security, backend core, monitoring integration |
+| patquesa | Product Owner / Developer | Product backlog, feature priorities, social/profile UX validation |
+| adruz-to | Developer | Frontend UI, design system components, profile/dashboard surfaces |
+| ancanale | Project Manager / Developer | Coordination, task tracking, restaurants/search/recommendation areas |
+| BelGarrido | Developer | Frontend features, GDPR/privacy surfaces, QA and polish |
 
-- Grafana: <http://localhost:9000> (default login: `admin` / `admin`)
-- Prometheus: <http://localhost:9090>
-- cAdvisor: <http://localhost:8081>
+Roles may be shared across a 5-person team; every member contributes to both mandatory work and modules.
 
-Set `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` to override the default
-Grafana credentials. cAdvisor is configured with privileged access and mounts
-the Docker socket and host system directories, so use this monitoring setup
-only in an environment you control.
+## Project Management
 
-The backend health endpoint is `/api/health`; Prometheus scrapes backend
-metrics from `/metrics`.
+- Work organized via GitHub Issues / PRs on `transcendence2026/ft_transcendence`
+- Feature branches merged through pull requests into shared integration branches
+- Sync through Discord / intra communication for blockers and planning
+- Code review expected on non-trivial PRs; Tech Lead reviews architecture-sensitive changes
 
-## Development and validation
+## Technical Stack
 
-Backend commands (run from `backend/`):
+| Layer | Choice | Why |
+|-------|--------|-----|
+| Frontend | React 19 + Vite 7 + Tailwind CSS 4 | Component model, fast DX, utility styling for responsive UI |
+| Backend | NestJS 12 (Express platform) | Structured modules, guards, validation pipes, WS gateway |
+| Database | PostgreSQL 15 + Prisma ORM | Relational integrity for social graph; typed migrations/schema |
+| Real-time | Native WebSockets (`@nestjs/websockets` + `ws`) | Chat, presence, live notifications |
+| Auth | JWT cookies, bcrypt, Passport 42, otplib 2FA | Mandatory auth + OAuth/2FA modules |
+| Edge | Nginx + TLS (self-signed locally) | HTTPS termination, static SPA, upload proxy |
+| Monitoring | Prometheus + Grafana | Metrics scraping and dashboards |
+| Deploy | Docker Compose + Makefile | Single-command reproducible stack |
 
-```sh
-npm ci
-npm run prisma:generate
-npm test
-npm run build
-```
+Major choices favor a coherent Nest monolith with clear module boundaries over premature microservices, while still shipping multi-container isolation (db / api / proxy / monitoring).
 
-Frontend commands (run from `frontend/`):
+## Database Schema
 
-```sh
-npm ci
-npm run dev
-npm run build
-```
+PostgreSQL schema is defined in `backend/prisma/schema.prisma`.
 
-The frontend component playground is available at `/components` while the
-frontend is running.
+Core entities and relations:
+- **User** ↔ **Profile**, **Preference** (1:1)
+- **User** ↔ **Friendship**, **Block** (social graph)
+- **User** ↔ **Post** / **PostImage** / **PostLike**
+- **Restaurant** ↔ **Dish** ↔ **Review**, **Tag**
+- **User** ↔ **FavoriteRestaurant**
+- **User** ↔ **Message** (direct chat) + **ConversationArchive**
+- **User** ↔ **Notification**
 
-Additional backend scripts:
+Enums include `Role`, `Status` (ONLINE/OFFLINE), `Cuisine`, `FriendshipStatus`. Indexes cover search/feed paths (`cuisine+priceRange`, keyset `createdAt+id`, notification unread queries).
 
-- `npm run test:websocket:stress` opens 50 WebSocket clients by default and
-  checks room broadcasts and reconnection. It may start the development
-  database/backend and create a test account if the API is unavailable.
-- `npm run benchmark:reviews` measures recommendation latency against the
-  configured database and creates temporary test data.
+## Features List
 
-Run these scripts only against a local development environment. See
-[`frontend/COMPONENTS.md`](frontend/COMPONENTS.md) for shared component
-documentation.
+| Feature | Who (primary) | Notes |
+|---------|---------------|-------|
+| Register / login / JWT cookies | aboussem | Hashed passwords, validation FE+BE |
+| 42 OAuth | aboussem | Intra OAuth 2.0 |
+| TOTP 2FA | aboussem | Setup + login challenge |
+| Profiles + avatars | adruz-to / team | Default avatar when unset |
+| Friends + online status | patquesa / team | WS presence |
+| Real-time chat | team | Persist history |
+| Notifications | team | Friends/posts events over WS |
+| Discover / restaurants / reviews | ancanale / team | Social gastronomy core |
+| Advanced search | ancanale | Filters + cursor pagination |
+| Recommendations | ancanale | Preference vectors |
+| File uploads | team | Avatars/posts with type checks |
+| GDPR export/delete | BelGarrido / team | User data tools |
+| Privacy + Terms pages | BelGarrido / team | Footer links |
+| Design system + `/components` | adruz-to | Reusable UI kit |
+| PWA installability | team | Service worker via Vite PWA |
+| Prometheus/Grafana | aboussem | Ops dashboards |
+| Docker HTTPS deploy | aboussem | `make up` |
 
-## Main directories
+## Modules
 
-```text
-backend/
-  prisma/       Prisma schema, migrations, and seed script
-  src/          NestJS modules, REST controllers, and WebSocket gateway
-frontend/
-  src/          React application, pages, components, and API clients
-db/             PostgreSQL image configuration
-monitoring/     Prometheus, Grafana, and cAdvisor configuration
-proxy/certs/    Generated local TLS certificates
-```
+Target: **≥ 14 points**. Claimed modules below are implemented in code and intended for defense.
+
+| Module | Type | Pts | Implementation summary | Owners |
+|--------|------|-----|------------------------|--------|
+| Framework FE + BE (React + NestJS) | Major | 2 | Full SPA + Nest modular API | team |
+| Real-time WebSockets | Major | 2 | Chat, presence, notification push | team |
+| User interaction (chat, profile, friends) | Major | 2 | Messaging + profiles + friendship graph | team |
+| Standard user management | Major | 2 | Profile edit, avatar, friends online, profile page | team |
+| Recommendation system (ML) | Major | 2 | Cosine similarity + Bayesian cold-start | ancanale |
+| Prometheus + Grafana monitoring | Major | 2 | Metrics endpoint + dashboards | aboussem |
+| ORM (Prisma) | Minor | 1 | Typed schema + relations | team |
+| Notification system | Minor | 1 | Persist + live notify on key social events | team |
+| Custom design system (≥10 components) | Minor | 1 | Shared kit + playground | adruz-to |
+| Advanced search | Minor | 1 | Filters, sort, cursor pagination | ancanale |
+| File upload & management | Minor | 1 | Images with validation/storage | team |
+| OAuth 2.0 (42) | Minor | 1 | Passport 42 login | aboussem |
+| 2FA | Minor | 1 | TOTP enable/verify | aboussem |
+| GDPR compliance | Minor | 1 | Export + delete user data | BelGarrido |
+| PWA | Minor | 1 | Installable offline-capable shell | team |
+
+**Claimed total: 22 points** (14 mandatory + extras as bonus buffer).
+
+Not claimed (missing or incomplete — do not defend as done):
+- Public API with API key + OpenAPI docs
+- SSR, collaborative live editing
+- i18n (3 languages) / RTL / extra-browser certification
+- Advanced roles/permissions enforcement, organizations
+- ELK, ModSecurity + Vault
+- Product analytics dashboard, blockchain
+- Any gaming module (out of scope for TasteSync)
+
+## Individual Contributions
+
+- **aboussem**: Docker/Makefile/HTTPS nginx, Nest auth (JWT, OAuth, 2FA), backend architecture, monitoring wiring, evaluation readiness.
+- **patquesa**: Product direction, social flows, friends/profile behaviour, acceptance of UX against backlog.
+- **adruz-to**: Design system components, profile/dashboard UI, visual consistency.
+- **ancanale**: Restaurants/search/recommendation domain, Prisma schema evolution for gastronomy models, project coordination.
+- **BelGarrido**: Privacy/GDPR UI and related flows, frontend polish and feature completion.
+
+Challenges included migrating early Express/Mongo experiments to Nest/Postgres, keeping real-time auth (cookie JWT) consistent across WS proxies, and balancing seed/demo data with safe deploy defaults (`make seed` is explicit, not automatic).

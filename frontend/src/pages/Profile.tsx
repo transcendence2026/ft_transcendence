@@ -326,7 +326,7 @@ function ProfileContent() {
   if (error && !profile) return <main className="min-h-screen bg-background p-8 text-text"><p>{error}</p></main>;
   if (!profile) return <main className="min-h-screen bg-background p-8 text-muted">Loading profile...</main>;
   const presence = profile?.status === 'ONLINE' ? 'online' : profile?.status === 'INGAME' ? 'ingame' : 'offline';
-  const memberSince = profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '';
+  const memberSince = profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '';
 
   return (
     <AppLayout>

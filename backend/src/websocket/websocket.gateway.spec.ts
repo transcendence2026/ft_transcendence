@@ -16,7 +16,7 @@ describe('WebsocketGateway direct messages', () => {
         .mockResolvedValue(savedMessage),
     };
     const eventEmitter = {
-      emit: jest.fn(),
+      emitAsync: jest.fn().mockResolvedValue([]),
     };
     const receiverSocket = { send: jest.fn() };
     const senderSocket = { send: jest.fn() };
@@ -39,7 +39,7 @@ describe('WebsocketGateway direct messages', () => {
       { userId: 'sender-1' },
     );
 
-    expect(eventEmitter.emit).toHaveBeenCalledWith('notification.create', {
+    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'sender-1',
       receiverId: 'receiver-1',
       type: 'message',
