@@ -40,7 +40,7 @@ export class MetricsInterceptor implements NestInterceptor {
                     //endtimer
                 },
                 error: (err) => {
-                    
+
                     // 1. decide the status number:
                     //    if err is an HttpException -> use its status
                     //    otherwise                  -> use a fallback number
@@ -52,12 +52,12 @@ export class MetricsInterceptor implements NestInterceptor {
                         method: request.method,
                         route: request.route?.path,
                         status_code: String(status),
-                    }); 
-                    //endtimer      
+                    });
+                    //endtimer
                 },
             })
         );
-    }   
+    }
 }
 
 

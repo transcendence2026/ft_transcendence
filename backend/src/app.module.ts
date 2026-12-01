@@ -28,6 +28,7 @@ import { SearchModule } from './search/search.module.js';
 import { NotificationGateway } from './notification/notification.gateway.js';
 import { NotificationController } from './notification/notification.controller.js';
 import { RestaurantsModule } from './restaurants/restaurants.module.js';
+import { AiChatModule } from './ai-chat/ai-chat.module.js';
 
 @Module({
 	imports: [
@@ -60,6 +61,7 @@ import { RestaurantsModule } from './restaurants/restaurants.module.js';
     	EventEmitterModule.forRoot(),
 		PrometheusModule.register(),
 		RestaurantsModule,
+		AiChatModule,
 		ServeStaticModule.forRoot({
 			rootPath: join(process.cwd(), 'uploads'),
 			serveRoot: '/uploads',

@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
@@ -15,6 +15,12 @@ import ProtectedRoute from "../components/ProtectedRoute";
 import { useAuth } from "../../context/AuthContext";
 import { useWebSocket } from "@/context/WebSocketContext";
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
+
+const AiChatWidget = lazy(() =>
+  import("../components/AiChatWidget").then((module) => ({
+    default: module.AiChatWidget,
+  })),
+);
 
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined 
   ? import.meta.env.VITE_API_URL 
@@ -788,6 +794,9 @@ function DashboardContent() {
             </div>
           </aside>
         </main>
+        <Suspense fallback={null}>
+          <AiChatWidget />
+        </Suspense>
     </AppLayout>
   );
 }
