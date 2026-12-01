@@ -45,6 +45,26 @@ export class AiMenuToolsService {
     return this.searchMenuByTerms(getMenuSearchTerms(query), limit);
   }
 
+  async searchMenuByTag(tag: string, limit: number) {
+    const dishes = await this.prisma.dish.findMany({
+      where: {
+        tags: { some: { name: { equals: tag, mode: 'insensitive' } } },
+      },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      take: limit,
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        price: true,
+        restaurant: { select: { name: true } },
+        tags: { select: { name: true } },
+      },
+    });
+
+    return this.withRatings(dishes, 'menu_search');
+  }
+
   private async searchMenuByTerms(queries: string[], limit: number) {
     const terms = [...new Set(queries.map((query) => query.trim()).filter(Boolean))];
     const dishes = await this.prisma.dish.findMany({

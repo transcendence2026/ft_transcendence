@@ -14,16 +14,104 @@ import { AiMenuToolsService } from './ai-menu-tools.service.js';
 const SYSTEM_MESSAGE = {
   role: 'system',
   content:
-    "You are TasteSync's helpful culinary assistant. Answer simple conversational questions naturally and in the latest user's language. Use the available menu tools for questions about dishes, prices, ratings, or popularity when no live database result is already supplied. Only state live menu facts returned by a tool or supplied database result; never guess. Popularity means review count. If a tool or supplied result has no matches, say so. Reply with the answer only. Do not include analysis or planning, and never expose private reasoning or <think> content. Keep replies concise and under 120 words.",
+    "You are TasteSync's helpful assistant. Answer general questions, including basic math and everyday knowledge, within your capabilities; do not refuse just because a question is not about food. For general questions, answer directly and concisely without menu tools. Answer naturally in the latest user's language. For TasteSync menu questions, use the available tools for dishes, prices, ratings, or popularity when no live database result is already supplied. When an available menu tool can answer the request, call the most relevant tool immediately without narrating the lookup or your reasoning. After receiving tool results, respond only with a concise answer supported by those results. Only state live menu facts returned by a tool or supplied database result; this restriction applies to live menu information, not general knowledge. Popularity means review count. If a tool or supplied result has no matches, say so. Never invent live menu data. Reply with the answer only. Do not include analysis or planning, and never expose private reasoning or <think> content. Keep replies concise.",
 } as const;
 
 const DEFAULT_MODEL = 'qwen3:4b';
-const PROVIDER_TIMEOUT_MS = 90_000;
-const CHAT_TIMEOUT_MS = 100_000;
+const PROVIDER_TIMEOUT_MS = 280_000;
+const CHAT_TIMEOUT_MS = 290_000;
 const MAX_TOOL_ROUNDS = 1;
 const MAX_TOOL_CALLS_PER_ROUND = 4;
 const MAX_RANKED_DISHES = 5;
 const MAX_SEARCH_RESULTS = 10;
+
+const MENU_TAG_ALIASES = [
+  {
+    tag: 'Vegan',
+    aliases: [
+      'vegan',
+      'vegano',
+      'vegana',
+      'veganos',
+      'veganas',
+      'plant based',
+      'a base de plantas',
+    ],
+  },
+  {
+    tag: 'Vegetarian',
+    aliases: [
+      'vegetarian',
+      'vegetariano',
+      'vegetariana',
+      'vegetarianos',
+      'vegetarianas',
+    ],
+  },
+  {
+    tag: 'Gluten-Free',
+    aliases: ['gluten free', 'sin gluten', 'libre de gluten'],
+  },
+  {
+    tag: 'Dairy-Free',
+    aliases: ['dairy free', 'sin lacteos', 'libre de lacteos'],
+  },
+  {
+    tag: 'Spicy',
+    aliases: ['spicy', 'picante', 'picantes'],
+  },
+  {
+    tag: 'Popular',
+    aliases: ['popular', 'populares'],
+  },
+  {
+    tag: "Chef's Special",
+    aliases: ['chefs special', 'especial del chef', 'especialidad del chef'],
+  },
+  {
+    tag: 'Seasonal',
+    aliases: ['seasonal', 'de temporada', 'estacional'],
+  },
+  {
+    tag: 'Kids Friendly',
+    aliases: [
+      'kids friendly',
+      'kid friendly',
+      'apto para ninos',
+      'para ninos',
+      'infantil',
+    ],
+  },
+  {
+    tag: 'Low-Carb',
+    aliases: [
+      'low carb',
+      'low carbohydrate',
+      'bajo en carbohidratos',
+      'bajo en carbos',
+    ],
+  },
+  {
+    tag: 'Signature',
+    aliases: ['signature', 'house specialty', 'especialidad de la casa'],
+  },
+  {
+    tag: 'New',
+    aliases: ['new', 'nuevo', 'nueva', 'nuevos', 'nuevas'],
+  },
+  {
+    tag: 'Comfort Food',
+    aliases: ['comfort food', 'comida reconfortante'],
+  },
+  {
+    tag: 'Healthy',
+    aliases: ['healthy', 'saludable', 'saludables', 'sano', 'sana', 'sanos', 'sanas'],
+  },
+  {
+    tag: 'Shareable',
+    aliases: ['shareable', 'para compartir'],
+  },
+] as const;
 
 const MENU_REPLY_FORMAT = {
   type: 'object',
@@ -223,6 +311,43 @@ function detectMenuPreferenceQuery(content: string): string | null {
     .replace(/\s+(?:dish|meal|food|option)s?$/i, '')
     .trim();
   return preference && preference.length <= 120 ? preference : null;
+}
+
+function normalizeTagSearchText(content: string): string {
+  return ` ${content
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()} `;
+}
+
+function detectMenuTagQuery(content: string): string | null {
+  const normalized = normalizeTagSearchText(content);
+  if (
+    !/\b(?:dish|dishes|food|meal|option|options|menu|restaurant|plato|platos|platillo|platillos|comida|restaurante|restaurantes|opcion|opciones|recommend|recommends|recommendation|suggest|suggests|recomendar|recomiendo|recomiendas|recomienda|sugerir|sugiero|sugieres|quiero|busco)\b/.test(
+      normalized,
+    )
+  ) {
+    return null;
+  }
+
+  for (const { tag, aliases } of MENU_TAG_ALIASES) {
+    if (
+      aliases.some((alias) =>
+        normalized.includes(` ${normalizeTagSearchText(alias).trim()} `),
+      )
+    ) {
+      return tag;
+    }
+  }
+  return null;
+}
+
+function isPotentialMenuQuestion(content: string): boolean {
+  return /\b(?:dish(?:es)?|menu|restaurant|food|meal|lunch|dinner|breakfast|snack|cuisine|fish|seafood|salmon|tuna|shrimp|prawn|cod|trout|anchovy|sardine|price|cost|cheap(?:est)?|affordable|popular|rating|rated|review(?:s)?|plato(?:s)?|platillo(?:s)?|men[uú]|restaurante(?:s)?|comida|cocina|pescado|pez|marisco(?:s)?|precio|coste|barato(?:s)?|econ[oó]mico(?:s)?|popular(?:es)?|calificaci[oó]n|valoraci[oó]n|rese[nñ]a(?:s)?|recomendar|recomiendo)\b/i.test(
+    content,
+  );
 }
 
 function detectRecommendationIntent(
@@ -517,6 +642,7 @@ export class AiChatService {
       previousAssistantContent,
     );
     const preferenceQuery = detectMenuPreferenceQuery(latestMessage.content);
+    const tagQuery = detectMenuTagQuery(latestMessage.content);
     const menuIntent =
       rankingFollowUp?.intent ??
       recommendationIntent ??
@@ -524,23 +650,30 @@ export class AiChatService {
       detectMenuQuestionIntent(latestMessage.content);
     const menuResult = menuIntent
       ? await getMenuResult(menuIntent, this.menuTools)
-      : preferenceQuery
-      ? await this.menuTools.searchMenu(preferenceQuery, MAX_SEARCH_RESULTS)
-        : undefined;
+      : tagQuery
+        ? await this.menuTools.searchMenuByTag(tagQuery, MAX_SEARCH_RESULTS)
+        : preferenceQuery
+          ? await this.menuTools.searchMenu(preferenceQuery, MAX_SEARCH_RESULTS)
+          : undefined;
     const hasMenuContext = menuResult !== undefined;
     const route = rankingFollowUp
       ? `${rankingFollowUp.intent}_rank_${rankingFollowUp.position}`
       : acceptedReviewOfferIntent
-      ? 'accepted_review_offer'
-      : recommendationIntent
-        ? 'recommendation'
-        : menuIntent ?? (preferenceQuery ? 'preference_search' : 'general');
+        ? 'accepted_review_offer'
+        : recommendationIntent
+          ? 'recommendation'
+          : menuIntent ??
+            (tagQuery
+              ? 'tag_search'
+              : preferenceQuery
+                ? 'preference_search'
+                : 'general');
     const conversationMessages =
       acceptedReviewOfferIntent && previousAssistantContent
         ? [{ role: 'user', content: 'Please show me the dishes with the most reviews.' }]
         : menuResult
           ? [{ role: 'user', content: latestMessage.content }]
-        : dto.messages.map(({ role, content }) => ({ role, content }));
+          : dto.messages.map(({ role, content }) => ({ role, content }));
 
     const providerUrl = this.getProviderUrl();
     const model = this.config.get<string>('AI_MODEL')?.trim() || DEFAULT_MODEL;
@@ -550,25 +683,28 @@ export class AiChatService {
     const endpoint = isNativeOllama
       ? this.getOllamaChatUrl(providerUrl)
       : openAiEndpoint;
+    const menuContextMessage =
+      menuIntent && menuResult
+        ? buildMenuContextMessage(
+          menuIntent,
+          menuResult,
+          recommendationIntent !== null,
+          acceptedReviewOfferIntent !== null,
+          rankingFollowUp?.position ?? null,
+          )
+        : tagQuery && menuResult
+          ? buildMenuPreferenceContextMessage(tagQuery, menuResult)
+          : preferenceQuery && menuResult
+          ? buildMenuPreferenceContextMessage(preferenceQuery, menuResult)
+          : null;
     const messages: Record<string, unknown>[] = [
       SYSTEM_MESSAGE,
-      ...(menuIntent && menuResult
-        ? [
-            buildMenuContextMessage(
-              menuIntent,
-              menuResult,
-              recommendationIntent !== null,
-              acceptedReviewOfferIntent !== null,
-              rankingFollowUp?.position ?? null,
-            ),
-          ]
-        : preferenceQuery && menuResult
-          ? [buildMenuPreferenceContextMessage(preferenceQuery, menuResult)]
-        : []),
+      ...(menuContextMessage ? [menuContextMessage] : []),
       ...conversationMessages,
     ];
     const isLocalQwen = endpoint.hostname === 'ollama' && model.startsWith('qwen3');
-    const includeMenuTools = !hasMenuContext;
+    const includeMenuTools =
+      !hasMenuContext && isPotentialMenuQuestion(latestMessage.content);
 
     let toolRound = 0;
     let emptyReplyRetries = 0;
@@ -627,9 +763,10 @@ export class AiChatService {
           isNativeOllama,
           isNativeOllama && !includeMenuTools,
         );
-        const { reply, planningReason } = modelReply
+        const { reply: filteredReply, planningReason } = modelReply
           ? getUserFacingReply(modelReply)
           : { reply: null, planningReason: null };
+        const reply = dto.showPlanning ? modelReply : filteredReply;
         if (!reply) {
           this.logger.warn(
             JSON.stringify({
@@ -658,13 +795,16 @@ export class AiChatService {
         if (planningReason) {
           this.logger.warn(
             JSON.stringify({
-              event: 'ai_chat_planning_response_sanitized',
+              event: dto.showPlanning
+                ? 'ai_chat_planning_response_returned'
+                : 'ai_chat_planning_response_sanitized',
               requestId,
               attempt: providerAttempts,
               route,
               planningResponse: true,
               planningReason,
-              finalParagraphExtracted: true,
+              showPlanning: dto.showPlanning === true,
+              finalParagraphExtracted: !dto.showPlanning && Boolean(filteredReply),
             }),
           );
         }

@@ -14,6 +14,7 @@ const userMessage = {
 function makeMenuTools() {
   return {
     searchMenu: jest.fn(async () => ({ currency: 'EUR', dishes: [] })),
+    searchMenuByTag: jest.fn(async () => ({ currency: 'EUR', dishes: [] })),
     getCheapestDishes: jest.fn(async () => ({ currency: 'EUR', dishes: [] })),
     getTopRatedDishes: jest.fn(async () => ({ currency: 'EUR', dishes: [] })),
     getMostReviewedDishes: jest.fn(async () => ({ currency: 'EUR', dishes: [] })),
@@ -73,6 +74,17 @@ describe('AiChatService', () => {
       stream: false,
     });
     expect(requestBody).not.toHaveProperty('max_tokens');
+    expect(requestBody.messages[0].content).toContain(
+      'Answer general questions, including basic math and everyday knowledge',
+    );
+    expect(requestBody.messages[0].content).toContain(
+      'this restriction applies to live menu information, not general knowledge',
+    );
+    expect(requestBody.messages[0].content).toContain(
+      'When a menu tool can answer, call the most relevant tool immediately without narrating the lookup or your reasoning',
+    );
+    expect(requestBody.messages[0].content).toContain('Keep replies concise.');
+    expect(requestBody.messages[0].content).not.toContain('120 words');
   });
 
   it('uses Ollama chat, disables Qwen3 thinking, and leaves output uncapped', async () => {
@@ -110,6 +122,39 @@ describe('AiChatService', () => {
       think: false,
       stream: false,
     });
+  });
+
+  it('answers basic general questions without enabling menu tools', async () => {
+    const config = {
+      get: (key: string) =>
+        ({ AI_PROVIDER_URL: 'http://ollama:11434/v1', AI_MODEL: 'qwen3:4b' })[key],
+    } as unknown as ConfigService;
+    const menuTools = makeMenuTools();
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: {
+            content: JSON.stringify({ reply: 'La derivada es 2x.' }),
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    const service = new AiChatService(config, menuTools);
+
+    await expect(
+      service.chat({
+        messages: [{ role: 'user', content: 'Cual es la derivada de x al cuadrado?' }],
+      }),
+    ).resolves.toEqual({ reply: 'La derivada es 2x.' });
+
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(requestBody.tools).toBeUndefined();
+    expect(requestBody.format).toMatchObject({ type: 'object' });
+    expect(menuTools.searchMenu).not.toHaveBeenCalled();
+    expect(menuTools.getCheapestDishes).not.toHaveBeenCalled();
+    expect(menuTools.getTopRatedDishes).not.toHaveBeenCalled();
+    expect(menuTools.getMostReviewedDishes).not.toHaveBeenCalled();
   });
 
   it('executes a bounded menu tool and returns its result to the provider', async () => {
@@ -360,6 +405,60 @@ describe('AiChatService', () => {
       type: 'object',
       required: ['reply'],
     });
+  });
+
+  it.each([
+    ['What vegan dish do you recommend?', 'Vegan', 'A vegan dish is Falafel Wrap.'],
+    ['¿Qué platos veganos me recomiendas?', 'Vegan', 'Te recomiendo Falafel Wrap.'],
+    ['¿Qué comida vegetariana recomiendas?', 'Vegetarian', 'Te recomiendo Falafel Wrap.'],
+  ])('searches the exact menu tag for English and Spanish requests', async (
+    content,
+    tag,
+    reply,
+  ) => {
+    const config = {
+      get: (key: string) =>
+        ({ AI_PROVIDER_URL: 'http://ollama:11434/v1', AI_MODEL: 'qwen3:4b' })[key],
+    } as unknown as ConfigService;
+    const menuTools = makeMenuTools();
+    const searchMenuByTag = jest
+      .spyOn(menuTools, 'searchMenuByTag')
+      .mockResolvedValue({
+        sort: 'menu_search',
+        currency: 'EUR',
+        dishes: [
+          {
+            name: 'Falafel Wrap',
+            description: 'Falafel with vegetables',
+            price: 12,
+            restaurant: 'Olive & Thyme',
+            tags: [tag],
+            averageRating: null,
+            reviewCount: 0,
+          },
+        ],
+      });
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          message: { content: JSON.stringify({ reply }) },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    const service = new AiChatService(config, menuTools);
+
+    await expect(
+      service.chat({ messages: [{ role: 'user', content }] }),
+    ).resolves.toEqual({ reply });
+
+    expect(searchMenuByTag).toHaveBeenCalledWith(tag, 10);
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(requestBody.tools).toBeUndefined();
+    expect(requestBody.messages).toContainEqual(
+      expect.objectContaining({ role: 'user', content }),
+    );
+    expect(requestBody.format).toMatchObject({ type: 'object' });
   });
 
   it('uses database context for direct fish-dish recommendations', async () => {
@@ -737,6 +836,30 @@ describe('AiChatService', () => {
     expect(requestBody.messages[0].content).toContain(
       'Do not include analysis or planning.',
     );
+  });
+
+  it('returns the full planning-like response when enabled in the chat request', async () => {
+    const config = {
+      get: (key: string) =>
+        ({ AI_PROVIDER_URL: 'http://ollama:11434/v1', AI_MODEL: 'qwen3:4b' })[key],
+    } as unknown as ConfigService;
+    const planningText = [
+      'Okay, the user is asking for a derivative.',
+      'I should answer in Spanish and keep it concise.',
+      'La derivada de x al cuadrado es 2x.',
+    ].join('\n\n');
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ message: { content: planningText } }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    const service = new AiChatService(config, makeMenuTools());
+
+    await expect(
+      service.chat({ ...userMessage, showPlanning: true }),
+    ).resolves.toEqual({ reply: planningText });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('retries planning-only output without exposing it in the reply', async () => {

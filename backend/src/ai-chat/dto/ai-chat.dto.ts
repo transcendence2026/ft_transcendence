@@ -3,7 +3,9 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
+  IsOptional,
   IsString,
   MaxLength,
   MinLength,
@@ -27,4 +29,8 @@ export class AiChatDto {
   @ValidateNested({ each: true })
   @Type(() => AiChatMessageDto)
   messages!: AiChatMessageDto[];
+
+  @IsOptional()
+  @IsBoolean()
+  showPlanning?: boolean;
 }

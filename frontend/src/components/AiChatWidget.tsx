@@ -14,6 +14,7 @@ interface AiChatRequest {
     role: ChatRole;
     content: string;
   }>;
+  showPlanning: boolean;
 }
 
 const suggestedQuestions = [
@@ -22,7 +23,8 @@ const suggestedQuestions = [
   "What is the most popular dish?",
 ];
 
-const CHAT_REQUEST_TIMEOUT_MS = 110_000;
+const CHAT_REQUEST_TIMEOUT_MS = 300_000;
+const MAX_CHAT_MESSAGE_LENGTH = 2000;
 
 function isAiChatResponse(value: unknown): value is { reply: string } {
   return (
@@ -38,6 +40,7 @@ export function AiChatWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [showPlanning, setShowPlanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -69,8 +72,12 @@ export function AiChatWidget() {
       const request: AiChatRequest = {
         messages: conversation.slice(-20).map(({ role, content: messageContent }) => ({
           role,
-          content: messageContent,
+          content:
+            role === "assistant"
+              ? messageContent.slice(-MAX_CHAT_MESSAGE_LENGTH)
+              : messageContent,
         })),
+        showPlanning,
       };
       const response = await fetch("/api/ai/chat", {
         method: "POST",
@@ -209,6 +216,15 @@ export function AiChatWidget() {
           </div>
 
           <form onSubmit={handleSubmit} className="border-t border-white/10 p-3">
+            <label className="mb-2 flex w-fit cursor-pointer items-center gap-2 text-[11px] text-[#a88a83]">
+              <input
+                type="checkbox"
+                checked={showPlanning}
+                onChange={(event) => setShowPlanning(event.target.checked)}
+                className="accent-[#fabc4d]"
+              />
+              Show planning text
+            </label>
             <label htmlFor="ai-chat-message" className="sr-only">
               Enter your question
             </label>
@@ -217,7 +233,7 @@ export function AiChatWidget() {
                 ref={inputRef}
                 id="ai-chat-message"
                 rows={1}
-                maxLength={2000}
+                maxLength={MAX_CHAT_MESSAGE_LENGTH}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
