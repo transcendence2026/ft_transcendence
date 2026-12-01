@@ -172,6 +172,7 @@ export class UsersService {
         .map((review) => ({
         id: review.dish.id,
         name: review.dish.name,
+        restaurantId: review.dish.restaurant.id,
         restaurant: review.dish.restaurant.name,
         cuisine: review.dish.restaurant.cuisine,
         rating: review.rating,

@@ -20,6 +20,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
 interface Dish {
   id: string;
   name: string;
+  restaurantId: string;
   restaurant: string;
   cuisine: string;
   rating: number;
@@ -541,7 +542,14 @@ function ProfileContent() {
 					  <article key={dish.id} className="border border-border bg-surface p-5">
 						<Badge tone="accent">{dish.cuisine}</Badge>
 						<h2 className="mt-4 font-serif text-xl">{dish.name}</h2>
-						<p className="mt-1 text-sm text-muted">{dish.restaurant}</p>
+						<p className="mt-1 text-sm text-muted">
+							<Link
+								to={`/restaurants/${dish.restaurantId}`}
+								className="hover:text-primary hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary"
+							>
+								{dish.restaurant}
+							</Link>
+						</p>
 						<p className="mt-4 text-sm text-secondary">{'*'.repeat(dish.rating)}<span className="text-border">{'*'.repeat(5 - dish.rating)}</span></p>
 					  </article>
 				    ))
