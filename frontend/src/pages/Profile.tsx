@@ -17,13 +17,14 @@ const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
   ? import.meta.env.VITE_API_URL
   : (import.meta.env.DEV ? 'http://localhost:3000' : '');
 
-interface Dish {
+interface DishReview {
   id: string;
   name: string;
   restaurantId: string;
   restaurant: string;
   cuisine: string;
   rating: number;
+  comment: string | null;
 }
 
 interface FavoriteRestaurant {
@@ -43,7 +44,7 @@ interface ProfileData {
   isBlocked?: boolean;
   message?: string | null;
   profile: { avatarUrl?: string | null; bio?: string | null } | null;
-  favoriteDishes: Dish[];
+  dishReviews: DishReview[];
   favoriteRestaurants: FavoriteRestaurant[];
   stats: { recipesRated: number; averageRecipeRating: number; favoriteIngredients: string[] | null; } | null;
   friendship: { status: 'SELF' | 'NONE' | 'OUTGOING_PENDING' | 'INCOMING_PENDING' | 'ACCEPTED' | 'DECLINED'; requestId: string | null };
@@ -506,7 +507,7 @@ function ProfileContent() {
         	    <Tabs 
 					tabs={[
 						{ id: 'overview', label: 'Overview' }, 
-						{ id: 'favorites', label: 'Favorite dishes' },
+						{ id: 'dish-reviews', label: 'Dish reviews' },
             { id: 'favorite-restaurants', label: 'Favorite restaurants' },
 						{ id: 'posts', label: 'Posts' },
 						...(isOwnProfile ? [{ id: 'privacy', label: 'Privacy & GDPR' }] : [])
@@ -535,26 +536,27 @@ function ProfileContent() {
 					  </div>
 				    </div>
 			      </div>
-		      ) : activeTab === 'favorites' ? (
+		      ) : activeTab === 'dish-reviews' ? (
 			    <div className="mt-8 grid gap-4 md:grid-cols-3">
-				  {profile.favoriteDishes.length ?  (
-				    profile.favoriteDishes.map((dish) => (
-					  <article key={dish.id} className="border border-border bg-surface p-5">
-						<Badge tone="accent">{dish.cuisine}</Badge>
-						<h2 className="mt-4 font-serif text-xl">{dish.name}</h2>
+				  {profile.dishReviews.length ?  (
+				    profile.dishReviews.map((review) => (
+					  <article key={review.id} className="border border-border bg-surface p-5">
+						<Badge tone="accent">{review.cuisine}</Badge>
+						<h2 className="mt-4 font-serif text-xl">{review.name}</h2>
 						<p className="mt-1 text-sm text-muted">
 							<Link
-								to={`/restaurants/${dish.restaurantId}`}
+								to={`/restaurants/${review.restaurantId}`}
 								className="hover:text-primary hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary"
 							>
-								{dish.restaurant}
+								{review.restaurant}
 							</Link>
 						</p>
-						<p className="mt-4 text-sm text-secondary">{'*'.repeat(dish.rating)}<span className="text-border">{'*'.repeat(5 - dish.rating)}</span></p>
+						{review.comment && <p className="mt-4 text-sm text-secondary">{review.comment}</p>}
+						<p className="mt-4 text-sm text-secondary">{'*'.repeat(review.rating)}<span className="text-border">{'*'.repeat(5 - review.rating)}</span></p>
 					  </article>
 				    ))
 				  ) : (
-				    <p className="text-muted">Favorite dishes will appear after you review a dish.</p>
+				    <p className="text-muted">Dish reviews will appear after you review a dish.</p>
 				  )}
 			    </div>
           ) : activeTab === 'favorite-restaurants' ? (
@@ -649,7 +651,7 @@ function ProfileContent() {
               <section className="profile-panel profile-panel-accent">
                 <p className="profile-eyebrow">YOUR SPACE</p>
                 <h2 className="mt-2 font-serif text-2xl text-[#f2e5d2]">{isOwnProfile ? 'Shape your culinary identity.' : `Discover ${profile.username}'s table.`}</h2>
-                <p className="mt-3 text-xs leading-5 text-[#bfa99b]">{isOwnProfile ? 'Keep your profile current so the community knows what you enjoy.' : 'Explore ratings, favorite dishes and shared posts.'}</p>
+                <p className="mt-3 text-xs leading-5 text-[#bfa99b]">{isOwnProfile ? 'Keep your profile current so the community knows what you enjoy.' : 'Explore dish reviews, favorite restaurants and shared posts.'}</p>
               </section>
             </aside>
           </div>
