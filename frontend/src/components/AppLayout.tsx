@@ -20,10 +20,17 @@ import {
   useNotification,
 } from "../../context/NotificationContext";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL !== undefined
+    ? import.meta.env.VITE_API_URL
+    : import.meta.env.DEV
+      ? "http://localhost:3000"
+      : "";
+
 const NAV_ITEMS = [
   { id: "flux", label: "HOME", icon: Compass, href: "/dashboard" },
-  { id: "curiosities", label: "DISCOVER", icon: Search, href: "/discover" },
-  { id: "cave", label: "RESERVATIONS & CELLAR", icon: Wine, href: "/reservations" },
+  { id: "curiosities", label: "EXPLORE", icon: Search, href: "/discover" },
+  { id: "cave", label: "RESERVATIONS & WINE CELLAR", icon: Wine, href: "/reservations" },
   { id: "salons", label: "MESSAGES", icon: MessageCircle, href: "/chat" },
   { id: "atelier", label: "NOTIFICATIONS", icon: Bell, href: "/notifications" },
 ];
@@ -34,6 +41,11 @@ interface AppLayoutProps {
   isSaved?: boolean;
   onToggleSaved?: () => void;
   fullHeight?: boolean;
+}
+
+function getAvatarSrc(url?: string | null): string | null {
+  if (!url || url === "default-avatar.png") return null;
+  return url.startsWith("http") ? url : `${API_BASE_URL}${url}`;
 }
 
 export default function AppLayout({
@@ -107,7 +119,7 @@ export default function AppLayout({
               <p className="mt-2 text-[10px] tracking-[1px] text-[#a88a83] uppercase">
                 {toastNotification.type === "message"
                   ? "View conversation"
-                  : "View notifications"}
+                  : "View notification center"}
               </p>
             </button>
             <button
@@ -174,7 +186,7 @@ export default function AppLayout({
               <div>
                 <p className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">TasteSync</p>
                 <p className="text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-                  RESTAURANTS & RESERVATIONS
+                  RESTAURANT & RESERVATIONS
                 </p>
               </div>
             </div>
@@ -190,7 +202,7 @@ export default function AppLayout({
             <div className="flex items-center gap-2 border-r border-white/5 pr-4">
               <button
                 type="button"
-                aria-label="Guardados"
+                aria-label="Saved items"
                 aria-pressed={isSaved}
                 onClick={onToggleSaved ?? (() => navigate("/dashboard"))}
                 className="flex size-9 items-center justify-center hover:bg-white/5"
@@ -234,7 +246,7 @@ export default function AppLayout({
                         onClick={() => markAllAsRead()}
                         className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
                       >
-                        Mark as read
+                        Mark all as read
                       </button>
                     )}
                   </div>
@@ -288,9 +300,21 @@ export default function AppLayout({
                   MY PROFILE
                 </p>
               </div>
-              <div className="flex size-8 items-center justify-center rounded-full bg-[#ffb4a1]">
-                <UserRound aria-hidden="true" className="size-3 text-[#611300]" strokeWidth={2} />
-              </div>
+              {(() => {
+                const avatarSrc = getAvatarSrc(user?.avatarUrl);
+
+                return avatarSrc ? (
+                    <img
+                    src={avatarSrc}
+                    alt={username}
+                    className="size-8 rounded-full border border-white/10 object-cover"
+                    />
+                ) : (
+                    <div className="flex size-8 items-center justify-center rounded-full bg-[#ffb4a1]">
+                    <UserRound aria-hidden="true" className="size-3 text-[#611300]" strokeWidth={2} />
+                    </div>
+                );
+                })()}
             </button>
           </div>
         </header>

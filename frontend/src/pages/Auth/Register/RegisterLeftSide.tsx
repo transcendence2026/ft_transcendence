@@ -9,13 +9,40 @@ import EyeOpen from "@/src/components/Elements/EyeOpen";
 import EyeClose from "@/src/components/Elements/EyeClose";
 import AuthErrorAlert from "@/src/components/AuthErrorAlert";
 
+const EMAIL_RE = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/;
+const USERNAME_RE = /^[a-zA-Z0-9_-]+$/;
+const PASSWORD_RE = /((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/;
+
+function validateRegisterForm(
+  username: string,
+  email: string,
+  password: string,
+): string | null {
+  if (username.length < 3 || username.length > 20) {
+    return "Username must be between 3 and 20 characters.";
+  }
+  if (!USERNAME_RE.test(username)) {
+    return "Username can only contain letters, numbers, underscores, and hyphens.";
+  }
+  if (email.length > 254 || !EMAIL_RE.test(email)) {
+    return "Invalid email address format.";
+  }
+  if (password.length < 8 || password.length > 64) {
+    return "Password must be between 8 and 64 characters.";
+  }
+  if (!PASSWORD_RE.test(password)) {
+    return "Password must contain at least one uppercase letter, one lowercase letter, and one number or symbol.";
+  }
+  return null;
+}
+
 function getAuthErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) {
-    return "Unable to create your account.";
+    return "Could not create the account.";
   }
 
   if (!error.response) {
-    return "Unable to connect to the server. Make sure the backend is running.";
+    return "Unable to reach the server. Make sure the backend is running.";
   }
 
   const message = error.response.data?.message;
@@ -48,6 +75,11 @@ export default function RegisterLeftSide() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const clientError = validateRegisterForm(username, email, password);
+    if (clientError) {
+      setErrorMessage(clientError);
+      return;
+    }
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
@@ -69,7 +101,8 @@ export default function RegisterLeftSide() {
           Create your account.
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Join your team, manage your projects, and connect with your peers.
+          Join your team, manage your projects, and connect with your
+          teammates.
         </p>
 
         <div className="mt-5">
@@ -102,6 +135,10 @@ export default function RegisterLeftSide() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
+                minLength={3}
+                maxLength={20}
+                pattern="[a-zA-Z0-9_-]+"
+                title="3-20 characters: letters, numbers, underscores, hyphens"
                 className="auth-input"
               />
             </div>
@@ -113,10 +150,11 @@ export default function RegisterLeftSide() {
               <Mail />
               <input
                 type="email"
-                placeholder="usuario@dominio.com"
+                placeholder="user@domain.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                maxLength={254}
                 className="auth-input"
               />
             </div>
@@ -132,6 +170,9 @@ export default function RegisterLeftSide() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                minLength={8}
+                maxLength={64}
+                title="Min 8 chars with upper, lower, and a number or symbol"
                 className="auth-input tracking-widest placeholder:tracking-normal"
               />
               <button
@@ -163,11 +204,11 @@ export default function RegisterLeftSide() {
       </div>
 
       <footer className="mt-auto flex items-center justify-center gap-4 pt-4 font-sans text-[11px] text-muted">
-        <Link to="#" className="hover:text-text-soft">
-          Terms of Service
+        <Link to="/terms" className="hover:text-text-soft">
+          Terms of service
         </Link>
         <span className="h-1 w-1 rounded-full bg-border" />
-        <Link to="#" className="hover:text-text-soft">
+        <Link to="/privacy" className="hover:text-text-soft">
           Privacy Policy
         </Link>
       </footer>

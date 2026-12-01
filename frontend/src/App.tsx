@@ -10,12 +10,13 @@ import Discover from "./pages/Discover";
 import RestaurantDetail from "./pages/RestaurantDetail";
 import { TermsOfService } from "./pages/TermsOfService";
 import { PrivacyPolicy } from "./pages/PrivacyPolicy";
+import Status from "./pages/Status";
 import { Footer } from "./components/Footer";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { WebSocketProvider } from "../context/WebSocketContext";
 import { NotificationProvider } from "../context/NotificationContext";
 
-// Componente para proteger rutas privadas (Dashboard)
+// Component to protect private routes (e.g. Dashboard)
 function PrivateRoute({ children }: { children: React.ReactElement }) {
   const { token, loading } = useAuth();
   if (loading) {
@@ -24,7 +25,7 @@ function PrivateRoute({ children }: { children: React.ReactElement }) {
   return token ? children : <Navigate to="/login" replace />;
 }
 
-// Componente para evitar que un usuario ya logueado vuelva a ver Login o Register
+// Component to prevent signed-in users from viewing Login or Register again
 function PublicOnlyRoute({ children }: { children: React.ReactElement }) {
   const { token, loading } = useAuth();
   if (loading) {
@@ -105,6 +106,7 @@ export default function App() {
                   {/* Public institutional pages */}
                   <Route path="/terms" element={<TermsOfService />} />
                   <Route path="/privacy" element={<PrivacyPolicy />} />
+                  <Route path="/status" element={<Status />} />
                   <Route path="/discover" element={<PrivateRoute><Discover /></PrivateRoute>} />
                   <Route path="/restaurants/:id" element={<PrivateRoute><RestaurantDetail /></PrivateRoute>} />
 

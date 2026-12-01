@@ -5,7 +5,7 @@ services:
       context: ./frontend
     ports:
       - "${HTTPS_PORT:-8443}:443"
-      - "${HTTP_PORT:-8080}:80"   # Redirects HTTP traffic to HTTPS locally.
+      - "${HTTP_PORT:-8080}:80"   # HTTP kept available for local PWA testing (no forced redirect).
     volumes:
       # Certificates are mounted read-only so they can be replaced without rebuilding.
       - ./proxy/certs:/etc/nginx/certs:ro
@@ -13,10 +13,7 @@ services:
       # Share uploaded files with the backend while serving them read-only through Nginx.
       - uploads_data:/usr/share/nginx/uploads:ro
     networks:
-      # The edge network is reserved for a future public-facing layer.
-      # - edge-net
       - proxy-net
-    # Start the proxy after the application services are available.
     depends_on:
       backend:
         condition: service_healthy
@@ -28,9 +25,9 @@ services:
     build:
       context: ./db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgrespassword
-      POSTGRES_DB: transcendence
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      POSTGRES_DB: ${POSTGRES_DB:-transcendence}
     # Keep the database inaccessible from the host by default.
     networks:
       - backend-net
@@ -50,7 +47,7 @@ services:
       context: ./backend
     environment:
       PORT: 3000
-      DATABASE_URL: postgresql://postgres:postgrespassword@db:5432/transcendence?schema=public
+      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgrespassword@db:5432/transcendence?schema=public}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       BACKEND_URL: ${BACKEND_URL:-http://localhost:3000}
@@ -60,10 +57,12 @@ services:
       AI_PROVIDER_URL: ${AI_PROVIDER_URL:-http://ollama:11434/v1}
       AI_MODEL: ${AI_MODEL:-qwen3:4b}
       AI_API_KEY: ${AI_API_KEY:-}
+      BACKUP_DIR: /app/backups
     networks:
       # The backend can access the database and receive traffic from the proxy.
       - backend-net
       - proxy-net
+      - shared
       - ai-net
     expose:
       # Expose port 3000 only to other services, not directly to the host.
@@ -78,6 +77,7 @@ services:
     volumes:
       # Persist uploads and make them available to the Nginx container.
       - uploads_data:/app/uploads
+      - ./backups:/app/backups:ro
     depends_on:
       db:
         condition: service_healthy
@@ -103,6 +103,28 @@ services:
       retries: 4
       start_period: 30s
 
+  backup:
+    # Automated pg_dump loop (default: once per day). Manual: make backup
+    image: postgres:15-alpine
+    environment:
+      PGPASSWORD: postgrespassword
+      PGHOST: db
+      PGUSER: postgres
+      PGDATABASE: transcendence
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_COUNT: ${BACKUP_KEEP_COUNT:-14}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["/bin/sh", "/backup-loop.sh"]
+    networks:
+      - backend-net
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
 networks:
   # Frontend and Nginx communication network.
   proxy-net:
@@ -111,6 +133,7 @@ networks:
   backend-net:
     driver: bridge
     internal: true
+  shared:
   # Private to the backend and model service; not published to the host.
   ai-net:
     driver: bridge

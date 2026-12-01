@@ -10,7 +10,6 @@ import {
 	type DishRecommendation,
 } from "../api/explore";
 import { Link } from "react-router-dom";
-import { select } from "three/tsl";
 
 export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => void }) {
 	const [dishes, setDishes] = useState<DishRecommendation[]>([]);
@@ -53,18 +52,18 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 			<div className="flex items-end justify-between gap-4">
 				<div>
 					<p className="text-[10px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-						{topRated ? 'TOP RATED' : 'TASTESYNC RECOMMENDATIONS'}
+						{topRated ? 'TOP RATED' : 'TasteSync RECOMMENDATIONS'}
 					</p>
 					<h2 id="recommendations-title" className="mt-1 text-[20px] text-[#e6e1df]">
-						{topRated ? 'Popular dishes' : 'Best for you'}
+						{topRated ? 'Popular dishes' : 'Top picks for you'}
 					</h2>
 				</div>
 				{dishes.length > 1 && (
 					<div className="flex gap-2">
-						<Button type="button" variant="ghost" aria-label="Previous dishes" onClick={() => scroll(-1)}>
+						<Button type="button" variant="ghost" aria-label="Previous" onClick={() => scroll(-1)}>
 							<ChevronLeft aria-hidden="true" className="size-4" />
 						</Button>
-						<Button type="button" variant="ghost" aria-label="Next dishes" onClick={() => scroll(1)}>
+						<Button type="button" variant="ghost" aria-label="Next" onClick={() => scroll(1)}>
 							<ChevronRight aria-hidden="true" className="size-4" />
 						</Button>
 					</div>
@@ -73,24 +72,24 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 
 			<div className="mt-4">
 				{loading ? (
-					<Loader label="Preparing recommendations..." />
+					<Loader label="Putting together recommendations for dishes and restaurants..." />
 				) : error ? (
 					<div className="flex items-center gap-3 text-sm text-[#ffb4a1]">
-						<span>Could not load recommendations.</span>
+						<span>The recommendations could not be loaded.</span>
 						<Button type="button" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-							Retry
+							Please try again
 						</Button>
 					</div>
 				) : dishes.length === 0 ? (
 					<p className="text-sm text-[#a88a83]">
-						No recommendations are available for your profile yet.
+						There are no recommendations available for your profile yet.
 					</p>
 				) : (
 					// tabIndex makes the track focusable so arrow keys scroll it
 					<ul
 						ref={trackRef}
 						tabIndex={0}
-						aria-label="Recommended dishes"
+						aria-label="List of recommended dishes"
 						className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
 					>
 						{visibleDishes.map((dish) => (
