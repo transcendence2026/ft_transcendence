@@ -91,7 +91,7 @@ export default function Discover() {
 										value={cuisine}
 										onChange={(event) => setCuisine(event.target.value)}
 									>
-										<option value="">All Cusine</option>
+										<option value="">All cuisines</option>
 										{CUISINE.map((value) => (
 											<option key={value} value={value}>
 												{CUISINE_LABELS[value]}
@@ -135,7 +135,7 @@ export default function Discover() {
 						{hasFilters && (
 							<div className="mt-4">
 								<Button type="button" variant="ghost" onClick={clearFilters}>
-									{isRestaurants ? 'Clean filters' : 'Clear search'}
+									{isRestaurants ? 'Clear filters' : 'Clear search'}
 								</Button>
 							</div>
 						)}

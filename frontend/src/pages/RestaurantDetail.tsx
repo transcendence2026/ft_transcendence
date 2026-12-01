@@ -180,7 +180,7 @@ export default function RestaurantDetail() {
 						← Explore again
 					</Link>
 
-					{state.status === 'loading' && <Loader label="Cargando restaurante..." />}
+					{state.status === 'loading' && <Loader label="Loading restaurant..." />}
 
 					{state.status === 'notFound' && (
 						<p role="alert" className="border border-white/5 bg-[#1d1b1a] p-6 text-center text-sm text-[#a88a83]">
@@ -320,7 +320,7 @@ function Content({
 											</button>
 										))}
 										<span className="ml-auto text-xs text-[#fabc4d]">
-											{d.avgRating !== null ? `★ ${d.avgRating.toFixed(1)} (${d.reviewCount})` : 'Sin reseñas'}
+											{d.avgRating !== null ? `★ ${d.avgRating.toFixed(1)} (${d.reviewCount})` : 'No reviews'}
 										</span>
 									</div>
 								</li>

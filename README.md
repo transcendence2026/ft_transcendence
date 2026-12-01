@@ -27,7 +27,7 @@ Key features:
 
 ### Run (production-like stack — default)
 ```sh
-make up
+docker compose -f docker-compose-dev.yml down
 ```
 
 This builds and starts PostgreSQL, NestJS backend, Nginx (static frontend + TLS), and the monitoring stack. Certificates are generated automatically if missing.
