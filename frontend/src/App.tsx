@@ -10,6 +10,7 @@ import Discover from "./pages/Discover";
 import RestaurantDetail from "./pages/RestaurantDetail";
 import { TermsOfService } from "./pages/TermsOfService";
 import { PrivacyPolicy } from "./pages/PrivacyPolicy";
+import Status from "./pages/Status";
 import { Footer } from "./components/Footer";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { WebSocketProvider } from "../context/WebSocketContext";
@@ -105,6 +106,7 @@ export default function App() {
                   {/* Public institutional pages */}
                   <Route path="/terms" element={<TermsOfService />} />
                   <Route path="/privacy" element={<PrivacyPolicy />} />
+                  <Route path="/status" element={<Status />} />
                   <Route path="/discover" element={<PrivateRoute><Discover /></PrivateRoute>} />
                   <Route path="/restaurants/:id" element={<PrivateRoute><RestaurantDetail /></PrivateRoute>} />
 

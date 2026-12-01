@@ -350,6 +350,60 @@ async function seedUsers() {
 	return prisma.user.findMany({ select: { id: true, username: true } });
 }
 
+async function seedStaffUsers() {
+	const passwordHash = await bcrypt.hash('Password123!', SALT_ROUNDS);
+
+	await prisma.user.create({
+		data: {
+			email: 'admin@tastesync.dev',
+			username: 'admin',
+			passwordHash,
+			role: 'ADMIN',
+			status: 'OFFLINE',
+			profile: {
+				create: {
+					firstName: 'Taste',
+					lastName: 'Admin',
+					bio: 'Platform administrator.',
+				},
+			},
+			preference: {
+				create: {
+					favoriteCuisines: [Cuisine.SPANISH, Cuisine.ITALIAN],
+					spicyLevel: 2,
+					preferredPriceMin: 1,
+					preferredPriceMax: 4,
+				},
+			},
+		},
+	});
+
+	await prisma.user.create({
+		data: {
+			email: 'moderator@tastesync.dev',
+			username: 'moderator',
+			passwordHash,
+			role: 'MODERATOR',
+			status: 'OFFLINE',
+			profile: {
+				create: {
+					firstName: 'Taste',
+					lastName: 'Moderator',
+					bio: 'Content moderator.',
+				},
+			},
+			preference: {
+				create: {
+					favoriteCuisines: [Cuisine.JAPANESE, Cuisine.FRENCH],
+					spicyLevel: 3,
+					preferredPriceMin: 1,
+					preferredPriceMax: 3,
+				},
+			},
+		},
+	});
+}
+
 async function seedJournalUser() {
 	const passwordHash = await bcrypt.hash('a1234567A', 10);
 
@@ -722,6 +776,9 @@ async function main() {
 	// Step 4: Seed test user accounts along with their profile data
 	console.log('Seeding test users...');
 	const users = await seedUsers();
+
+	console.log('Seeding admin and moderator accounts...');
+	await seedStaffUsers();
 
 	// Add a real bcrypt-backed account with deterministic journal content for PDF testing.
 	console.log('Seeding ancanale journal fixture...');
