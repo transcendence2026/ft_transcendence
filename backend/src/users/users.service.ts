@@ -1,7 +1,17 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { join } from 'path';
+import { unlink } from 'fs/promises';
 
+const DEFAULT_AVATARS = ['/imgPlaceholder1.png', '/imgPlaceholder2.png'];
+
+function getDefaultAvatar(seedValue: string): string {
+  const hash = seedValue
+    .split('')
+    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return DEFAULT_AVATARS[hash % DEFAULT_AVATARS.length];
+}
 
 @Injectable()
 export class UsersService {
@@ -190,6 +200,50 @@ export class UsersService {
 
     return updatedUser;
   }
+
+  async deleteAvatar(userId: string) {
+    const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        include: { profile: true },
+    });
+
+    if (!user) {
+        throw new NotFoundException('User not found');
+    }
+
+    const currentAvatarUrl = user.profile?.avatarUrl;
+
+    // Solo borramos el archivo si pertenece a /uploads/ (nunca los placeholders de public/)
+    if (currentAvatarUrl && currentAvatarUrl.startsWith('/uploads/')) {
+        const relativePath = currentAvatarUrl.replace(/^\/+/, '');
+        const fullPath = join(process.cwd(), relativePath);
+        await unlink(fullPath).catch(() => undefined);
+    }
+
+    const placeholderUrl = getDefaultAvatar(user.email || user.username);
+
+    const updatedProfile = await this.prisma.profile.upsert({
+        where: { userId: user.id },
+        update: { avatarUrl: placeholderUrl },
+        create: {
+        userId: user.id,
+        avatarUrl: placeholderUrl,
+        },
+    });
+
+    return {
+        url: placeholderUrl,
+        profile: updatedProfile,
+        user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        avatarUrl: updatedProfile.avatarUrl,
+        profile: updatedProfile,
+        },
+    };
+    }
+
   // Block module methods
   async getBlockedUsers(userId: string) {
     const blocks = await this.prisma.block.findMany({
