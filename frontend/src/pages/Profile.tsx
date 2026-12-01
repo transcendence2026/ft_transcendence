@@ -232,6 +232,7 @@ function ProfileContent() {
         );
         await refreshUser();
         setAvatarPreview(null);
+        setIsAvatarDropzoneVisible(false);
         setMessage('Avatar removed.');
         setError(null);
     } catch {
