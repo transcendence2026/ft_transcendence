@@ -35,6 +35,37 @@ function isAiChatResponse(value: unknown): value is { reply: string } {
   );
 }
 
+async function postAiChat(request: AiChatRequest): Promise<Response> {
+  const options: RequestInit = {
+    method: "POST",
+    credentials: "include",
+    signal: AbortSignal.timeout(CHAT_REQUEST_TIMEOUT_MS),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  };
+  let response = await fetch("/api/ai/chat", options);
+  if (response.status !== 401) return response;
+
+  const refreshResponse = await fetch("/api/auth/refresh", {
+    method: "POST",
+    credentials: "include",
+  });
+  if (refreshResponse.status === 401) {
+    throw new Error("Your session has expired. Please sign in again.");
+  }
+  if (!refreshResponse.ok) {
+    throw new Error(
+      `Could not refresh your session (HTTP ${refreshResponse.status}).`,
+    );
+  }
+
+  response = await fetch("/api/ai/chat", options);
+  if (response.status === 401) {
+    throw new Error("Your session has expired. Please sign in again.");
+  }
+  return response;
+}
+
 export function AiChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -79,13 +110,7 @@ export function AiChatWidget() {
         })),
         showPlanning,
       };
-      const response = await fetch("/api/ai/chat", {
-        method: "POST",
-        credentials: "include",
-        signal: AbortSignal.timeout(CHAT_REQUEST_TIMEOUT_MS),
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request),
-      });
+      const response = await postAiChat(request);
       if (!response.ok) {
         if (response.status === 504) {
           throw new Error("The AI assistant took too long to respond. Please try again.");
