@@ -30,7 +30,7 @@ export default function Notifications() {
       }
       if (item) await dismissNotification(item.id);
     } catch (error) {
-      console.error("Could not update friend request", error);
+      console.error("Could not update the friend request", error);
       if (item) await dismissNotification(item.id);
       setActionError("Could not update the friend request.");
     } finally {
@@ -79,9 +79,9 @@ export default function Notifications() {
                 <p className="text-[11px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
                   ALL CAUGHT UP
                 </p>
-                <h2 className="mt-2 text-xl text-[#e6e1df]">You have no notifications</h2>
+                <h2 className="mt-2 text-xl text-[#e6e1df]">No notifications yet</h2>
                 <p className="mt-2 text-sm text-[#a88a83]">
-                  Important activity updates will appear here.
+                  Important updates about your activity will appear here.
                 </p>
               </div>
             ) : (

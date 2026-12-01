@@ -8,7 +8,7 @@ export function UserSearchPanel({ query }: { query: string }) {
 		useUserSearch(query);
 
 	return (
-		<section aria-label="Resultados" aria-busy={loading}>
+		<section aria-label="Results" aria-busy={loading}>
 			<p aria-live="polite" className="mb-3 text-xs text-[#a88a83]">
 				{loading
 					? 'Searching...'
@@ -27,7 +27,7 @@ export function UserSearchPanel({ query }: { query: string }) {
 			)}
 
 			{loading && results.length === 0 ? (
-				<Loader label="Searching users..." />
+				<Loader label="Searching for users..." />
 			) : results.length === 0 && !error ? (
 				<p className="border border-white/5 bg-[#1d1b1a] p-6 text-center text-sm text-[#a88a83]">
 					No users match your search.

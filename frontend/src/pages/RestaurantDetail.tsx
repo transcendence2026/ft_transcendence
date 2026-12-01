@@ -177,20 +177,20 @@ export default function RestaurantDetail() {
 						to="/discover"
 						className="text-xs text-[#a88a83] hover:text-[#fabc4d] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
 					>
-						← Back to discover
+						← Explore again
 					</Link>
 
 					{state.status === 'loading' && <Loader label="Loading restaurant..." />}
 
 					{state.status === 'notFound' && (
 						<p role="alert" className="border border-white/5 bg-[#1d1b1a] p-6 text-center text-sm text-[#a88a83]">
-							This restaurant does not exist.
+							This restaurant doesn't exist.
 						</p>
 					)}
 
 					{state.status === 'error' && (
 						<p role="alert" className="border border-[#ef6540]/30 bg-[#ef6540]/15 px-4 py-3 text-sm text-[#ffb4a1]">
-							Could not load the restaurant ({state.message}).
+							The restaurant could not be loaded ({state.message}).
 						</p>
 					)}
 
@@ -268,7 +268,7 @@ function Content({
 					aria-pressed={isFavorite}
 					className="mt-4 inline-flex items-center gap-2 border border-[#fabc4d]/40 px-4 py-2 text-sm text-[#fabc4d] hover:bg-[#fabc4d]/10 disabled:opacity-50"
 				>
-					{isFavorite ? '★ Remove from favorites' : '☆ Add to favorites'}
+					{isFavorite ? '★ Remove from favorites' : '☆ Add to favourites'}
 				</button>
 				<p className="mt-2 text-sm text-[#a88a83]">
 					<span className="text-[#fabc4d]">{'€'.repeat(r.priceRange)}</span> ·{' '}
@@ -281,7 +281,7 @@ function Content({
 			<section aria-labelledby="dishes-title" className="border border-white/5 bg-[#211f1e] p-5">
 				<h2 id="dishes-title" className="text-[20px] text-[#e6e1df]">Dishes</h2>
 				{r.dishes.length === 0 ? (
-					<p className="mt-3 text-sm text-[#a88a83]">This restaurant has no dishes yet.</p>
+					<p className="mt-3 text-sm text-[#a88a83]">This restaurant doesn't have any dishes on the menu yet.</p>
 				) : (
 					<>
 						{selectedTag && (
@@ -342,7 +342,7 @@ function Content({
 							required
 							className="border border-white/10 bg-[#1d1b1a] px-3 py-2 text-[#e6e1df]"
 						>
-							<option value="">Select a dish</option>
+							<option value="">Choose a dish</option>
 								{r.dishes.map((dish) => (
 									<option key={dish.id} value={dish.id}>
 										{dish.name}
@@ -352,7 +352,7 @@ function Content({
 					</label>
 
 					<label className="flex flex-col gap-1 text-sm text-[#a88a83]">
-						Rating
+						Ranking
 						<select
 							value={reviewRating}
 							onChange={(event) => onReviewRatingChange(Number(event.target.value))}
@@ -397,7 +397,7 @@ function Content({
 			<section aria-labelledby="reviews-title" className="border border-white/5 bg-[#211f1e] p-5">
 				<h2 id="reviews-title" className="text-[20px] text-[#e6e1df]">Recent reviews</h2>
 				{r.recentReviews.length === 0 ? (
-					<p className="mt-3 text-sm text-[#a88a83]">No reviews yet.</p>
+					<p className="mt-3 text-sm text-[#a88a83]">There are no reviews yet.</p>
 				) : (
 					<ul className="mt-4 flex flex-col gap-3">
 						{r.recentReviews.map((rev) => (

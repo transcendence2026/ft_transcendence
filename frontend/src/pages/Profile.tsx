@@ -88,7 +88,7 @@ function profileImage(url?: string | null) {
 
 function ProfileContent() {
   const { id } = useParams<{ id: string }>();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const navigate = useNavigate();
   const isOwnProfile = !id || id === user?.id;
   const profileId = id ?? user?.id;
@@ -210,6 +210,7 @@ function ProfileContent() {
       const response = await axios.post<{ user?: { profile?: ProfileData['profile'] }; profile?: ProfileData['profile'] }>(`${API_BASE_URL}/api/users/avatar`, data);
       const updatedProfile = response.data.user?.profile ?? response.data.profile;
       setProfile((current) => current ? { ...current, profile: updatedProfile ?? current.profile } : current);
+      await refreshUser();
       setAvatarPreview(null);
       setMessage('Avatar updated.');
       setError(null);
@@ -261,7 +262,7 @@ function ProfileContent() {
       const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'diario-gastronomico.pdf';
+      link.download = 'gastronomic-journal.pdf';
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -299,9 +300,9 @@ function ProfileContent() {
 		{ withCredentials: true }
 	  );
       setMessage(`User ${profile?.username} blocked.`);
-      navigate('/dashboard'); // Redirige fuera del perfil bloqueado
+      navigate('/dashboard'); // Redirect away from the blocked profile
     } catch (err) {
-		console.error('Error al bloquear:', err);
+		console.error('Error blocking user:', err);
       	setError('Could not block user.');
     }
   };
@@ -317,7 +318,7 @@ function ProfileContent() {
       setProfile((current) => current && current.id === targetId ? { ...current, isBlocked: false } : current); 
 	  setMessage('User unblocked successfully.');
     } catch (err) {
-      console.error('Error al desbloquear:', err);
+      console.error('Error unblocking user:', err);
       setError('Could not unblock user.');
     }
   };
@@ -325,7 +326,7 @@ function ProfileContent() {
   if (error && !profile) return <main className="min-h-screen bg-background p-8 text-text"><p>{error}</p></main>;
   if (!profile) return <main className="min-h-screen bg-background p-8 text-muted">Loading profile...</main>;
   const presence = profile?.status === 'ONLINE' ? 'online' : profile?.status === 'INGAME' ? 'ingame' : 'offline';
-  const memberSince = profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '';
+  const memberSince = profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '';
 
   return (
     <AppLayout>
@@ -418,7 +419,7 @@ function ProfileContent() {
           {message && <p className="mt-5 text-sm text-emerald-300" role="status">{message}</p>}
           {error && <p className="mt-5 text-sm text-red-300" role="alert">{error}</p>}
           {isOwnProfile && <section className="mt-8 max-w-2xl space-y-8 border-y border-border py-6">
-            {/* 1. Amigos */}
+            {/* 1. Friends */}
 			<div>
               <div className="flex items-center justify-between"><h2 className="font-serif text-2xl">Friends</h2><Badge tone="success">{friends.length}</Badge></div>
               <div className="mt-4 space-y-3">
@@ -445,7 +446,7 @@ function ProfileContent() {
                 )) : <p className="text-sm text-muted">Your accepted friends will appear here.</p>}
               </div>
             </div>
-			{/* 2. Solicitudes */}
+			{/* 2. Requests */}
             <div>
               <div className="flex items-center justify-between"><h2 className="font-serif text-2xl">Friend requests</h2><Badge tone="accent">{incomingRequests.length + outgoingRequests.length} pending</Badge></div>
               <div className="mt-4 space-y-3">{incomingRequests.map((request) => <div key={request.id} className="flex items-center justify-between gap-3 border border-border bg-surface p-3"><div className="flex items-center gap-3"><Avatar name={request.sender.username} src={profileImage(request.sender.profile?.avatarUrl)} size="sm" /><span className="text-sm font-semibold">{request.sender.username}</span></div><div className="flex gap-2"><Button type="button" onClick={() => void respondToFriendRequest('accept', request.id)} className="px-3 py-1 text-xs">Accept</Button><Button type="button" variant="ghost" onClick={() => void respondToFriendRequest('reject', request.id)} className="px-3 py-1 text-xs">Reject</Button></div></div>)}{outgoingRequests.map((request) => <div key={request.id} className="flex items-center justify-between gap-3 border border-border bg-surface p-3"><div className="flex items-center gap-3"><Avatar name={request.receiver.username} src={profileImage(request.receiver.profile?.avatarUrl)} size="sm" /><span className="text-sm text-muted">Waiting for {request.receiver.username}</span></div><Button type="button" variant="ghost" onClick={() => void cancelFriendRequest(request.id)} className="px-3 py-1 text-xs text-primary-soft">Cancel</Button></div>)}{!incomingRequests.length && !outgoingRequests.length && <p className="text-sm text-muted">No pending requests.</p>}</div>

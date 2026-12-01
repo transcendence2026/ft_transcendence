@@ -5,7 +5,7 @@ import type { UserResult } from "../api/explore";
 const FRIEND_LABELS: Record<UserResult['friendshipStatus'], string | null> = {
 	NONE: null,
 	PENDING_SENT: 'Request sent',
-	PENDING_RECEIVED: 'Friend request received',
+	PENDING_RECEIVED: 'Sent you a request',
 	ACCEPTED: 'Friends',
 };
 

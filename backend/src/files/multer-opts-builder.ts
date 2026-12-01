@@ -9,22 +9,22 @@ export const editFileName = (
     file: Express.Multer.File,
     callback: (error: Error | null, filename: string) => void
 ) => {
-  // 1. Obtiene la extensión (".png", ".jpg") del archivo original
+  // 1. Get the extension (".png", ".jpg") from the original file.
   const fileExtName = extname(file.originalname);
 
-  // 2. Genera un hash aleatorio de 16 caracteres en hexadecimal
+  // 2. Generate a random 16-character hexadecimal hash.
   const randomName = Array(16)
     .fill(null)
     .map(() => Math.round(Math.random() * 16).toString(16))
     .join('');
 
-  // 3. Devuelve null para el error y el nuevo nombre (ej: "a9f1b2c3d4e5f678.png")
+  // 3. Return null for the error and the new filename (e.g., "a9f1b2c3d4e5f678.png").
   callback(null, `${randomName}${fileExtName}`);
 };
 
 
 export const createMulterOptions = (subfolder: string): MulterOptions => ({
-  // 1. Almacenamiento en disco y asignación de carpeta dinámica
+  // 1. Disk storage and dynamic folder assignment.
   storage: diskStorage({
     destination: (_req, _file, callback) => {
       const destination = join(process.cwd(), 'uploads', subfolder);
@@ -34,7 +34,7 @@ export const createMulterOptions = (subfolder: string): MulterOptions => ({
     filename: editFileName,
   }),
 
-  // 2. Filtro preliminar por extensión; el contenido se valida con file-type antes de responder.
+  // 2. Preliminary extension filter; the content is validated with file-type before responding.
   fileFilter: (req: any, file: Express.Multer.File, callback: any) => {
     if (!file.originalname.match(/\.(jpg|jpeg|png)$/i)) {
       return callback(
@@ -45,7 +45,7 @@ export const createMulterOptions = (subfolder: string): MulterOptions => ({
     callback(null, true);
   },
 
-  // 3. Límite de tamaño (ej: 2 MB)
+  // 3. Size limit (e.g., 2 MB).
   limits: {
     fileSize: 1024 * 1024 * 2 - 1,
   },

@@ -1,417 +1,197 @@
-# ft_transcendence
+*This project has been created as part of the 42 curriculum by aboussem, patquesa, adruz-to, ancanale, BelGarrido.*
 
-## Local development
+# TasteSync
 
-The application uses PostgreSQL with Prisma. Start the development stack with:
+## Description
 
+**TasteSync** is a real-time social gastronomy web application. Users discover restaurants and dishes, rate food, follow friends, chat live, receive notifications, and get personalized dish recommendations based on their taste profile.
+
+Key features:
+- Secure authentication (email/password, 42 OAuth, optional TOTP 2FA)
+- Profiles, avatars, friends, online presence
+- Real-time chat and notifications (WebSockets)
+- Restaurant discovery with advanced search (filters, sorting, cursor pagination)
+- Reviews, social posts, file uploads
+- ML-style recommendation engine (cosine similarity + Bayesian cold start)
+- GDPR export/delete tools
+- Prometheus + Grafana monitoring
+- Dockerized single-command deployment with HTTPS
+
+## Instructions
+
+### Prerequisites
+- Docker + Docker Compose
+- `make`
+- OpenSSL (for local self-signed certs)
+- Copy environment template: `cp .env.example .env` and fill secrets (especially `JWT_SECRET` and 42 OAuth credentials)
+
+### Run (production-like stack — default)
 ```sh
 make up
 ```
 
-The Makefile uses `docker-compose-dev.yml` by default. It builds and starts the
-database, backend, and frontend containers in the background. The application
-is available at https://localhost:8443 when using the production proxy stack,
-or at http://localhost:8080 for the development stack.
+This builds and starts PostgreSQL, the NestJS backend, Nginx (static frontend + TLS), Ollama, and monitoring. Certificates are generated automatically if missing. NVIDIA Docker support is enabled automatically when available. `make up` does not seed or erase demo data; run `make seed` explicitly if needed.
 
-To use the production Compose configuration instead, pass the file explicitly:
+- App (HTTPS): https://localhost:8443 (accept the self-signed certificate warning)
+- App (HTTP, PWA-friendly local eval): http://localhost:8080
+- Grafana/Prometheus: see `monitoring/` (started by `make monitor` / included in `make up`)
 
-```sh
-make up COMPOSE_FILE=docker-compose-prod.yml
-```
+Note: HTTP on `:8080` intentionally does **not** force-redirect to HTTPS so the PWA can be tested without self-signed certificate blocking. Prefer HTTPS for subject evaluation when demonstrating browser→backend TLS.
 
-After the backend and database are running, seed the database with:
-
+### Seed demo data (optional, destructive to seed rows)
 ```sh
 make seed
 ```
 
-This is equivalent to:
+Default seeded users use password `Password123!` and emails like `*@tastesync.dev` (run `make users` to list emails).
 
+### Development Compose
 ```sh
-docker compose -f docker-compose-dev.yml exec backend npx prisma db seed
+make up COMPOSE_FILE=docker-compose-dev.yml
 ```
 
-The seed script clears and recreates the seed data, so do not run it against a
-database whose data you need to preserve. For a production Compose stack, use:
+The development stack exposes the Vite frontend (typically http://localhost:8080) with hot reload and also starts monitoring. Prefer the production Compose file for evaluation (HTTPS + single public entry).
 
-```sh
-make seed COMPOSE_FILE=docker-compose-prod.yml
-```
-
-Useful commands while developing:
-
+### Useful commands
 ```sh
 make logs
 make ps
 make down
+make clean          # tear down app/monitoring volumes + certs; preserve Ollama models
+make monitor        # monitoring only
+make monitor-down
 ```
 
-When using `docker-compose-prod.yml`, the application is available at
-https://localhost:8443. Because the local certificate is self-signed, your
-browser will show a certificate warning; accept it for local development. HTTP
-on http://localhost:8080 redirects to HTTPS.
-Backend and frontend source directories are bind-mounted into their containers, so edits on the host are picked up by `tsx watch` and Vite without rebuilding. Prisma runs `db push` when the backend starts.
-
-Frontend component usage is documented in [`frontend/COMPONENTS.md`](frontend/COMPONENTS.md), including the interactive component playground at `/components`.
-
-This project started as a minimal full-stack app with Dockerized services and evolved into a secure authentication flow with local login/register and a 42 OAuth-ready backend.
-
-The goal of this README is to explain the project in order:
-- what the app looked like at first
-- what was added step by step
-- which files were created and why
-- how to run and configure it in its current state
-
----
-
-## Step 0: Initial state — no login or registration logic
-
-At the beginning, the app only had:
-- a React frontend
-- an Express API
-- a MongoDB container
-
-There was no authentication flow yet, no user collection, no JWT handling, and no protected routes.
-
-The project structure was essentially:
-- `frontend/` for the UI shell
-- `backend/` for the API server
-- `db/` for MongoDB setup
-- `docker-compose.yml` for service orchestration
-
-This stage was useful for verifying the stack could build correctly and that the services could communicate with each other.
-
----
-
-## Step 1: Add the base Docker stack
-
-The first major setup was the containerized architecture.
-
-### Files involved
-- `docker-compose.yml`
-- `backend/Dockerfile`
-- `frontend/Dockerfile`
-- `db/Dockerfile`
-- `db/init-mongo.js`
-
-### Purpose
-- run MongoDB, backend, and frontend as separate services
-- expose the app on:
-  - frontend: http://localhost:8080
-  - backend: http://localhost:3000
-  - MongoDB: localhost:27017
-- ensure the backend starts only after the database is healthy
-
-### Why it matters
-This gave us a reproducible development environment and made the project easier to run locally with a single command:
-
-```sh
-make up
-```
-
----
-
-## Step 2: Add the backend API and health check
-
-The backend was set up with Express and a basic health endpoint.
-
-### Files involved
-- `backend/src/server.ts`
-- `backend/package.json`
-- `backend/tsconfig.json`
-
-### Purpose
-- start the Express server
-- connect to MongoDB with Mongoose
-- expose `/api/health`
-- mount the authentication API under `/api/auth`
-- define the app runtime port and DB configuration
-
-### What changed
-The backend moved from a static placeholder to a real API layer capable of handling DB connectivity and future auth endpoints.
-
----
-
-## Step 3: Add the MongoDB user model
-
-A proper authentication system needs a database user model.
-
-### Files involved
-- `backend/models/User.ts`
-
-### Purpose
-- define the `User` schema
-- store:
-  - username
-  - email
-  - password
-- hash passwords before saving with `bcryptjs`
-- compare submitted passwords during login
-
-### Why it matters
-This step introduced the actual persistence layer needed for register/login. Before this, there was no user storage or password hashing.
-
----
-
-## Step 4: Add JWT auth middleware and auth route structure
-
-Once the database user model existed, the next step was to add authentication logic.
-
-### Files involved
-- `backend/middleware/auth.ts`
-- `backend/types/index.ts`
-- `backend/routes/auth.ts`
-
-### Purpose
-- authenticate incoming requests using bearer JWT tokens
-- decode and verify tokens
-- attach the user payload to the request object
-- create secure local auth endpoints for register and login
-
-### What the route handles
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-
-### Why this is important
-Before this, there was no identity system. This step created the core backend auth flow and allowed the frontend to securely log in and access protected routes.
-
----
-
-## Step 5: Add local login and registration
-
-The app then gained the classic email/password flow.
-
-### Files involved
-- `backend/routes/auth.ts`
-- `frontend/context/AuthContext.tsx`
-- `frontend/components/Login.tsx`
-- `frontend/components/Register.tsx`
-
-### Purpose
-- register a new user with username, email and password
-- validate credentials during login
-- generate a JWT token on successful auth
-- persist the auth token and user data in local storage
-- send requests to the backend API from the frontend
-
-### Why it matters
-This was the first working user authentication flow:
-- the frontend sends credentials to the backend
-- the backend checks MongoDB
-- the backend returns a JWT
-- the frontend stores the session and uses it for protected pages
-
----
-
-## Step 6: Add protected routes and dashboard access
-
-Once auth existed, the app needed to restrict access to parts of the UI.
-
-### Files involved
-- `frontend/components/ProtectedRoute.tsx`
-- `frontend/App.tsx`
-
-### Purpose
-- check whether a user has a valid token
-- redirect unauthenticated users to `/login`
-- allow only authenticated users to view the dashboard
-
-### What happened
-The app evolved from a free access frontend into a gated application where only signed-in users could access the protected area.
-
----
-
-## Step 7: Improve the frontend UI and user experience
-
-The app was not only functional, it also needed to feel like an actual authentication screen.
-
-### Files involved
-- `frontend/src/style.css`
-- `frontend/components/Login.tsx`
-- `frontend/components/Register.tsx`
-- `frontend/App.tsx`
-
-### Purpose
-- create a cleaner login/register look
-- show proper labels and input fields
-- style the dashboard panel
-- display profile information such as username and email after login
-- make the app feel consistent and polished
-
----
-
-## Step 8: Add 42 OAuth support (prepared for later production use)
-
-The project also includes a 42 OAuth implementation, but it is intentionally kept ready for later activation when real production credentials are available.
-
-### Files involved
-- `backend/routes/auth.ts`
-- `frontend/context/AuthContext.tsx`
-- `frontend/App.tsx`
-- `docker-compose.yml`
-
-### Purpose
-- redirect the user to the 42 authorization URL
-- exchange the returned authorization code for an access token
-- fetch user info from the 42 API
-- create or reuse a local user profile
-- redirect back to the frontend with a JWT token
-
-### Available endpoints
-- `GET /api/auth/oauth/42`
-- `GET /api/auth/oauth/42/callback`
-
-### Important note
-This flow is implemented and ready, but it is not required for local development right now. It should be enabled only when real values are configured for:
-- `FORTY_TWO_CLIENT_ID`
-- `FORTY_TWO_CLIENT_SECRET`
-- `FORTY_TWO_REDIRECT_URI`
-
----
-
-## Step 9: Add environment configuration
-
-The app now relies on environment variables for secrets and URLs.
-
-### Files involved
-- `.env.example`
-- `docker-compose.yml`
-
-### Purpose
-- keep secrets out of source control
-- configure backend values like JWT secret and DB connection
-- configure frontend values like the API URL
-- add placeholders for 42 OAuth credentials
-
-### Example variables
-```env
-PORT=3000
-DATABASE_URL=mongodb://db:27017
-MONGO_DB=transcendence
-JWT_SECRET=change-me-in-production
-FRONTEND_URL=http://localhost:8080
-BACKEND_URL=http://localhost:3000
-FORTY_TWO_CLIENT_ID=
-FORTY_TWO_CLIENT_SECRET=
-FORTY_TWO_REDIRECT_URI=http://localhost:3000/api/auth/oauth/42/callback
-VITE_API_URL=http://localhost:3000
-```
-
----
-
-## Current project file map and purpose
-
-### Backend
-- `backend/src/server.ts`
-  Starts the Express app, connects to MongoDB, and mounts the auth routes.
-
-- `backend/routes/auth.ts`
-  Contains register, login, profile lookup, and 42 OAuth logic.
-
-- `backend/middleware/auth.ts`
-  Verifies JWT tokens and protects endpoints.
-
-- `backend/models/User.ts`
-  Stores user data and hashes passwords securely.
-
-- `backend/types/index.ts`
-  Defines the custom request shape used by authenticated routes.
-
-- `backend/package.json`
-  Defines the backend dependencies and build scripts.
-
-- `backend/tsconfig.json`
-  Configures TypeScript for the backend runtime.
-
-- `backend/Dockerfile`
-  Builds the backend container image.
-
-### Frontend
-- `frontend/App.tsx`
-  Main route structure, protected dashboard wiring, and OAuth callback handling.
-
-- `frontend/context/AuthContext.tsx`
-  Central auth state, token persistence, login/register actions, and profile loading.
-
-- `frontend/components/Login.tsx`
-  Local login form and optional 42 login button.
-
-- `frontend/components/Register.tsx`
-  Local sign-up form and optional 42 login button.
-
-- `frontend/components/ProtectedRoute.tsx`
-  Blocks unauthenticated users from protected pages.
-
-- `frontend/src/main.tsx`
-  Bootstraps the React application.
-
-- `frontend/src/style.css`
-  Styles the app and auth screens.
-
-- `frontend/package.json`
-  Defines frontend dependencies and scripts.
-
-- `frontend/vite.config.ts`
-  Vite configuration for the React frontend.
-
-- `frontend/tsconfig.json`
-  TypeScript configuration for frontend development and build.
-
-- `frontend/Dockerfile`
-  Builds the frontend production container.
-
-### Database
-- `db/init-mongo.js`
-  Initializes the MongoDB database for local development.
-
-- `db/Dockerfile`
-  Builds the MongoDB container image.
-
-### Root files
-- `docker-compose.yml`
-  Orchestrates the full multi-service stack.
-
-- `Makefile`
-  Provides shortcuts like `make up`, `make down`, `make logs`, etc.
-
-- `.env.example`
-  Documents the expected environment variables.
-
-- `README.md`
-  Project documentation and architecture history.
-
----
-
-## How to run the app
-
-From the project root:
-
-```sh
-make up
-```
-
-Then open:
-- frontend: http://localhost:8080
-- backend API: http://localhost:3000
-- MongoDB: localhost:27017
-
-Useful commands:
-
-```sh
-make logs
-make ps
-make down
-make clean
-```
-
----
-
-## Current status
-
-The app currently supports:
-- local registration
-- local login
-- JWT-based protected routes
-- authenticated dashboard
-- 42 OAuth flow prepared for later production use
+## Resources
+
+- [NestJS documentation](https://docs.nestjs.com/)
+- [React documentation](https://react.dev/)
+- [Prisma documentation](https://www.prisma.io/docs)
+- [PostgreSQL documentation](https://www.postgresql.org/docs/)
+- [Tailwind CSS](https://tailwindcss.com/docs)
+- [Prometheus](https://prometheus.io/docs/) / [Grafana](https://grafana.com/docs/)
+- [Passport 42 strategy](https://www.passportjs.org/)
+- Intra OAuth: https://api.intra.42.fr/apidoc
+
+### AI usage
+AI assistants (Cursor / Copilot-style tools) were used to:
+- Scaffold and refactor Nest modules, DTOs, and Prisma relations
+- Draft UI layout variants and Tailwind utility class cleanup
+- Help write search/recommendation explanations and docs under `docs/`
+- Accelerate README restructuring against the subject checklist
+
+All AI-generated output was reviewed, tested, and adapted by the team before merge. Team members remain responsible for explaining every claimed module during evaluation.
+
+## Team Information
+
+| Login | Role(s) | Responsibilities |
+|-------|---------|------------------|
+| aboussem | Tech Lead / Developer | Architecture, Docker/HTTPS, auth/security, backend core, monitoring integration |
+| patquesa | Product Owner / Developer | Product backlog, feature priorities, social/profile UX validation |
+| adruz-to | Developer | Frontend UI, design system components, profile/dashboard surfaces |
+| ancanale | Project Manager / Developer | Coordination, task tracking, restaurants/search/recommendation areas |
+| BelGarrido | Developer | Frontend features, GDPR/privacy surfaces, QA and polish |
+
+Roles may be shared across a 5-person team; every member contributes to both mandatory work and modules.
+
+## Project Management
+
+- Work organized via GitHub Issues / PRs on `transcendence2026/ft_transcendence`
+- Feature branches merged through pull requests into shared integration branches
+- Sync through Discord / intra communication for blockers and planning
+- Code review expected on non-trivial PRs; Tech Lead reviews architecture-sensitive changes
+
+## Technical Stack
+
+| Layer | Choice | Why |
+|-------|--------|-----|
+| Frontend | React 19 + Vite 7 + Tailwind CSS 4 | Component model, fast DX, utility styling for responsive UI |
+| Backend | NestJS 12 (Express platform) | Structured modules, guards, validation pipes, WS gateway |
+| Database | PostgreSQL 15 + Prisma ORM | Relational integrity for social graph; typed migrations/schema |
+| Real-time | Native WebSockets (`@nestjs/websockets` + `ws`) | Chat, presence, live notifications |
+| Auth | JWT cookies, bcrypt, Passport 42, otplib 2FA | Mandatory auth + OAuth/2FA modules |
+| Edge | Nginx + TLS (self-signed locally) | HTTPS termination, static SPA, upload proxy |
+| Monitoring | Prometheus + Grafana | Metrics scraping and dashboards |
+| Deploy | Docker Compose + Makefile | Single-command reproducible stack |
+
+Major choices favor a coherent Nest monolith with clear module boundaries over premature microservices, while still shipping multi-container isolation (db / api / proxy / monitoring).
+
+## Database Schema
+
+PostgreSQL schema is defined in `backend/prisma/schema.prisma`.
+
+Core entities and relations:
+- **User** ↔ **Profile**, **Preference** (1:1)
+- **User** ↔ **Friendship**, **Block** (social graph)
+- **User** ↔ **Post** / **PostImage** / **PostLike**
+- **Restaurant** ↔ **Dish** ↔ **Review**, **Tag**
+- **User** ↔ **FavoriteRestaurant**
+- **User** ↔ **Message** (direct chat) + **ConversationArchive**
+- **User** ↔ **Notification**
+
+Enums include `Role`, `Status` (ONLINE/OFFLINE), `Cuisine`, `FriendshipStatus`. Indexes cover search/feed paths (`cuisine+priceRange`, keyset `createdAt+id`, notification unread queries).
+
+## Features List
+
+| Feature | Who (primary) | Notes |
+|---------|---------------|-------|
+| Register / login / JWT cookies | aboussem | Hashed passwords, validation FE+BE |
+| 42 OAuth | aboussem | Intra OAuth 2.0 |
+| TOTP 2FA | aboussem | Setup + login challenge |
+| Profiles + avatars | adruz-to / team | Default avatar when unset |
+| Friends + online status | patquesa / team | WS presence |
+| Real-time chat | team | Persist history |
+| Notifications | team | Friends/posts events over WS |
+| Discover / restaurants / reviews | ancanale / team | Social gastronomy core |
+| Advanced search | ancanale | Filters + cursor pagination |
+| Recommendations | ancanale | Preference vectors |
+| File uploads | team | Avatars/posts with type checks |
+| GDPR export/delete | BelGarrido / team | User data tools |
+| Privacy + Terms pages | BelGarrido / team | Footer links |
+| Design system + `/components` | adruz-to | Reusable UI kit |
+| PWA installability | team | Service worker via Vite PWA |
+| Prometheus/Grafana | aboussem | Ops dashboards |
+| Docker HTTPS deploy | aboussem | `make up` |
+
+## Modules
+
+Target: **≥ 14 points**. Claimed modules below are implemented in code and intended for defense.
+
+| Module | Type | Pts | Implementation summary | Owners |
+|--------|------|-----|------------------------|--------|
+| Framework FE + BE (React + NestJS) | Major | 2 | Full SPA + Nest modular API | team |
+| Real-time WebSockets | Major | 2 | Chat, presence, notification push | team |
+| User interaction (chat, profile, friends) | Major | 2 | Messaging + profiles + friendship graph | team |
+| Standard user management | Major | 2 | Profile edit, avatar, friends online, profile page | team |
+| Recommendation system (ML) | Major | 2 | Cosine similarity + Bayesian cold-start | ancanale |
+| Prometheus + Grafana monitoring | Major | 2 | Metrics endpoint + dashboards | aboussem |
+| ORM (Prisma) | Minor | 1 | Typed schema + relations | team |
+| Notification system | Minor | 1 | Persist + live notify on key social events | team |
+| Custom design system (≥10 components) | Minor | 1 | Shared kit + playground | adruz-to |
+| Advanced search | Minor | 1 | Filters, sort, cursor pagination | ancanale |
+| File upload & management | Minor | 1 | Images with validation/storage | team |
+| OAuth 2.0 (42) | Minor | 1 | Passport 42 login | aboussem |
+| 2FA | Minor | 1 | TOTP enable/verify | aboussem |
+| GDPR compliance | Minor | 1 | Export + delete user data | BelGarrido |
+| PWA | Minor | 1 | Installable offline-capable shell | team |
+
+**Claimed total: 22 points** (14 mandatory + extras as bonus buffer).
+
+Not claimed (missing or incomplete — do not defend as done):
+- Public API with API key + OpenAPI docs
+- SSR, collaborative live editing
+- i18n (3 languages) / RTL / extra-browser certification
+- Advanced roles/permissions enforcement, organizations
+- ELK, ModSecurity + Vault
+- Product analytics dashboard, blockchain
+- Any gaming module (out of scope for TasteSync)
+
+## Individual Contributions
+
+- **aboussem**: Docker/Makefile/HTTPS nginx, Nest auth (JWT, OAuth, 2FA), backend architecture, monitoring wiring, evaluation readiness.
+- **patquesa**: Product direction, social flows, friends/profile behaviour, acceptance of UX against backlog.
+- **adruz-to**: Design system components, profile/dashboard UI, visual consistency.
+- **ancanale**: Restaurants/search/recommendation domain, Prisma schema evolution for gastronomy models, project coordination.
+- **BelGarrido**: Privacy/GDPR UI and related flows, frontend polish and feature completion.
+
+Challenges included migrating early Express/Mongo experiments to Nest/Postgres, keeping real-time auth (cookie JWT) consistent across WS proxies, and balancing seed/demo data with safe deploy defaults (`make seed` is explicit, not automatic).

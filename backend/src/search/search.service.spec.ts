@@ -16,28 +16,32 @@ function buildQuery(overrides: Partial<SearchQueryDto> = {}): SearchQueryDto {
 	return Object.assign(new SearchQueryDto(), overrides);
 }
 
-// Fake rows shaped like the raw query output
-function buildRows(count: number, startAt = 1): Array<{
+type SearchRow = {
 	id: string;
 	name: string;
 	cuisine: string;
 	priceRange: number;
-	avgRating: number;
+	avgRating: number | null;
 	reviewCount: number;
-	}> {
-		return Array.from({ length: count }, (_, i) => ({
-			id: `r${startAt + i}`,
-			name: `Restaurant ${startAt + i}`,
-			cuisine: 'ITALIAN',
-			priceRange: 2,
-			avgRating: 4.2,
-			reviewCount: 3,
+};
+
+// Fake rows shaped like the raw query output
+function buildRows(count: number, startAt = 1): SearchRow[] {
+	return Array.from({ length: count }, (_, i) => ({
+		id: `r${startAt + i}`,
+		name: `Restaurant ${startAt + i}`,
+		cuisine: 'ITALIAN',
+		priceRange: 2,
+		avgRating: 4.2,
+		reviewCount: 3,
 	}));
 }
 
 describe('SearchService', () => {
-	let queryRaw: jest.Mock;
-	let findUnique: jest.Mock;
+	let queryRaw: jest.Mock<(query: Prisma.Sql) => Promise<SearchRow[]>>;
+	let findUnique: jest.Mock<
+		(args: { where: { id: string }; select: { id: true } }) => Promise<{ id: string } | null>
+	>;
 	let service: SearchService;
 
 	// Prisma.Sql exposes the final text ($1, $2...) and its values; collapse
@@ -48,8 +52,10 @@ describe('SearchService', () => {
 	};
 
 	beforeEach(() => {
-		queryRaw = jest.fn().mockResolvedValue([]);
-		findUnique = jest.fn();
+		queryRaw = jest.fn<(query: Prisma.Sql) => Promise<SearchRow[]>>().mockResolvedValue([]);
+		findUnique = jest.fn<
+			(args: { where: { id: string }; select: { id: true } }) => Promise<{ id: string } | null>
+		>();
 		const prismaMock = { $queryRaw: queryRaw, restaurant: { findUnique } };
 		service = new SearchService(prismaMock as never);
 	});

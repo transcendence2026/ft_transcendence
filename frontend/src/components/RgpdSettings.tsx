@@ -11,7 +11,7 @@ export const RgpdSettings: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // 1. Descarga del archivo JSON (Portabilidad / Acceso)
+  // 1. JSON file download (data portability / access)
   const handleExportData = async () => {
     setIsExporting(true);
     setMessage(null);
@@ -41,7 +41,7 @@ export const RgpdSettings: React.FC = () => {
     }
   };
 
-  // 2. Eliminación de cuenta (Derecho al olvido)
+  // 2. Account deletion (right to erasure)
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
     setMessage(null);
@@ -65,7 +65,7 @@ export const RgpdSettings: React.FC = () => {
       {message && <p className="text-sm text-emerald-300">{message}</p>}
       {error && <p className="text-sm text-red-300">{error}</p>}
 
-      {/* Portabilidad y Acceso */}
+      {/* Data portability and access */}
       <section className="rounded-control border border-border bg-surface p-6">
         <h3 className="font-serif text-xl text-text">Data Portability</h3>
         <p className="mt-2 text-sm text-muted">
@@ -78,7 +78,7 @@ export const RgpdSettings: React.FC = () => {
         </div>
       </section>
 
-      {/* Supresión de cuenta */}
+      {/* Account deletion */}
       <section className="rounded-control border border-red-900/40 bg-surface p-6">
         <h3 className="font-serif text-xl text-red-400">Danger Zone: Delete Account</h3>
         <p className="mt-2 text-sm text-muted">
@@ -96,7 +96,7 @@ export const RgpdSettings: React.FC = () => {
         </div>
       </section>
 
-      {/* Modal de confirmación */}
+      {/* Confirmation modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-control border border-border bg-surface p-6 shadow-xl">

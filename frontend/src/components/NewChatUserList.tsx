@@ -19,12 +19,12 @@ export function NewChatUserList({
 				<div className="px-2 py-4 text-center text-[12px] text-[#a88a83]">
 					<p>{error}</p>
 					<button type="button" onClick={retry} className="mt-1 text-[#fabc4d] underline">
-						Retry
+						Try again
 					</button>
 				</div>
 			) : results.length === 0 ? (
 				<p className="px-2 py-4 text-center text-[12px] leading-relaxed text-[#a88a83]">
-					No users found.
+					No users were found.
 				</p>
 			) : (
 				<>

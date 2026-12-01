@@ -9,14 +9,14 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-	  disable: false, // Desactiva el Service Worker y su registro para evitar el fallo con SSL autofirmado
+	  disable: false, // Setting this to true disables the service worker to avoid issues with self-signed SSL certificates
       registerType: "autoUpdate",
 	  //devOptions: { enabled: false },
       includeAssets: [],
       manifest: {
         name: "TasteSync",
         short_name: "TasteSync",
-        description: "Plataforma interactiva y competitiva en tiempo real",
+        description: "An interactive, competitive platform with real-time features",
         theme_color: "#030712",
         background_color: "#030712",
         display: "standalone",
@@ -34,6 +34,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        clientsClaim: true,
+        skipWaiting: true,
         globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
 		    navigateFallback: "/index.html",
 		    navigateFallbackDenylist: [/^\/api/],

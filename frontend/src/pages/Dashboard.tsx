@@ -45,9 +45,9 @@ interface FeedResponse {
 const placeholderPosts: FeedPost[] = [
   {
     id: "placeholder-1",
-    title: "Your community feed is ready",
+    title: "The feed is ready for your table",
     content:
-      "There are no posts yet. Share your next dish with the community and it will appear here.",
+      "No posts available yet. Share your next dish with the community and it will appear here.",
     createdAt: new Date().toISOString(),
     author: { id: "placeholder-author", username: "transcendence", profile: null },
     images: [],
@@ -119,7 +119,7 @@ export function PostCard({ post }: { post: FeedPost }) {
             onClick={() => void addFriend()}
             className="px-2 py-1 text-xs text-[#ffb4a1]"
           >
-            {friendshipLoading ? "..." : "+ Add friend"}
+            {friendshipLoading ? "..." : "+ Friend"}
           </Button>
         )}
         {friendshipStatus === "PENDING" && <Badge tone="muted">Request sent</Badge>}
@@ -135,7 +135,7 @@ export function PostCard({ post }: { post: FeedPost }) {
             <img
               key={image.id}
               src={imageUrl(image.url)}
-              alt={`Plato compartido por ${post.author.username}`}
+              alt={`Dish shared by ${post.author.username}`}
               className="aspect-[4/3] w-full object-cover"
             />
           ))}
@@ -420,12 +420,12 @@ function DashboardContent() {
   return (
     <AppLayout sidebarFooter={<SidebarAccount onLogout={() => void handleLogout()} />}>
         <main className="grid flex-1 grid-cols-12 bg-[#0f0e0d]">
-          {/* COLONNE CENTRALE (8 cols) : FEED CULINAIRE */}
+          {/* CENTER COLUMN (8 cols): CULINARY FEED */}
           <section className="col-span-12 flex flex-col border-r border-white/5 bg-[#141312] p-6 lg:col-span-8">
             <div className="mb-6 flex items-end justify-between border-b border-white/5 pb-5">
               <div>
                 <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                  FOOD COMMUNITY
+                  GASTRONOMIC COMMUNITY
                 </p>
                 <h1 className="mt-1 text-[28px] tracking-[-0.5px] text-[#e6e1df]">
                   Welcome back, {username}
@@ -435,12 +435,12 @@ function DashboardContent() {
                 type="button"
                 className="hidden items-center gap-2 border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#e6e1df] sm:flex"
               >
-                <span>Ver archivo</span>
+                <span>View archive</span>
                 <ArrowRight aria-hidden="true" className="size-3" strokeWidth={1.75} />
               </button>
             </div>
 
-            {/* Roster des Chefs / Membres actifs */}
+            {/* Roster of Chefs / Active members */}
             <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               {rosterNames.map((name, index) => {
                 const post = posts[index];
@@ -587,7 +587,7 @@ function DashboardContent() {
               )}
             </div>
 
-            {/* Liste des publications */}
+            {/* List of posts */}
             <div className="space-y-5 pb-8">
               {loading ? (
                 <Loader label="Loading posts..." />
@@ -617,9 +617,9 @@ function DashboardContent() {
           </div>
           </section>
 
-          {/* COLONNE DROITE (4 cols) : SÉCURITÉ 2FA & TENDANCES */}
+          {/* RIGHT COLUMN (4 cols): 2FA SECURITY & TRENDS */}
           <aside className="col-span-12 flex flex-col gap-6 bg-[#1d1b1a]/95 p-6 lg:col-span-4">
-            {/* PANNEAU 2FA */}
+            {/* 2FA PANEL */}
             <div className="border border-white/5 bg-[#211f1e] p-4">
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -744,7 +744,7 @@ function DashboardContent() {
               {/* 2FA Deactivation Modal */}
               {showDisableModal && (
                 <div className="mt-4 border border-white/5 bg-[#141312] p-4">
-                  <h4 className="text-[14px] text-[#e6e1df]">Desactivate 2FA</h4>
+                  <h4 className="text-[14px] text-[#e6e1df]">Deactivate 2FA</h4>
                   <p className="mt-1 text-[12px] text-[#a88a83]">
                     Enter the 6-digit code from your app.
                   </p>
@@ -791,18 +791,6 @@ function DashboardContent() {
                   )}
                 </div>
               )}
-            </div>
-
-            {/* COMMUNITY */}
-            <div className="border border-white/5 bg-[#211f1e] p-4">
-              <p className="text-[10px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-                COMMUNITY PULSE
-              </p>
-              <h3 className="mt-1 text-[18px] text-[#e6e1df]">Aprender juntos</h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#a88a83]">
-                Share your favorite dishes, discover new techniques, and connect with other
-                food enthusiasts.
-              </p>
             </div>
           </aside>
         </main>

@@ -21,6 +21,8 @@ import { SocialModule } from './social/social.module.js';
 import { PrivacyModule } from './privacy/privacy.module.js';
 import { RecommendationModule } from './recommendation/recommendation.module.js';
 import { FriendsModule } from './friends/friends.module.js';
+import { PrometheusModule } from '@willsoto/nestjs-prometheus';
+import { MetricsModule } from './metrics/metrics.module.js';
 import { RgpdModule } from './rgpd/rgpd.module.js';
 import { SearchModule } from './search/search.module.js';
 import { NotificationGateway } from './notification/notification.gateway.js';
@@ -44,6 +46,7 @@ import { AiChatModule } from './ai-chat/ai-chat.module.js';
 		PrismaModule,
 		AuthModule,
 		UsersModule,
+		MetricsModule,
 		FilesModule,
 		PostsModule,
 		ReviewsModule,
@@ -56,6 +59,7 @@ import { AiChatModule } from './ai-chat/ai-chat.module.js';
     	HealthModule,
 		SearchModule,
     	EventEmitterModule.forRoot(),
+		PrometheusModule.register(),
 		RestaurantsModule,
 		AiChatModule,
 		ServeStaticModule.forRoot({

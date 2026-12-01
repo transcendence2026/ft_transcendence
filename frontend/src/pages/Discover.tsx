@@ -48,7 +48,7 @@ export default function Discover() {
 							DISCOVER
 						</p>
 						<h1 className="mt-1 text-[28px] tracking-[-0.5px] text-[#e6e1df]">
-							{isRestaurants ? 'Find the best restaurants' : 'Find other foodies'}
+							{isRestaurants ? 'Find the best restaurant' : 'Meet other foodies'}
 						</h1>
 					</div>
 
@@ -75,7 +75,7 @@ export default function Discover() {
 
 					<section aria-label="Search and filters" className="border border-white/5 bg-[#1d1b1a] p-5">
 						<Input
-							label={isRestaurants ? 'Search restaurants or dishes' : 'Search users'}
+							label={isRestaurants ? 'Search for restaurants or dishes' : 'Search for users'}
 							type="search"
 							value={q}
 							onChange={(event) => setQ(event.target.value)}
@@ -85,13 +85,13 @@ export default function Discover() {
 						{isRestaurants && (
 							<div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
 								<label className={LABEL_CLASS}>
-									Cuisine
+									Cuisine type
 									<select
 										className={SELECT_CLASS}
 										value={cuisine}
 										onChange={(event) => setCuisine(event.target.value)}
 									>
-										<option value="">All</option>
+										<option value="">All cuisines</option>
 										{CUISINE.map((value) => (
 											<option key={value} value={value}>
 												{CUISINE_LABELS[value]}
@@ -107,7 +107,7 @@ export default function Discover() {
 										value={price}
 										onChange={(event) => setPrice(event.target.value)}
 									>
-										<option value="">Any</option>
+										<option value="">Any price</option>
 										<option value="1">€</option>
 										<option value="2">€€</option>
 										<option value="3">€€€</option>
@@ -122,11 +122,11 @@ export default function Discover() {
 										value={rating}
 										onChange={(event) => setRating(event.target.value)}
 									>
-										<option value="">Any</option>
-										<option value="2">2 ★ or higher</option>
-										<option value="3">3 ★ or higher</option>
-										<option value="4">4 ★ or higher</option>
-										<option value="5">5 ★</option>
+										<option value="">Any rating</option>
+										<option value="2">2 ★ or more</option>
+										<option value="3">3 ★ or more</option>
+										<option value="4">4 ★ or more</option>
+										<option value="5">5 ★ </option>
 									</select>
 								</label>
 							</div>

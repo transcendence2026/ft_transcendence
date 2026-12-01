@@ -22,7 +22,7 @@ export function RestaurantCard({ restaurant }: { restaurant: RestaurantResult })
 					<p className="mt-1 text-xs text-[#a88a83]">{CUISINE_LABELS[cuisine] ?? cuisine}</p>
 				</div>
 				<span
-					aria-label={`Price range ${priceRange} of 4`}
+					aria-label={`Price range ${priceRange} out of 4`}
 					className="shrink-0 text-sm text-[#fabc4d]"
 				>
 					{'€'.repeat(priceRange)}
