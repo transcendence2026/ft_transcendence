@@ -452,7 +452,7 @@ function buildMenuPreferenceContextMessage(
 
 function getInternalPlanningReason(content: string): string | null {
   if (
-    /^\s*(?:(?:okay|alright)[,.]?\s*)?(?:let's see|the user is asking|the user wants|the user said|i need to figure out|first,?\s+i should|let me check the tools|we need to)\b/i.test(
+    /^\s*(?:(?:okay|alright)[,.]?\s*)?(?:let's see|the user is asking|the user asked|the user wants|the user said|i need to figure out|first,?\s+i should|let me check the tools|we need to|i(?:'ll| will) (?:respond|answer))\b/i.test(
       content,
     )
   ) {
