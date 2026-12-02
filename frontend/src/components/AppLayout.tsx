@@ -10,7 +10,6 @@ import {
   MessageCircle,
   Search,
   UserRound,
-  Wine,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -30,7 +29,6 @@ const API_BASE_URL =
 const NAV_ITEMS = [
   { id: "flux", label: "HOME", icon: Compass, href: "/dashboard" },
   { id: "curiosities", label: "EXPLORE", icon: Search, href: "/discover" },
-  { id: "cave", label: "RESERVATIONS & WINE CELLAR", icon: Wine, href: "/reservations" },
   { id: "salons", label: "MESSAGES", icon: MessageCircle, href: "/chat" },
   { id: "atelier", label: "NOTIFICATIONS", icon: Bell, href: "/notifications" },
 ];
@@ -186,7 +184,7 @@ export default function AppLayout({
               <div>
                 <p className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">TasteSync</p>
                 <p className="text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-                  RESTAURANT & RESERVATIONS
+                  RESTAURANT & DISHES
                 </p>
               </div>
             </div>
