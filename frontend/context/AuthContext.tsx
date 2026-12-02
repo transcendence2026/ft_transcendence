@@ -99,12 +99,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
             const currentUser: User = data.user ? data.user : data;
             setUser(currentUser);
 
-            // Redirect authenticated users who access /login (except during the 2FA flow).
+            /* Redirect authenticated users who access /login (except during the 2FA flow).
             const params = new URLSearchParams(window.location.search);
             const isPending2Fa = params.has('userId');
             if (!isPending2Fa && (window.location.pathname === '/login' || window.location.pathname === '/login/')) {
                 window.location.href = '/';
-            }
+            }*/
         } catch {
             setUser(null);
         } finally {
@@ -126,7 +126,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
         // If login succeeded, the backend has already set the HttpOnly cookies.
         await refreshUser();
-        window.location.href = '/';
+        //window.location.href = '/';
         return res.data;
     };
 
@@ -134,7 +134,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const register = async (username: string, email: string, password: string) => {
         await axios.post('/api/auth/register', { username, email, password });
         await refreshUser();
-        window.location.href = '/';
+        //window.location.href = '/';
     };
 
     // 6. 42 OAuth: redirect to the backend endpoint.
@@ -144,7 +144,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const completeOAuth = async () => {
         await refreshUser();
-        window.location.href = '/';
+        //window.location.href = '/';
     };
 
     // 7. Log out.
@@ -156,7 +156,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } finally {
             setUser(null);
             // Replace the location to prevent going back.
-            window.location.replace('/login');
+            //window.location.replace('/login');
         }
     };
 
