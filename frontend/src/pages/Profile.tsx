@@ -235,9 +235,9 @@ function ProfileContent() {
         setIsAvatarDropzoneVisible(false);
         setMessage('Avatar removed.');
         setError(null);
-    } catch {
-        setError('Avatar could not be removed.');
-    }
+        } catch {
+            setError('Avatar could not be removed.');
+        }
     };
 
   const sendFriendRequest = async () => {
