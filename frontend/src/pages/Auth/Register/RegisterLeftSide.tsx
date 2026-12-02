@@ -137,7 +137,7 @@ export default function RegisterLeftSide() {
                 required
                 minLength={3}
                 maxLength={20}
-                pattern="[a-zA-Z0-9_-]+"
+                pattern="[-a-zA-Z0-9_]+"
                 title="3-20 characters: letters, numbers, underscores, hyphens"
                 className="auth-input"
               />
