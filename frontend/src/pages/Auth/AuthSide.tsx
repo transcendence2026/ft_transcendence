@@ -21,7 +21,7 @@ export default function AuthSide({ side }: { side: "left" | "right" }) {
       <header className="relative z-10 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.2em] text-text-soft">
         <span className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-primary-soft" />
-          Proyecto 42
+          42 Project
         </span>
       </header>
 
@@ -33,12 +33,12 @@ export default function AuthSide({ side }: { side: "left" | "right" }) {
 
           <img
             src="/images/burger.png"
-            alt="Desarrollo de software y colaboración"
+            alt="Software development and collaboration"
             className="h-full w-full rounded-card bg-surface object-cover opacity-90 shadow-[0_30px_35px_rgba(0,0,0,.85)] transition-opacity hover:opacity-100"
           />
 
           <figcaption className="absolute -bottom-4 -right-8 z-20 rotate-2 rounded-card bg-surface-raised/95 px-3 py-1.5 text-[11px] text-text shadow-xl backdrop-blur-sm">
-            ⚡ Evaluación Peer-to-Peer
+            ⚡ Peer-to-peer evaluation
           </figcaption>
         </figure>
       </div>
@@ -46,11 +46,11 @@ export default function AuthSide({ side }: { side: "left" | "right" }) {
       <footer className="relative z-10 flex items-end justify-between gap-6">
         <div>
           <p className="max-w-md text-xl leading-snug italic text-text">
-            “El verdadero aprendizaje nace de la perseverancia, los errores y la
-            colaboración constante.”
+            “True learning comes from perseverance, mistakes, and continuous
+            collaboration.”
           </p>
           <p className="mt-1.5 text-[11px] tracking-wide text-muted">
-            Campus 42 · Desarrollo de Software & Arquitectura de Sistemas
+            42 Campus · Software Development & Systems Architecture
           </p>
         </div>
         <div className="mb-1 flex gap-1.5">

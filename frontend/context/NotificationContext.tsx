@@ -20,6 +20,32 @@ type NotificationType = {
   event?: string;
 }
 
+const NOTIFICATION_MESSAGES: Record<string, string> = {
+  friend_request: 'You received a new friend request.',
+  friend_accepted: 'Your friend request was accepted.',
+  message: 'You received a new message.',
+  like: 'Someone liked your post.',
+  mention: 'You were mentioned in a post.',
+};
+
+const NOTIFICATION_LABELS: Record<string, string> = {
+  friend_request: 'Friend request',
+  friend_accepted: 'Friend request accepted',
+  message: 'Message',
+  like: 'Post like',
+  mention: 'Mention',
+};
+
+export function getNotificationMessage(
+  notification: Pick<NotificationType, 'type' | 'message'>,
+): string {
+  return NOTIFICATION_MESSAGES[notification.type] ?? notification.message;
+}
+
+export function getNotificationTypeLabel(type: string): string {
+  return NOTIFICATION_LABELS[type] ?? type.replaceAll('_', ' ');
+}
+
 export function getNotificationDestination(
   notification: Pick<NotificationType, 'type' | 'senderId'>,
 ): string | null {
@@ -102,13 +128,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     for (const frame of messages) {
       if (processedMessages.current.has(frame)) continue;
       processedMessages.current.add(frame);
-      if (frame.data === 'Bienvenido al WebSocket !') continue;
-
       try {
         const lastMessage = JSON.parse(frame.data) as {
           event?: string;
           data?: NotificationType;
         };
+
+        if (lastMessage.event === 'ws:ready') continue;
 
         if (lastMessage.event === 'notification' && lastMessage.data) {
           setIncomingNotification(lastMessage.data);

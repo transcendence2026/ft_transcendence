@@ -5,7 +5,7 @@ services:
       context: ./frontend
     ports:
       - "${HTTPS_PORT:-8443}:443"
-      - "${HTTP_PORT:-8080}:80"   # Redirects HTTP traffic to HTTPS locally.
+      - "${HTTP_PORT:-8080}:80"   # HTTP kept available for local PWA testing (no forced redirect).
     volumes:
       # Certificates are mounted read-only so they can be replaced without rebuilding.
       - ./proxy/certs:/etc/nginx/certs:ro
@@ -35,7 +35,7 @@ services:
       # Persist database data across container recreations.
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d transcendence"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-transcendence}"]
       # Backend startup waits for PostgreSQL to accept connections.
       interval: 5s
       timeout: 5s
@@ -47,17 +47,22 @@ services:
       context: ./backend
     environment:
       PORT: 3000
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgrespassword@db:5432/transcendence?schema=public}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@db:5432/${POSTGRES_DB:-transcendence}?schema=public}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       BACKEND_URL: ${BACKEND_URL:-http://localhost:3000}
       FORTY_TWO_CLIENT_ID: ${FORTY_TWO_CLIENT_ID:-dummy_id}
       FORTY_TWO_CLIENT_SECRET: ${FORTY_TWO_CLIENT_SECRET:-dummy_secret}
       FORTY_TWO_REDIRECT_URI: ${FORTY_TWO_REDIRECT_URI:-https://localhost:8443/api/auth/oauth/42/callback}
+      AI_PROVIDER_URL: ${AI_PROVIDER_URL:-http://ollama:11434/v1}
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      AI_API_KEY: ${AI_API_KEY:-}
+      BACKUP_DIR: /app/backups
     networks:
       # The backend can access the database and receive traffic from the proxy.
       - backend-net
       - proxy-net
+      - ai-net
       - shared
     expose:
       # Expose port 3000 only to other services, not directly to the host.
@@ -72,9 +77,53 @@ services:
     volumes:
       # Persist uploads and make them available to the Nginx container.
       - uploads_data:/app/uploads
+      - ./backups:/app/backups:ro
     depends_on:
       db:
         condition: service_healthy
+      ollama:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/ollama-entrypoint.sh"]
+    environment:
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./docker/ollama-entrypoint.sh:/opt/ollama-entrypoint.sh:ro
+    networks:
+      - ai-net
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$${AI_MODEL}\" >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+
+  backup:
+    # Automated pg_dump loop (default: once per day). Manual: make backup
+    image: postgres:15-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGDATABASE: ${POSTGRES_DB:-transcendence}
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_COUNT: ${BACKUP_KEEP_COUNT:-14}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["/bin/sh", "/backup-loop.sh"]
+    networks:
+      - backend-net
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
 networks:
   # Frontend and Nginx communication network.
@@ -84,9 +133,15 @@ networks:
   backend-net:
     driver: bridge
     internal: true
+  # Private to the backend and model service; not published to the host.
+  ai-net:
+    driver: bridge
   shared:
 
 volumes:
   # Named volumes preserve state and dependencies between container restarts.
   postgres_data:
   uploads_data:
+  ollama_models:
+    external: true
+    name: ft_transcendence_ollama_models

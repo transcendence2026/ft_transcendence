@@ -1,8 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { join } from 'path';
 import { unlink } from 'fs/promises';
+import { AdminUpdateUserDto } from './dto/admin-update-user.dto.js';
 
 const DEFAULT_AVATARS = ['/imgPlaceholder1.png', '/imgPlaceholder2.png'];
 
@@ -17,6 +19,81 @@ function getDefaultAvatar(seedValue: string): string {
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listUsers() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        profile: { select: { avatarUrl: true, firstName: true, lastName: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async adminUpdateUser(targetId: string, data: AdminUpdateUserDto, actorId: string, actorRole: Role) {
+    const target = await this.prisma.user.findUnique({ where: { id: targetId } });
+    if (!target) throw new NotFoundException('User not found');
+
+    if (data.role !== undefined) {
+      if (actorRole !== Role.ADMIN) {
+        throw new ForbiddenException('Only admins can change roles');
+      }
+      if (targetId === actorId && data.role !== Role.ADMIN) {
+        throw new ForbiddenException('Admins cannot demote themselves');
+      }
+    }
+
+    if (data.username) {
+      const existingUser = await this.prisma.user.findFirst({
+        where: { username: data.username, NOT: { id: targetId } },
+      });
+      if (existingUser) throw new ConflictException('Username already taken');
+    }
+
+    if (data.email) {
+      const existingUser = await this.prisma.user.findFirst({
+        where: { email: data.email, NOT: { id: targetId } },
+      });
+      if (existingUser) throw new ConflictException('Email already registered');
+    }
+
+    return this.prisma.user.update({
+      where: { id: targetId },
+      data: {
+        username: data.username,
+        email: data.email,
+        role: data.role,
+      },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        role: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        profile: { select: { avatarUrl: true, bio: true, firstName: true, lastName: true } },
+      },
+    });
+  }
+
+  async adminDeleteUser(targetId: string, actorId: string) {
+    if (targetId === actorId) {
+      throw new ForbiddenException('You cannot delete your own account via admin API');
+    }
+    const target = await this.prisma.user.findUnique({ where: { id: targetId }, select: { id: true, role: true } });
+    if (!target) throw new NotFoundException('User not found');
+    if (target.role === Role.ADMIN) {
+      throw new ForbiddenException('Cannot delete another admin account');
+    }
+    await this.prisma.user.delete({ where: { id: targetId } });
+    return { deleted: true, id: targetId };
+  }
+
   async getProfile(userId: string, viewerId = userId) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
@@ -29,6 +106,7 @@ export class UsersService {
         },
         reviews: {
           include: { dish: { include: { restaurant: true, tags: true } } },
+          orderBy: { createdAt: 'desc' },
         },
       },
     });
@@ -83,7 +161,7 @@ export class UsersService {
           bio: null,
         },
         friendship: relationship,
-        favoriteDishes: [],
+        dishReviews: [],
         favoriteRestaurants: [],
         stats: null,
       };
@@ -99,15 +177,14 @@ export class UsersService {
       createdAt: user.createdAt,
       profile: user.profile,
       friendship: relationship,
-      favoriteDishes: user.reviews
-        .sort((first, second) => second.rating - first.rating)
-        .slice(0, 3)
-        .map((review) => ({
-        id: review.dish.id,
+      dishReviews: user.reviews.map((review) => ({
+        id: review.id,
         name: review.dish.name,
+        restaurantId: review.dish.restaurant.id,
         restaurant: review.dish.restaurant.name,
         cuisine: review.dish.restaurant.cuisine,
         rating: review.rating,
+        comment: review.comment,
       })),
       favoriteRestaurants: user.favoriteRestaurants.map((favorite) => ({
         id: favorite.restaurant.id,

@@ -1,29 +1,29 @@
 import { cosineSimilarity } from '../recommendation/cosine-similarity.js';
 
 describe('cosineSimilarity', () => {
-  test('vectores idénticos → similitud 1', () => {
+  test('identical vectors → similarity 1', () => {
     expect(cosineSimilarity([1, 1], [1, 1])).toBeCloseTo(1);
   });
 
-  test('vectores ortogonales → similitud 0', () => {
+  test('orthogonal vectors → similarity 0', () => {
     expect(cosineSimilarity([1, 0], [0, 1])).toBeCloseTo(0);
   });
 
-  test('vectores opuestos → similitud -1', () => {
+  test('opposite vectors → similarity -1', () => {
     expect(cosineSimilarity([1, 1], [-1, -1])).toBeCloseTo(-1);
   });
 
-  test('vector de ceros devuelve 0 (no lanza excepción)', () => {
+  test('zero vector returns 0 (does not throw)', () => {
     expect(cosineSimilarity([0, 0, 0], [1, 2, 3])).toBe(0);
   });
 
-  test('vectores de distinta longitud lanzan error', () => {
+  test('vectors of different lengths throw an error', () => {
     expect(() => cosineSimilarity([1, 2], [1, 2, 3])).toThrow(
       'Vectors must have the same dimension',
     );
   });
 
-  test('perfiles similares dan una similitud alta pero no perfecta', () => {
+  test('similar profiles have high but not perfect similarity', () => {
     const userA = [5, 4, 1, 0];
     const userB = [4, 5, 1, 0];
     const similarity = cosineSimilarity(userA, userB);
@@ -31,7 +31,7 @@ describe('cosineSimilarity', () => {
     expect(similarity).toBeLessThan(1);
   });
 
-  test('perfiles con gustos opuestos dan similitud baja', () => {
+  test('profiles with opposite tastes have low similarity', () => {
     const userA = [5, 4, 1, 0];
     const userC = [0, 0, 5, 5];
     expect(cosineSimilarity(userA, userC)).toBeLessThan(0.3);

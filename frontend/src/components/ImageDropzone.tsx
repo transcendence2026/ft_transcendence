@@ -117,7 +117,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               <div className="relative group">
                 <img
                   src={previewUrl}
-                  alt="Vista previa"
+                  alt="Image preview"
                   className={
                     variant === 'avatar'
                       ? 'w-28 h-28 rounded-full object-cover shadow-md border-2 border-secondary mx-auto'

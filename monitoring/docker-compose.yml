@@ -5,9 +5,9 @@ services:
       hostname: cadvisor
       restart: unless-stopped
       privileged: true
-      devices: 
+      devices:
         - /dev/kmsg:/dev/kmsg
-# cAdvisor needs access to the host's system directories (:ro) 
+# cAdvisor needs access to the host's system directories (:ro)
 # to monitor container and system-wide performance metrics (CPU, memory, disk, network) via the Linux kernel.
       command:
         - "--docker=unix:///run/docker-host.sock"

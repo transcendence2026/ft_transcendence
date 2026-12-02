@@ -1,7 +1,11 @@
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
 import { useAuth } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
-import { getNotificationDestination } from "../../context/NotificationContext";
+import {
+  getNotificationDestination,
+  getNotificationMessage,
+  getNotificationTypeLabel,
+} from "../../context/NotificationContext";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 
@@ -104,10 +108,10 @@ export default function Notifications() {
                         className="min-w-0 flex-1 text-left"
                       >
                         <span className="block text-sm leading-6 text-[#e6e1df]">
-                          {item.message}
+                          {getNotificationMessage(item)}
                         </span>
                         <span className="mt-1 block text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                          {item.type}
+                          {getNotificationTypeLabel(item.type)}
                         </span>
                         </button>
                       <span className="flex shrink-0 items-center gap-3">

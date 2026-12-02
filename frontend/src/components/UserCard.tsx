@@ -4,9 +4,9 @@ import type { UserResult } from "../api/explore";
 
 const FRIEND_LABELS: Record<UserResult['friendshipStatus'], string | null> = {
 	NONE: null,
-	PENDING_SENT: 'Solicitud enviada',
-	PENDING_RECEIVED: 'Te ha enviado solicitud',
-	ACCEPTED: 'Amigos',
+	PENDING_SENT: 'Request sent',
+	PENDING_RECEIVED: 'Sent you a request',
+	ACCEPTED: 'Friends',
 };
 
 export function UserCard({ user }: { user: UserResult }) {
@@ -34,7 +34,7 @@ export function UserCard({ user }: { user: UserResult }) {
 				{fullName && <p className="mt-1 text-xs text-[#a88a83]">{fullName}</p>}
 				{bio && <p className="mt-2 line-clamp-2 text-sm text-[#a88a83]">{bio}</p>}
 				<div className="mt-3 flex gap-2">
-					{isPrivate && <Badge tone="muted">Perfil privado</Badge>}
+					{isPrivate && <Badge tone="muted">Private profile</Badge>}
 					{friendLabel && <Badge tone="muted">{friendLabel}</Badge>}
 				</div>
 			</div>

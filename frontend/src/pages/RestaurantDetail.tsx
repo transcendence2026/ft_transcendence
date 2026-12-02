@@ -180,7 +180,7 @@ export default function RestaurantDetail() {
 						← Explore again
 					</Link>
 
-					{state.status === 'loading' && <Loader label="Cargando restaurante..." />}
+					{state.status === 'loading' && <Loader label="Loading restaurant..." />}
 
 					{state.status === 'notFound' && (
 						<p role="alert" className="border border-white/5 bg-[#1d1b1a] p-6 text-center text-sm text-[#a88a83]">
@@ -320,7 +320,7 @@ function Content({
 											</button>
 										))}
 										<span className="ml-auto text-xs text-[#fabc4d]">
-											{d.avgRating !== null ? `★ ${d.avgRating.toFixed(1)} (${d.reviewCount})` : 'Sin reseñas'}
+											{d.avgRating !== null ? `★ ${d.avgRating.toFixed(1)} (${d.reviewCount})` : 'No reviews'}
 										</span>
 									</div>
 								</li>
@@ -389,7 +389,7 @@ function Content({
 						disabled={reviewSubmitting || !r.dishes.length}
 						className="inline-flex w-fit border border-[#fabc4d]/40 px-4 py-2 text-sm text-[#fabc4d] hover:bg-[#fabc4d]/10 disabled:opacity-50"
 					>
-						{reviewSubmitting ? 'Submiting...' : 'Submit review'}
+						{reviewSubmitting ? 'Submitting...' : 'Submit review'}
 					</button>
 				</form>
 			</section>
@@ -407,7 +407,7 @@ function Content({
 										{rev.author.username}
 									</Link>{' '}
 									<span className="text-[#a88a83]">
-										sobre {rev.dishName} · <span className="text-[#fabc4d]">★ {rev.rating}</span>
+										about {rev.dishName} · <span className="text-[#fabc4d]">★ {rev.rating}</span>
 									</span>
 								</p>
 								{rev.comment && <p className="mt-1 text-sm text-[#e6e1df]">{rev.comment}</p>}
