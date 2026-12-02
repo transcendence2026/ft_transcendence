@@ -14,10 +14,13 @@ export default defineConfig({
 	  //devOptions: { enabled: false },
       includeAssets: [],
       manifest: {
+		id: "/",
         name: "TasteSync",
         short_name: "TasteSync",
         description: "An interactive, competitive platform with real-time features",
-        theme_color: "#030712",
+        start_url: "/",
+		scope: "/",
+		theme_color: "#030712",
         background_color: "#030712",
         display: "standalone",
         icons: [

@@ -27,10 +27,10 @@ Key features:
 
 ### Run (production-like stack — default)
 ```sh
-docker compose -f docker-compose-dev.yml down
+make up
 ```
 
-This builds and starts PostgreSQL, NestJS backend, Nginx (static frontend + TLS), and the monitoring stack. Certificates are generated automatically if missing.
+This builds and starts PostgreSQL, the NestJS backend, Nginx (static frontend + TLS), Ollama, and monitoring. Certificates are generated automatically if missing. NVIDIA Docker support is enabled automatically when available. `make up` does not seed or erase demo data; run `make seed` explicitly if needed.
 
 - App (HTTPS): https://localhost:8443 (accept the self-signed certificate warning)
 - App (HTTP, PWA-friendly local eval): http://localhost:8080
@@ -50,14 +50,14 @@ Default seeded users use password `Password123!` and emails like `*@tastesync.de
 make up COMPOSE_FILE=docker-compose-dev.yml
 ```
 
-Dev stack exposes the Vite frontend (typically http://localhost:8080) with hot reload. Prefer the prod Compose file for evaluation (HTTPS + single public entry).
+The development stack exposes the Vite frontend (typically http://localhost:8080) with hot reload and also starts monitoring. Prefer the production Compose file for evaluation (HTTPS + single public entry).
 
 ### Useful commands
 ```sh
 make logs
 make ps
 make down
-make clean          # tear down volumes + certs
+make clean          # tear down app/monitoring volumes + certs; preserve Ollama models
 make monitor        # monitoring only
 make monitor-down
 ```

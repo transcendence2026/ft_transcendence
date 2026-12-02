@@ -15,6 +15,8 @@ import {
 import { useAuth } from "../../context/AuthContext";
 import {
   getNotificationDestination,
+  getNotificationMessage,
+  getNotificationTypeLabel,
   useNotification,
 } from "../../context/NotificationContext";
 
@@ -113,7 +115,7 @@ export default function AppLayout({
               <p className="text-[10px] font-bold tracking-[1.8px] text-[#fabc4d] uppercase">
                 New notification
               </p>
-              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{toastNotification.message}</p>
+              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{getNotificationMessage(toastNotification)}</p>
               <p className="mt-2 text-[10px] tracking-[1px] text-[#a88a83] uppercase">
                 {toastNotification.type === "message"
                   ? "View conversation"
@@ -265,9 +267,9 @@ export default function AppLayout({
                           }}
                           className={`border-b border-white/5 px-1 py-3 last:border-0 ${item.read ? "opacity-60" : ""}`}
                         >
-                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{item.message}</span>
+                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
                           <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
-                            {item.type}
+                            {getNotificationTypeLabel(item.type)}
                           </p>
                         </button>
                       ))

@@ -54,15 +54,15 @@ export class GastronomicJournalService {
     const favoriteCuisine = this.getFavoriteCuisine(user.reviews);
     const content: Content[] = [
       {
-        text: 'DIARIO GASTRONÓMICO',
+        text: 'CULINARY JOURNAL',
         style: 'title',
       },
       {
-        text: `Una colección de sabores de ${user.username}`,
+        text: `A collection of flavors from ${user.username}`,
         style: 'subtitle',
       },
       {
-        text: `Miembro desde ${this.formatDate(user.createdAt)}`,
+        text: `Member since ${this.formatDate(user.createdAt)}`,
         style: 'metadata',
         margin: [0, 0, 0, 22],
       },
@@ -70,35 +70,35 @@ export class GastronomicJournalService {
         table: {
           widths: ['*', '*', '*', '*'],
           body: [[
-            this.statCell('PLATOS VALORADOS', String(user.reviews.length)),
-            this.statCell('MEDIA DE VALORACIÓN', `${averageRating}/5`),
-            this.statCell('ENTRADAS', String(user.posts.length)),
-            this.statCell('FOTOGRAFÍAS', String(photoCount)),
+            this.statCell('DISHES RATED', String(user.reviews.length)),
+            this.statCell('AVERAGE RATING', `${averageRating}/5`),
+            this.statCell('POSTS', String(user.posts.length)),
+            this.statCell('PHOTOS', String(photoCount)),
           ]],
         },
         layout: 'noBorders',
         margin: [0, 0, 0, 24],
       },
       {
-        text: 'Resumen de sabores',
+        text: 'A taste of your journey',
         style: 'sectionTitle',
       },
       {
         text: favoriteCuisine
-          ? `Tu cocina más explorada es ${favoriteCuisine}. Este diario reúne tus descubrimientos, valoraciones y momentos compartidos.`
-          : 'Empieza a valorar platos y compartir entradas para construir tu diario gastronómico.',
+          ? `Your most explored cuisine is ${favoriteCuisine}. This journal brings together your discoveries, ratings, and shared moments.`
+          : 'Start rating dishes and sharing posts to build your culinary journal.',
         style: 'body',
         margin: [0, 0, 0, 18],
       },
     ];
 
     if (user.reviews.length) {
-      content.push({ text: 'Platos destacados', style: 'sectionTitle' });
+      content.push({ text: 'Featured dishes', style: 'sectionTitle' });
       const reviewRows: TableCell[][] = [
         [
-          { text: 'PLATO', style: 'tableHeader' },
-          { text: 'RESTAURANTE', style: 'tableHeader' },
-          { text: 'NOTA', style: 'tableHeader', alignment: 'right' },
+          { text: 'DISH', style: 'tableHeader' },
+          { text: 'RESTAURANT', style: 'tableHeader' },
+          { text: 'RATING', style: 'tableHeader', alignment: 'right' },
         ],
         ...user.reviews.slice(0, 12).map((review): TableCell[] => [
           { text: review.dish.name },
@@ -117,10 +117,10 @@ export class GastronomicJournalService {
       });
     }
 
-    content.push({ text: 'Entradas del diario', style: 'sectionTitle' });
+    content.push({ text: 'Journal posts', style: 'sectionTitle' });
     if (!user.posts.length) {
       content.push({
-        text: 'Todavía no hay entradas publicadas.',
+        text: 'No posts have been published yet.',
         style: 'body',
       });
     } else {
@@ -180,7 +180,7 @@ export class GastronomicJournalService {
         },
       },
       footer: (currentPage: number, pageCount: number) => ({
-        text: `Diario gastronómico de ${user.username}  ·  ${currentPage}/${pageCount}`,
+        text: `Culinary journal by ${user.username}  ·  ${currentPage}/${pageCount}`,
         alignment: 'center',
         color: '#718078',
         fontSize: 8,
