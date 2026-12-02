@@ -24,6 +24,7 @@ const MAX_TOOL_ROUNDS = 1;
 const MAX_TOOL_CALLS_PER_ROUND = 4;
 const MAX_RANKED_DISHES = 5;
 const MAX_SEARCH_RESULTS = 10;
+const MAX_STRUCTURED_REPLY_LENGTH = 4000;
 
 const MENU_TAG_ALIASES = [
   {
@@ -116,7 +117,7 @@ const MENU_TAG_ALIASES = [
 const MENU_REPLY_FORMAT = {
   type: 'object',
   properties: {
-    reply: { type: 'string', maxLength: 1000 },
+    reply: { type: 'string', maxLength: MAX_STRUCTURED_REPLY_LENGTH },
   },
   required: ['reply'],
   additionalProperties: false,
@@ -451,7 +452,7 @@ function buildMenuPreferenceContextMessage(
 
 function getInternalPlanningReason(content: string): string | null {
   if (
-    /^\s*(?:(?:okay|alright)[,.]?\s*)?(?:let's see|the user is asking|the user wants|the user said|i need to figure out|first,?\s+i should|let me check the tools|we need to)\b/i.test(
+    /^\s*(?:(?:okay|alright)[,.]?\s*)?(?:let's see|the user is asking|the user asked|the user wants|the user said|i need to figure out|first,?\s+i should|let me check the tools|we need to|i(?:'ll| will) (?:respond|answer))\b/i.test(
       content,
     )
   ) {

@@ -150,7 +150,12 @@ describe('AiChatService', () => {
 
     const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(requestBody.tools).toBeUndefined();
-    expect(requestBody.format).toMatchObject({ type: 'object' });
+    expect(requestBody.format).toMatchObject({
+      type: 'object',
+      properties: {
+        reply: { type: 'string', maxLength: 4000 },
+      },
+    });
     expect(menuTools.searchMenu).not.toHaveBeenCalled();
     expect(menuTools.getCheapestDishes).not.toHaveBeenCalled();
     expect(menuTools.getTopRatedDishes).not.toHaveBeenCalled();
@@ -903,6 +908,39 @@ describe('AiChatService', () => {
         content: expect.stringContaining('Do not include analysis or planning.'),
       }),
     );
+  });
+
+  it('retries narration beginning with "The user asked" when planning is disabled', async () => {
+    const config = {
+      get: (key: string) =>
+        ({ AI_PROVIDER_URL: 'http://ollama:11434/v1', AI_MODEL: 'qwen3:4b' })[key],
+    } as unknown as ConfigService;
+    const planningNarration =
+      "The user asked about Spain's length. I should answer this general question. I'll respond in English.";
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ message: { content: planningNarration } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            message: { content: JSON.stringify({ reply: 'About 1,000 km east to west.' }) },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    const service = new AiChatService(config, makeMenuTools());
+
+    await expect(
+      service.chat({
+        messages: [{ role: 'user', content: 'What is the length of Spain?' }],
+      }),
+    ).resolves.toEqual({ reply: 'About 1,000 km east to west.' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('retries an empty provider reply and returns an error if it stays empty', async () => {

@@ -2,7 +2,6 @@ import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
-  ArrowRight,
   ShieldCheck,
 } from "lucide-react";
 import { Avatar } from "../components/Avatar";
@@ -201,14 +200,6 @@ function DashboardContent() {
   const [showPostComposer, setShowPostComposer] = useState(false);
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
-
-  const rosterNames = [
-    "Chef Nicolas Laurent",
-    "Elena Rostova",
-    "Maison Allar",
-    "Atelier Noma",
-    "Ginza Shin",
-  ];
 
   const handleLogout = async () => {
     await logout();
@@ -431,40 +422,6 @@ function DashboardContent() {
                   Welcome back, {username}
                 </h1>
               </div>
-              <button
-                type="button"
-                className="hidden items-center gap-2 border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#e6e1df] sm:flex"
-              >
-                <span>View archive</span>
-                <ArrowRight aria-hidden="true" className="size-3" strokeWidth={1.75} />
-              </button>
-            </div>
-
-            {/* Roster of Chefs / Active members */}
-            <div className="mb-6 grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-              {rosterNames.map((name, index) => {
-                const post = posts[index];
-                return (
-                  <div
-                    key={name}
-                    className="flex flex-col items-center gap-2 border border-white/5 bg-[#1d1b1a] p-3 text-center"
-                  >
-                    <Avatar
-                      name={post?.author.username ?? name}
-                      src={
-                        post?.author.profile?.avatarUrl
-                          ? imageUrl(post.author.profile.avatarUrl)
-                          : null
-                      }
-                      size="sm"
-                    />
-                    <p className="w-full truncate text-[12px] text-[#e6e1df]">{name}</p>
-                    <span className="bg-[#211f1e] px-1.5 py-0.5 text-[9px] tracking-[0.8px] text-[#fabc4d] uppercase">
-                      {index === 0 ? "ONLINE" : "KITCHEN"}
-                    </span>
-                  </div>
-                );
-              })}
             </div>
 
           <div className="scrollbar-hidden min-h-0 flex-1 space-y-4 overflow-y-auto pb-8 pr-1">
