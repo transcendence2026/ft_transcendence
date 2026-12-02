@@ -15,7 +15,7 @@ export const editFileName = (
   // 2. Generate a random 16-character hexadecimal hash.
   const randomName = Array(16)
     .fill(null)
-    .map(() => Math.round(Math.random() * 16).toString(16))
+    .map(() => Math.floor(Math.random() * 16).toString(16))
     .join('');
 
   // 3. Return null for the error and the new filename (e.g., "a9f1b2c3d4e5f678.png").
@@ -51,9 +51,9 @@ export const createMulterOptions = (subfolder: string): MulterOptions => ({
   },
 });
 
-export const createAvatarMulterOptions = (): MulterOptions => ({
-  storage: memoryStorage(),
-  limits: {
-    fileSize: 1024 * 1024 * 2 - 1,
-  },
-});
+// export const createAvatarMulterOptions = (): MulterOptions => ({
+//   storage: memoryStorage(),
+//   limits: {
+//     fileSize: 1024 * 1024 * 2 - 1,
+//   },
+// });

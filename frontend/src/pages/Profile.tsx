@@ -221,6 +221,27 @@ function ProfileContent() {
     }
   };
 
+  const deleteAvatar = async () => {
+    try {
+        const response = await axios.delete<{
+        user?: { profile?: ProfileData['profile'] };
+        profile?: ProfileData['profile'];
+        }>(`${API_BASE_URL}/api/users/avatar`);
+
+        const updatedProfile = response.data.user?.profile ?? response.data.profile;
+        setProfile((current) =>
+        current ? { ...current, profile: updatedProfile ?? current.profile } : current
+        );
+        await refreshUser();
+        setAvatarPreview(null);
+        setIsAvatarDropzoneVisible(false);
+        setMessage('Avatar removed.');
+        setError(null);
+        } catch {
+            setError('Avatar could not be removed.');
+        }
+    };
+
   const sendFriendRequest = async () => {
     if (!profileId) return;
     await axios.post(`${API_BASE_URL}/api/friends/requests/${profileId}`);
@@ -405,17 +426,26 @@ function ProfileContent() {
               </div>
             )}
             <div className="mt-5 flex flex-wrap gap-3">
-              <Button type="button" onClick={() => void saveProfile()}>Save changes</Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setIsAvatarDropzoneVisible((current) => !current)}
-              >
-                {isAvatarDropzoneVisible ? 'Close avatar picker' : 'Change avatar'}
-              </Button>
-            {/* <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()}>Change avatar</Button> */}
-              <input ref={fileInputRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setAvatarPreview(URL.createObjectURL(file)); void uploadAvatar(file); } }} />
-        	</div>
+                <Button type="button" onClick={() => void saveProfile()}>Save changes</Button>
+                <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => setIsAvatarDropzoneVisible((current) => !current)}
+                >
+                    {isAvatarDropzoneVisible ? 'Close avatar picker' : 'Change avatar'}
+                </Button>
+                {profile?.profile?.avatarUrl?.startsWith('/uploads/') && (
+                    <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => void deleteAvatar()}
+                    >
+                    Remove avatar
+                    </Button>
+                )}
+                {/* <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()}>Change avatar</Button> */}
+                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setAvatarPreview(URL.createObjectURL(file)); void uploadAvatar(file); } }} />
+            </div>
           </section>}
 
           {message && <p className="mt-5 text-sm text-emerald-300" role="status">{message}</p>}

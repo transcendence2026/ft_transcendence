@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { join } from 'path';
+import { unlink } from 'fs/promises';
 
 @Injectable()
 export class PostsService {
@@ -82,7 +84,7 @@ export class PostsService {
       include: { author: { select: { id: true, username: true } }, images: true },
     });
     await this.emitMentions(authorId, dto.content);
-    await this.notifyFriendsOfPost(authorId, post.id, 'post_created', 'Tu amigo ha publicado algo nuevo.');
+    await this.notifyFriendsOfPost(authorId, post.id, 'post_created', 'Your friend has created a new post.');
     return post;
   }
 
@@ -126,7 +128,7 @@ export class PostsService {
         senderId,
         receiverId: user.id,
         type: 'mention',
-        message: `Te han mencionado en una publicación.`,
+        message: `You have been mentioned in a post.`,
       });
     }
   }
@@ -176,19 +178,31 @@ export class PostsService {
     if (dto.content !== undefined) {
       await this.emitMentions(authorId, dto.content);
     }
-    await this.notifyFriendsOfPost(authorId, post.id, 'post_updated', 'Tu amigo ha actualizado una publicación.');
+    await this.notifyFriendsOfPost(authorId, post.id, 'post_updated', 'Your friend has updated a post.');
     return post;
   }
 
   async remove(id: string, authorId: string, role?: string) {
-    const post = await this.prisma.post.findUnique({ where: { id }, select: { authorId: true } });
+    // Load image URLs before deleting the post record.
+    const post = await this.prisma.post.findUnique({
+      where: { id },
+      include: { images: true },
+    });
     if (!post) throw new NotFoundException('Post not found');
     const isStaff = role === 'ADMIN' || role === 'MODERATOR';
     if (post.authorId !== authorId && !isStaff) {
       throw new ForbiddenException('You can only delete your own posts');
     }
     const deleted = await this.prisma.post.delete({ where: { id } });
-    await this.notifyFriendsOfPost(authorId, id, 'post_deleted', 'Tu amigo ha eliminado una publicación.');
+    // This enables deleting uploaded images when the post is removed.
+    for (const image of post.images) {
+      if (image.url.startsWith('/uploads/posts/')) {
+        const relativePath = image.url.replace(/^\/+/, '');
+        const fullPath = join(process.cwd(), relativePath);
+        await unlink(fullPath).catch(() => undefined);
+      }
+    }
+    await this.notifyFriendsOfPost(authorId, id, 'post_deleted', 'Your friend has deleted a post.');
     return deleted;
   }
 
