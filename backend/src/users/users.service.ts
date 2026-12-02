@@ -290,7 +290,7 @@ export class UsersService {
 
     const currentAvatarUrl = user.profile?.avatarUrl;
 
-    // Solo borramos el archivo si pertenece a /uploads/ (nunca los placeholders de public/)
+    // Only delete the files in /uploads/ (never the placeholders of public/)
     if (currentAvatarUrl && currentAvatarUrl.startsWith('/uploads/')) {
         const relativePath = currentAvatarUrl.replace(/^\/+/, '');
         const fullPath = join(process.cwd(), relativePath);

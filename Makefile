@@ -131,10 +131,10 @@ ps:
 
 clean:
 	@printf "Ollama model volume is external and will be preserved.\n"
-	@if [ -d proxy/certs ]; then \
-		rm -rf proxy/certs; \
-		printf "Self-signed certificate deleted\n"; \
-	fi
+# 	@if [ -d proxy/certs ]; then \
+# 		rm -rf proxy/certs; \
+# 		printf "Self-signed certificate deleted\n"; \
+# 	fi
 	
 	$(MONITORING) down -v --remove-orphans
 	$(COMPOSE) down -v --remove-orphans
