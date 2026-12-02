@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by aboussem, patquesa, adruz-to, ancanale, BelGarrido.*
+*This project has been created as part of the 42 curriculum by aboussem, patquesa, adruz-to, ancanale, anagarri.*
 
 # TasteSync
 

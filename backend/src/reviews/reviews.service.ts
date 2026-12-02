@@ -46,7 +46,7 @@ export class ReviewsService {
         authorId,
         review.id,
         'review_created',
-        `Tu amigo ha valorado ${review.dish.name}.`,
+        `Your friend reviewed ${review.dish.name}.`,
       );
       return review;
     } catch (error) {
@@ -67,7 +67,7 @@ export class ReviewsService {
       authorId,
       review.id,
       'review_updated',
-      `Tu amigo ha actualizado su valoración de ${review.dish.name}.`,
+      `Your friend updated their review of ${review.dish.name}.`,
     );
     return review;
   }
@@ -84,7 +84,7 @@ export class ReviewsService {
       authorId,
       id,
       'review_deleted',
-      `Tu amigo ha eliminado su valoración de ${review.dish.name}.`,
+      `Your friend deleted their review of ${review.dish.name}.`,
     );
     return deleted;
   }

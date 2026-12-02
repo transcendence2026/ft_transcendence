@@ -69,7 +69,7 @@ export const RgpdSettings: React.FC = () => {
       <section className="rounded-control border border-border bg-surface p-6">
         <h3 className="font-serif text-xl text-text">Data Portability</h3>
         <p className="mt-2 text-sm text-muted">
-          Download a complete JSON file containing your profile info, rated recipes, favorite dishes, and social activity stored in TasteSync.
+          Download a complete JSON file containing your profile info, dish reviews, favorite restaurants, and social activity stored in TasteSync.
         </p>
         <div className="mt-5">
           <Button type="button" onClick={() => void handleExportData()} disabled={isExporting}>
