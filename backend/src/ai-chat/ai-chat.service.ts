@@ -24,6 +24,7 @@ const MAX_TOOL_ROUNDS = 1;
 const MAX_TOOL_CALLS_PER_ROUND = 4;
 const MAX_RANKED_DISHES = 5;
 const MAX_SEARCH_RESULTS = 10;
+const MAX_STRUCTURED_REPLY_LENGTH = 4000;
 
 const MENU_TAG_ALIASES = [
   {
@@ -116,7 +117,7 @@ const MENU_TAG_ALIASES = [
 const MENU_REPLY_FORMAT = {
   type: 'object',
   properties: {
-    reply: { type: 'string', maxLength: 1000 },
+    reply: { type: 'string', maxLength: MAX_STRUCTURED_REPLY_LENGTH },
   },
   required: ['reply'],
   additionalProperties: false,

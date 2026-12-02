@@ -150,7 +150,12 @@ describe('AiChatService', () => {
 
     const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(requestBody.tools).toBeUndefined();
-    expect(requestBody.format).toMatchObject({ type: 'object' });
+    expect(requestBody.format).toMatchObject({
+      type: 'object',
+      properties: {
+        reply: { type: 'string', maxLength: 4000 },
+      },
+    });
     expect(menuTools.searchMenu).not.toHaveBeenCalled();
     expect(menuTools.getCheapestDishes).not.toHaveBeenCalled();
     expect(menuTools.getTopRatedDishes).not.toHaveBeenCalled();
