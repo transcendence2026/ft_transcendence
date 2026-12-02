@@ -88,7 +88,7 @@
     const client: StressClient = { socket, token, messages: [] };
     socket.on('message', (raw) => client.messages.push(raw.toString()));
     await waitForOpen(socket);
-    await waitForMessage(client, (message) => message === 'Bienvenido al WebSocket !', 'WebSocket authentication');
+    await waitForMessage(client, (message) => message === 'WebSocket connection established', 'WebSocket authentication');
     return client;
   }
 
