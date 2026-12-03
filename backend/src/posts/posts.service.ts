@@ -89,15 +89,25 @@ export class PostsService {
   }
 
   async createComment(postId: string, authorId: string, content: string) {
-    await this.assertCanViewPost(postId, authorId);
+    const postAuthorId = await this.assertCanViewPost(postId, authorId);
     const trimmedContent = content.trim();
     if (!trimmedContent) throw new BadRequestException('A comment cannot be blank');
-    return this.prisma.postComment.create({
+    const comment = await this.prisma.postComment.create({
       data: { postId, authorId, content: trimmedContent },
       include: {
         author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
       },
     });
+    if (postAuthorId !== authorId) {
+      await this.eventEmitter.emitAsync('notification.create', {
+        senderId: authorId,
+        receiverId: postAuthorId,
+        type: 'comment',
+        message: `${comment.author.username} commented on your post.`,
+        requestId: postId,
+      });
+    }
+    return comment;
   }
 
   async create(authorId: string, dto: CreatePostDto) {
@@ -241,13 +251,13 @@ export class PostsService {
     if (post.authorId !== authorId) throw new ForbiddenException('You can only edit your own posts');
   }
 
-  private async assertCanViewPost(postId: string, viewerId: string) {
+  private async assertCanViewPost(postId: string, viewerId: string): Promise<string> {
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
       select: { authorId: true, author: { select: { isPrivate: true } } },
     });
     if (!post) throw new NotFoundException('Post not found');
-    if (post.authorId === viewerId || !post.author.isPrivate) return;
+    if (post.authorId === viewerId || !post.author.isPrivate) return post.authorId;
 
     const friendship = await this.prisma.friendship.findFirst({
       where: {
@@ -260,6 +270,7 @@ export class PostsService {
       select: { id: true },
     });
     if (!friendship) throw new ForbiddenException('You cannot view comments on this post');
+    return post.authorId;
   }
 
   private assertPostImageUrl(url: string) {
