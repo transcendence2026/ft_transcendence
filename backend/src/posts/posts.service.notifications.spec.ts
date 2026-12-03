@@ -2,30 +2,36 @@ import { jest } from '@jest/globals';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PostsService } from './posts.service.js';
 
+function asyncMock<T>() {
+  return jest.fn<(...args: unknown[]) => Promise<T>>();
+}
+
 describe('PostsService notifications', () => {
   it('notifies accepted friends when a post is created', async () => {
+    const created = {
+      id: 'post-1',
+      title: 'Hello',
+      content: 'world',
+      authorId: 'author-1',
+      author: { id: 'author-1', username: 'author' },
+      images: [],
+    };
+    const friendships = [
+      { senderId: 'author-1', receiverId: 'friend-1' },
+      { senderId: 'friend-2', receiverId: 'author-1' },
+    ];
     const prisma = {
       post: {
-        create: jest.fn().mockResolvedValue({
-          id: 'post-1',
-          title: 'Hello',
-          content: 'world',
-          authorId: 'author-1',
-          author: { id: 'author-1', username: 'author' },
-          images: [],
-        }),
+        create: asyncMock<typeof created>().mockResolvedValue(created),
       },
       user: {
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: asyncMock<unknown[]>().mockResolvedValue([]),
       },
       friendship: {
-        findMany: jest.fn().mockResolvedValue([
-          { senderId: 'author-1', receiverId: 'friend-1' },
-          { senderId: 'friend-2', receiverId: 'author-1' },
-        ]),
+        findMany: asyncMock<typeof friendships>().mockResolvedValue(friendships),
       },
     };
-    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
+    const eventEmitter = { emitAsync: asyncMock<unknown[]>().mockResolvedValue([]) };
     const service = new PostsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.create('author-1', { title: 'Hello', content: 'world' });
