@@ -35,7 +35,7 @@ services:
       # Persist database data across container recreations.
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d transcendence"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-transcendence}"]
       # Backend startup waits for PostgreSQL to accept connections.
       interval: 5s
       timeout: 5s
@@ -47,7 +47,7 @@ services:
       context: ./backend
     environment:
       PORT: 3000
-      DATABASE_URL: ${DATABASE_URL:-postgresql://postgres:postgrespassword@db:5432/transcendence?schema=public}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@db:5432/${POSTGRES_DB:-transcendence}?schema=public}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       BACKEND_URL: ${BACKEND_URL:-http://localhost:3000}
@@ -62,8 +62,8 @@ services:
       # The backend can access the database and receive traffic from the proxy.
       - backend-net
       - proxy-net
-      - shared
       - ai-net
+      - shared
     expose:
       # Expose port 3000 only to other services, not directly to the host.
       - "3000"
@@ -107,10 +107,10 @@ services:
     # Automated pg_dump loop (default: once per day). Manual: make backup
     image: postgres:15-alpine
     environment:
-      PGPASSWORD: postgrespassword
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
       PGHOST: db
-      PGUSER: postgres
-      PGDATABASE: transcendence
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGDATABASE: ${POSTGRES_DB:-transcendence}
       BACKUP_DIR: /backups
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
       BACKUP_KEEP_COUNT: ${BACKUP_KEEP_COUNT:-14}
@@ -133,10 +133,10 @@ networks:
   backend-net:
     driver: bridge
     internal: true
-  shared:
   # Private to the backend and model service; not published to the host.
   ai-net:
     driver: bridge
+  shared:
 
 volumes:
   # Named volumes preserve state and dependencies between container restarts.

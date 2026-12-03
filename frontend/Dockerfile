@@ -1,4 +1,4 @@
-# ETAPA 1: Construcción (Vite compila el frontend estático)
+# STAGE 1: Build (Vite compiles the static frontend)
 FROM node:22-alpine AS build
 
 WORKDIR /app
@@ -8,13 +8,13 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# ETAPA 2: Servidor Web Estático (Nginx de producción)
+# STAGE 2: Static web server (production Nginx)
 FROM nginx:alpine
 
-# Copiamos la carpeta dist generada en la Etapa 1
+# Copy the dist directory generated in Stage 1
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Copiamos la configuración de Nginx con SSL y PWA
+# Copy the Nginx configuration with SSL and PWA
 COPY nginx.conf /etc/nginx/nginx.conf
 
 EXPOSE 80

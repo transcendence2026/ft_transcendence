@@ -96,6 +96,7 @@ export class UsersService {
         },
         reviews: {
           include: { dish: { include: { restaurant: true, tags: true } } },
+          orderBy: { createdAt: 'desc' },
         },
       },
     });
@@ -150,7 +151,7 @@ export class UsersService {
           bio: null,
         },
         friendship: relationship,
-        favoriteDishes: [],
+        dishReviews: [],
         favoriteRestaurants: [],
         stats: null,
       };
@@ -166,15 +167,14 @@ export class UsersService {
       createdAt: user.createdAt,
       profile: user.profile,
       friendship: relationship,
-      favoriteDishes: user.reviews
-        .sort((first, second) => second.rating - first.rating)
-        .slice(0, 3)
-        .map((review) => ({
-        id: review.dish.id,
+      dishReviews: user.reviews.map((review) => ({
+        id: review.id,
         name: review.dish.name,
+        restaurantId: review.dish.restaurant.id,
         restaurant: review.dish.restaurant.name,
         cuisine: review.dish.restaurant.cuisine,
         rating: review.rating,
+        comment: review.comment,
       })),
       favoriteRestaurants: user.favoriteRestaurants.map((favorite) => ({
         id: favorite.restaurant.id,

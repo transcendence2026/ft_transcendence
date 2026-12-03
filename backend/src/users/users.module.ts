@@ -5,9 +5,9 @@ import { AuthModule } from '../auth/auth.module.js';
 import { GastronomicJournalService } from './gastronomic-journal.service.js';
 
 @Module({
-  imports: [AuthModule],        // 1. Módulo externo que este módulo necesita consumir
-  controllers: [UsersController], // 2. Controladores que escuchan peticiones HTTP
-  providers: [UsersService, GastronomicJournalService],     // 3. Servicios con la lógica de negocio y base de datos
-  exports: [UsersService],        // 4. (Opcional) Exporta el servicio si otros módulos lo necesitan
+  imports: [AuthModule],        // 1. External module this module depends on
+  controllers: [UsersController], // 2. Controllers that handle HTTP requests
+  providers: [UsersService, GastronomicJournalService],     // 3. Services containing business and database logic
+  exports: [UsersService],        // 4. (Optional) Export the service if other modules need it
 })
 export class UsersModule {}

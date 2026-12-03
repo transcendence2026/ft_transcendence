@@ -33,5 +33,3 @@ export function Avatar({ name, src, presence, size = 'md', className }: AvatarPr
     </div>
   );
 }
-
-

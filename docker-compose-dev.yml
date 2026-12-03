@@ -38,6 +38,9 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+    networks:
+      - default
+      - shared
     ports:
       - "3000:3000"
     command: sh -c "npm install --include=dev && npm run db:push && npm run start:dev"
@@ -91,3 +94,6 @@ volumes:
   ollama_models:
     external: true
     name: ft_transcendence_ollama_models
+
+networks:
+  shared:

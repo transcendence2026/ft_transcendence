@@ -1,9 +1,9 @@
 import { Global, Module } from '@nestjs/common';
 import { PrismaService } from './prisma.service.js';
 
-//@Global Convierte a PrismaModule en un módulo global.
-//pasa a estar disponible automáticax en todos los demás módulos (como AuthModule, UsersModule, etc.)
-//sin necesidad de tener que importarlo explícitamente en cada uno de ellos.
+//@Global turns PrismaModule into a global module.
+//It is automatically available in all other modules (such as AuthModule, UsersModule, etc.)
+//without needing to import it explicitly into each one.
 @Global()
 @Module({
   providers: [PrismaService],

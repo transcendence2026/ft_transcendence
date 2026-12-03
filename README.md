@@ -1,4 +1,4 @@
-*This project has been created as part of the 42 curriculum by aboussem, patquesa, adruz-to, ancanale, BelGarrido.*
+*This project has been created as part of the 42 curriculum by aboussem, patquesa, adruz-to, ancanale, anagarri.*
 
 # TasteSync
 
@@ -30,13 +30,26 @@ Key features:
 make up
 ```
 
-This builds and starts PostgreSQL, NestJS backend, Nginx (static frontend + TLS), and the monitoring stack. Certificates are generated automatically if missing.
+This builds and starts PostgreSQL, the NestJS backend, Nginx (static frontend + TLS), Ollama, and monitoring. Certificates are generated automatically if missing. NVIDIA Docker support is enabled automatically when available. `make up` does not seed or erase demo data; run `make seed` explicitly if needed.
 
 - App (HTTPS): https://localhost:8443 (accept the self-signed certificate warning)
 - App (HTTP, PWA-friendly local eval): http://localhost:8080
 - Grafana/Prometheus: see `monitoring/` (started by `make monitor` / included in `make up`)
 
-Note: HTTP on `:8080` intentionally does **not** force-redirect to HTTPS so the PWA can be tested without self-signed certificate blocking. Prefer HTTPS for subject evaluation when demonstrating browser→backend TLS.
+#### PWA & Local HTTPS Certificate Setup
+
+Because the production stack serves traffic over HTTPS using a locally generated self-signed certificate (`proxy/certs/selfsigned.crt`), Chromium isolates TLS verification for installed PWAs. Without trusting the local certificate, the browser blocks Service Worker offline caching and shows a certificate warning when returning from external 42 OAuth redirects (`https://localhost:8443/api/auth/oauth/42/callback`).
+
+To test the full PWA (installability, offline mode, and 42 OAuth login) over `https://localhost:8443` without warnings:
+
+1. Run `make up` (generates `proxy/certs/selfsigned.crt` if missing).
+2. Open Google Chrome and navigate to `chrome://certificate-manager`.
+3. Go to **Local certificates** → **Custom** → **Installed by you**.
+4. Under **Trusted Certificates**, click **Import** and select `proxy/certs/selfsigned.crt`.
+5. Restart Chrome completely before opening `https://localhost:8443` and installing the PWA.
+
+Note: `http://localhost:8080` is also kept open for basic local PWA testing without HTTPS, though 42 OAuth callbacks default to HTTPS `:8443`. Running `make clean` removes `proxy/certs/`, so a newly generated certificate must be re-imported on the next `make up`.
+
 
 ### Seed demo data (optional, destructive to seed rows)
 ```sh
@@ -50,14 +63,14 @@ Default seeded users use password `Password123!` and emails like `*@tastesync.de
 make up COMPOSE_FILE=docker-compose-dev.yml
 ```
 
-Dev stack exposes the Vite frontend (typically http://localhost:8080) with hot reload. Prefer the prod Compose file for evaluation (HTTPS + single public entry).
+The development stack exposes the Vite frontend (typically http://localhost:8080) with hot reload and also starts monitoring. Prefer the production Compose file for evaluation (HTTPS + single public entry).
 
 ### Useful commands
 ```sh
 make logs
 make ps
 make down
-make clean          # tear down volumes + certs
+make clean          # tear down app/monitoring volumes + certs; preserve Ollama models
 make monitor        # monitoring only
 make monitor-down
 ```
