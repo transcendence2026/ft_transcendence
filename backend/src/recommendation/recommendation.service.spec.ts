@@ -219,6 +219,41 @@ describe('RecommendationService', () => {
 	});
 
 	describe('getSimilarFriends', () => {
+		describe('getValidFriends', () => {
+			it('returns only unique accepted friends with preferences and no block', async () => {
+				prisma.friendship.findMany.mockResolvedValue([
+					{ senderId: 'u1', receiverId: 'f1' },
+					{ senderId: 'f1', receiverId: 'u1' },
+					{ senderId: 'u1', receiverId: 'f2' },
+					{ senderId: 'u1', receiverId: 'u1' },
+				]);
+				prisma.block.findMany.mockResolvedValue([
+					{ blockerId: 'u1', blockedId: 'f2' },
+				]);
+				prisma.user.findMany.mockResolvedValue([
+					{ id: 'f1', username: 'friend', preference: userPref },
+				]);
+
+				const result = await service.getValidFriends('u1');
+
+				expect(result).toEqual([
+					{ id: 'f1', username: 'friend', preference: userPref },
+				]);
+			});
+
+			it('does not include users with no preference', async () => {
+				prisma.friendship.findMany.mockResolvedValue([
+					{ senderId: 'u1', receiverId: 'f1' },
+				]);
+				prisma.block.findMany.mockResolvedValue([]);
+				prisma.user.findMany.mockResolvedValue([
+					{ id: 'f1', username: 'friend', preference: null },
+				]);
+
+				expect(await service.getValidFriends('u1')).toEqual([]);
+			});
+		});
+
 		it('returns [] when the user has no preference', async () => {
 			prisma.preference.findUnique.mockResolvedValue(null);
 

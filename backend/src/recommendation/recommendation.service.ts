@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { PreferenceVectorizer } from './preference-vectorizer.js';
+import { PreferenceVectorizer, type PreferenceInput } from './preference-vectorizer.js';
 import { cosineSimilarity } from './cosine-similarity.js';
 import { DISH_INCLUDE } from './dish-with-relations.js';
 import { VectorCacheService } from './vector-cache.service.js';
@@ -20,6 +20,13 @@ export interface SimilarFriend {
 	id: string;
 	username: string;
 	score: number;
+	vector: number[];
+}
+
+export interface ValidFriend {
+	id: string;
+	username: string;
+	preference: PreferenceInput;
 }
 
 // Weight of the prior in the Bayesian average: a dish needs about this many
@@ -125,13 +132,8 @@ export class RecommendationService {
     });
   }
 
-  /** Accepted friends ranked by taste similarity (blocked users excluded). */
-  async getSimilarFriends(userId: string, limit = 5): Promise<SimilarFriend[]> {
-    const preference = await this.prisma.preference.findUnique({ where: { userId } });
-    if (!preference) return [];
-
-    const userVector = PreferenceVectorizer.toVector(preference);
-
+  /** Valid friends for recommendations: accepted friendship, preference, and no block in either direction. */
+  async getValidFriends(userId: string): Promise<ValidFriend[]> {
     const [friendships, blocks] = await Promise.all([
       this.prisma.friendship.findMany({
         where: { status: 'ACCEPTED', OR: [{ senderId: userId }, { receiverId: userId }] },
@@ -147,9 +149,10 @@ export class RecommendationService {
     const blockedIds = new Set(
       blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId)),
     );
-    const friendIds = friendships
+    const friendIds = [...new Set(friendships
       .map((f) => (f.senderId === userId ? f.receiverId : f.senderId))
-      .filter((id) => !blockedIds.has(id));
+      .filter((id) => id !== userId && !blockedIds.has(id)))];
+
     if (friendIds.length === 0) return [];
 
     const friends = await this.prisma.user.findMany({
@@ -158,15 +161,39 @@ export class RecommendationService {
     });
 
     return friends
-      .flatMap((f) =>
-        f.preference
+      .flatMap((friend) =>
+        friend.preference
           ? [{
-              id: f.id,
-              username: f.username,
-              score: Number(
-                cosineSimilarity(userVector, PreferenceVectorizer.toVector(f.preference)).toFixed(4),
-              ),
+              id: friend.id,
+              username: friend.username,
+              preference: friend.preference,
             }]
+          : [],
+      );
+  }
+
+  /** Accepted friends ranked by taste similarity (blocked users and users without preferences excluded). */
+  async getSimilarFriends(userId: string, limit = 5): Promise<SimilarFriend[]> {
+    const preference = await this.prisma.preference.findUnique({ where: { userId } });
+    if (!preference) return [];
+
+    const userVector = PreferenceVectorizer.toVector(preference);
+    const friends = await this.getValidFriends(userId);
+
+    return friends
+      .flatMap((friend) =>
+        friend.preference
+          ? (() => {
+              const vector = PreferenceVectorizer.toVector(friend.preference);
+              return [{
+                id: friend.id,
+                username: friend.username,
+                vector,
+                score: Number(
+                  cosineSimilarity(userVector, vector).toFixed(4),
+                ),
+              }];
+            })()
           : [],
       )
       .sort((a, b) => b.score - a.score)
