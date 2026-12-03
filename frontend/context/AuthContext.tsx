@@ -154,6 +154,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         } catch (err) {
             console.error('Error during logout:', err);
         } finally {
+            if ('caches' in window) {
+                await caches.delete('api-offline-cache');
+            }
             setUser(null);
             // Replace the location to prevent going back.
             //window.location.replace('/login');
