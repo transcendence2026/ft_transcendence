@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from './Avatar';
-import { Badge } from './Badge';
+//import { Badge } from './Badge';
 import { Button } from './Button';
 import { useAuth } from '../../context/AuthContext';
 
@@ -139,7 +139,7 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" className="truncate text-left text-sm font-semibold text-text-strong hover:text-primary-soft" onClick={() => navigate(`/profile/${post.author.id}`)}>{post.author.username}</button>
-              <Badge tone="muted">{isPlaceholder ? 'welcome' : post.title.split(' ')[0]}</Badge>
+              {/* <Badge tone="muted">{isPlaceholder ? 'welcome' : post.title.split(' ')[0]}</Badge> */}
             </div>
             <p className="mt-1 text-xs text-muted">@{post.author.username} <span className="px-1">·</span> {formatDate(post.createdAt)}</p>
           </div>
