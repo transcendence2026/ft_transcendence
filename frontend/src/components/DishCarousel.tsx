@@ -102,7 +102,7 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 									<span className="shrink-0 text-xs text-[#fabc4d]">
 										{dish.source === 'top-rated'
 											? `★ ${(dish.score * 5).toFixed(1)}`
-											: `${Math.round(dish.score * 100)}% afín`}
+											: `${Math.round(dish.score * 100)}% match`}
 									</span>
 								</div>
 								<p className="mt-1 text-xs text-[#a88a83]">

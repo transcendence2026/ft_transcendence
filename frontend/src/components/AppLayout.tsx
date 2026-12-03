@@ -10,11 +10,12 @@ import {
   MessageCircle,
   Search,
   UserRound,
-  Wine,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import {
   getNotificationDestination,
+  getNotificationMessage,
+  getNotificationTypeLabel,
   useNotification,
 } from "../../context/NotificationContext";
 
@@ -28,7 +29,6 @@ const API_BASE_URL =
 const NAV_ITEMS = [
   { id: "flux", label: "HOME", icon: Compass, href: "/dashboard" },
   { id: "curiosities", label: "EXPLORE", icon: Search, href: "/discover" },
-  { id: "cave", label: "RESERVATIONS & WINE CELLAR", icon: Wine, href: "/reservations" },
   { id: "salons", label: "MESSAGES", icon: MessageCircle, href: "/chat" },
   { id: "atelier", label: "NOTIFICATIONS", icon: Bell, href: "/notifications" },
 ];
@@ -113,7 +113,7 @@ export default function AppLayout({
               <p className="text-[10px] font-bold tracking-[1.8px] text-[#fabc4d] uppercase">
                 New notification
               </p>
-              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{toastNotification.message}</p>
+              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{getNotificationMessage(toastNotification)}</p>
               <p className="mt-2 text-[10px] tracking-[1px] text-[#a88a83] uppercase">
                 {toastNotification.type === "message"
                   ? "View conversation"
@@ -184,7 +184,7 @@ export default function AppLayout({
               <div>
                 <p className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">TasteSync</p>
                 <p className="text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-                  RESTAURANT & RESERVATIONS
+                  RESTAURANT & DISHES
                 </p>
               </div>
             </div>
@@ -265,9 +265,9 @@ export default function AppLayout({
                           }}
                           className={`border-b border-white/5 px-1 py-3 last:border-0 ${item.read ? "opacity-60" : ""}`}
                         >
-                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{item.message}</span>
+                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
                           <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
-                            {item.type}
+                            {getNotificationTypeLabel(item.type)}
                           </p>
                         </button>
                       ))

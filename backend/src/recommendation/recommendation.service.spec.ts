@@ -6,20 +6,37 @@ jest.mock('../prisma/prisma.service', () => ({
 }));
 
 import { jest } from '@jest/globals';
-import { Test, TestingModule } from '@nestjs/testing';
 import { RecommendationService } from "./recommendation.service.js";
-import { PrismaService } from '../prisma/prisma.service.js';
 import { VectorCacheService } from "./vector-cache.service.js";
+
+type MockDish = {
+	id: string;
+	name: string;
+	description: string | null;
+	price: number;
+	restaurant: { id: string; name: string; cuisine: string; priceRange: number };
+	tags: { name: string }[];
+};
+
+function asyncMock<T>() {
+	return jest.fn<(...args: unknown[]) => Promise<T>>();
+}
 
 // Minimal PrismaService mock: only the calls the service makes
 function createPrismaMock() {
 	return {
-		preference: { findUnique: jest.fn() },
-		review: { findMany: jest.fn(), groupBy: jest.fn(), aggregate:jest.fn() },
-		dish: { findMany: jest.fn() },
-		friendship: { findMany: jest.fn() },
-		block: { findMany: jest.fn() },
-		user: { findMany: jest.fn() },
+		preference: { findUnique: asyncMock<typeof userPref | null>() },
+		review: {
+			findMany: asyncMock<{ dishId: string }[]>(),
+			groupBy: asyncMock<{ dishId: string; _avg: { rating: number | null }; _count: { rating: number } }[]>(),
+			aggregate: asyncMock<{ _avg: { rating: number | null } }>(),
+		},
+		dish: { findMany: asyncMock<MockDish[]>() },
+		friendship: { findMany: asyncMock<{ senderId: string; receiverId: string }[]>() },
+		block: { findMany: asyncMock<{ blockerId: string; blockedId: string }[]>() },
+		user: {
+			findMany: asyncMock<{ id: string; username: string; preference: typeof userPref | null }[]>(),
+		},
 	};
 }
 
@@ -64,11 +81,11 @@ describe('RecommendationService', () => {
 	describe('getDishRecommendations', () => {
 		it('returns top-rated or fallback dishes when the user has no preference', async () => {
 			jest.spyOn(prisma.preference, 'findUnique').mockResolvedValue(null);
-			jest.spyOn(prisma.review, 'aggregate').mockResolvedValue({ _avg: { rating: 5 } } as any);
+			jest.spyOn(prisma.review, 'aggregate').mockResolvedValue({ _avg: { rating: 5 } });
 			jest.spyOn(prisma.review, 'groupBy').mockResolvedValue([]);
 			jest.spyOn(prisma.dish, 'findMany').mockResolvedValue([
 				{ id: 'd1', name: 'Dish 1', description: null, price: 10, restaurant: { id: 'r1', name: 'Rest 1', cuisine: 'ITALIAN', priceRange: 2 }, tags: [] },
-			] as any);
+			]);
 
 			const result = await service.getDishRecommendations('u1', 1);
 

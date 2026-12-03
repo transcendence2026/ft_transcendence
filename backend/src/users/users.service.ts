@@ -2,8 +2,18 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Role } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
+import { join } from 'path';
+import { unlink } from 'fs/promises';
 import { AdminUpdateUserDto } from './dto/admin-update-user.dto.js';
 
+const DEFAULT_AVATARS = ['/imgPlaceholder1.png', '/imgPlaceholder2.png'];
+
+function getDefaultAvatar(seedValue: string): string {
+  const hash = seedValue
+    .split('')
+    .reduce((acc, char) => acc + char.charCodeAt(0), 0);
+  return DEFAULT_AVATARS[hash % DEFAULT_AVATARS.length];
+}
 
 @Injectable()
 export class UsersService {
@@ -96,6 +106,7 @@ export class UsersService {
         },
         reviews: {
           include: { dish: { include: { restaurant: true, tags: true } } },
+          orderBy: { createdAt: 'desc' },
         },
       },
     });
@@ -150,7 +161,7 @@ export class UsersService {
           bio: null,
         },
         friendship: relationship,
-        favoriteDishes: [],
+        dishReviews: [],
         favoriteRestaurants: [],
         stats: null,
       };
@@ -166,15 +177,14 @@ export class UsersService {
       createdAt: user.createdAt,
       profile: user.profile,
       friendship: relationship,
-      favoriteDishes: user.reviews
-        .sort((first, second) => second.rating - first.rating)
-        .slice(0, 3)
-        .map((review) => ({
-        id: review.dish.id,
+      dishReviews: user.reviews.map((review) => ({
+        id: review.id,
         name: review.dish.name,
+        restaurantId: review.dish.restaurant.id,
         restaurant: review.dish.restaurant.name,
         cuisine: review.dish.restaurant.cuisine,
         rating: review.rating,
+        comment: review.comment,
       })),
       favoriteRestaurants: user.favoriteRestaurants.map((favorite) => ({
         id: favorite.restaurant.id,
@@ -267,6 +277,50 @@ export class UsersService {
 
     return updatedUser;
   }
+
+  async deleteAvatar(userId: string) {
+    const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        include: { profile: true },
+    });
+
+    if (!user) {
+        throw new NotFoundException('User not found');
+    }
+
+    const currentAvatarUrl = user.profile?.avatarUrl;
+
+    // Only delete the files in /uploads/ (never the placeholders of public/)
+    if (currentAvatarUrl && currentAvatarUrl.startsWith('/uploads/')) {
+        const relativePath = currentAvatarUrl.replace(/^\/+/, '');
+        const fullPath = join(process.cwd(), relativePath);
+        await unlink(fullPath).catch(() => undefined);
+    }
+
+    const placeholderUrl = getDefaultAvatar(user.email || user.username);
+
+    const updatedProfile = await this.prisma.profile.upsert({
+        where: { userId: user.id },
+        update: { avatarUrl: placeholderUrl },
+        create: {
+        userId: user.id,
+        avatarUrl: placeholderUrl,
+        },
+    });
+
+    return {
+        url: placeholderUrl,
+        profile: updatedProfile,
+        user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        avatarUrl: updatedProfile.avatarUrl,
+        profile: updatedProfile,
+        },
+    };
+    }
+
   // Block module methods
   async getBlockedUsers(userId: string) {
     const blocks = await this.prisma.block.findMany({

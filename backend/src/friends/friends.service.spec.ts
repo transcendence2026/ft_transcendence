@@ -3,9 +3,20 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FriendshipStatus } from '@prisma/client';
 import { FriendsService } from './friends.service.js';
 
+type FriendshipMock = {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  status: FriendshipStatus;
+};
+
+function asyncMock<T>() {
+  return jest.fn<(...args: unknown[]) => Promise<T>>();
+}
+
 describe('FriendsService notifications', () => {
   it('notifies the requester when their request is accepted', async () => {
-    const request = {
+    const request: FriendshipMock = {
       id: 'request-1',
       senderId: 'requester-1',
       receiverId: 'accepter-1',
@@ -13,8 +24,8 @@ describe('FriendsService notifications', () => {
     };
     const prisma = {
       friendship: {
-        findUnique: jest.fn().mockResolvedValue(request),
-        update: jest.fn().mockResolvedValue({
+        findUnique: asyncMock<FriendshipMock | null>().mockResolvedValue(request),
+        update: asyncMock<FriendshipMock>().mockResolvedValue({
           ...request,
           status: FriendshipStatus.ACCEPTED,
         }),
