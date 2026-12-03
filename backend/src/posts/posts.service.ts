@@ -39,7 +39,11 @@ export class PostsService {
       where: authorId ? { AND: [visiblePosts, { authorId }] } : visiblePosts,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       take: limit + 1,
-      include: { author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } }, images: true },
+      include: {
+        author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+        images: true,
+        _count: { select: { comments: true } },
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const hasMore = posts.length > limit;
@@ -47,6 +51,7 @@ export class PostsService {
     return {
       items: items.map((post) => ({
         ...post,
+        commentCount: post._count.comments,
         friendship: post.author.id === viewerId
           ? { status: 'SELF', requestId: null }
           : friendships.find((friendship) => friendship.senderId === post.author.id || friendship.receiverId === post.author.id)
@@ -68,6 +73,31 @@ export class PostsService {
     });
     if (!post) throw new NotFoundException('Post not found');
     return post;
+  }
+
+  async findComments(postId: string, viewerId: string) {
+    await this.assertCanViewPost(postId, viewerId);
+    const comments = await this.prisma.postComment.findMany({
+      where: { postId },
+      include: {
+        author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return comments.reverse();
+  }
+
+  async createComment(postId: string, authorId: string, content: string) {
+    await this.assertCanViewPost(postId, authorId);
+    const trimmedContent = content.trim();
+    if (!trimmedContent) throw new BadRequestException('A comment cannot be blank');
+    return this.prisma.postComment.create({
+      data: { postId, authorId, content: trimmedContent },
+      include: {
+        author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+      },
+    });
   }
 
   async create(authorId: string, dto: CreatePostDto) {
@@ -209,6 +239,27 @@ export class PostsService {
     const post = await this.prisma.post.findUnique({ where: { id }, select: { authorId: true } });
     if (!post) throw new NotFoundException('Post not found');
     if (post.authorId !== authorId) throw new ForbiddenException('You can only edit your own posts');
+  }
+
+  private async assertCanViewPost(postId: string, viewerId: string) {
+    const post = await this.prisma.post.findUnique({
+      where: { id: postId },
+      select: { authorId: true, author: { select: { isPrivate: true } } },
+    });
+    if (!post) throw new NotFoundException('Post not found');
+    if (post.authorId === viewerId || !post.author.isPrivate) return;
+
+    const friendship = await this.prisma.friendship.findFirst({
+      where: {
+        status: 'ACCEPTED',
+        OR: [
+          { senderId: viewerId, receiverId: post.authorId },
+          { senderId: post.authorId, receiverId: viewerId },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!friendship) throw new ForbiddenException('You cannot view comments on this post');
   }
 
   private assertPostImageUrl(url: string) {
