@@ -31,7 +31,7 @@ describe('FriendsService notifications', () => {
         }),
       },
     };
-    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
+    const eventEmitter = { emitAsync: asyncMock<unknown[]>().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.acceptRequest('request-1', 'accepter-1');
@@ -53,14 +53,14 @@ describe('FriendsService notifications', () => {
     };
     const prisma = {
       friendship: {
-        findUnique: jest.fn().mockResolvedValue(request),
-        update: jest.fn().mockResolvedValue({
+        findUnique: asyncMock<FriendshipMock | null>().mockResolvedValue(request),
+        update: asyncMock<FriendshipMock>().mockResolvedValue({
           ...request,
           status: FriendshipStatus.DECLINED,
         }),
       },
     };
-    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
+    const eventEmitter = { emitAsync: asyncMock<unknown[]>().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.rejectRequest('request-2', 'rejecter-1');
@@ -83,11 +83,11 @@ describe('FriendsService notifications', () => {
     };
     const prisma = {
       friendship: {
-        findUnique: jest.fn().mockResolvedValue(request),
-        delete: jest.fn().mockResolvedValue(request),
+        findUnique: asyncMock<typeof request>().mockResolvedValue(request),
+        delete: asyncMock<typeof request>().mockResolvedValue(request),
       },
     };
-    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
+    const eventEmitter = { emitAsync: asyncMock<unknown[]>().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.cancelRequest('request-3', 'sender-1');
@@ -110,11 +110,11 @@ describe('FriendsService notifications', () => {
     };
     const prisma = {
       friendship: {
-        findFirst: jest.fn().mockResolvedValue(friendship),
-        delete: jest.fn().mockResolvedValue(friendship),
+        findFirst: asyncMock<typeof friendship>().mockResolvedValue(friendship),
+        delete: asyncMock<typeof friendship>().mockResolvedValue(friendship),
       },
     };
-    const eventEmitter = { emitAsync: jest.fn().mockResolvedValue([]) };
+    const eventEmitter = { emitAsync: asyncMock<unknown[]>().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
     await service.removeFriend('user-2', 'user-1');
