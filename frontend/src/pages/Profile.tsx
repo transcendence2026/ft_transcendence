@@ -101,6 +101,8 @@ function ProfileContent() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [pendingAvatar, setPendingAvatar] = useState<File | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [friendship, setFriendship] = useState<ProfileData['friendship'] | null>(null);
   const [incomingRequests, setIncomingRequests] = useState<FriendRequest[]>([]);
   const [friends, setFriends] = useState<FriendSummary[]>([]);
@@ -111,11 +113,15 @@ function ProfileContent() {
   const [profilePostsHasMore, setProfilePostsHasMore] = useState(true);
   const [profilePostsLoading, setProfilePostsLoading] = useState(false);
   const profilePostsEndRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isAvatarDropzoneVisible, setIsAvatarDropzoneVisible] = useState(false);
   const [isExportingJournal, setIsExportingJournal] = useState(false);
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
   const [blockedUsers, setBlockedUsers] = useState<BlockedUserItem[]>([]);
+
+  useEffect(() => {
+    if (!avatarPreview) return;
+    return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
 
   useEffect(() => {
     if (authLoading || (!id && !user?.id)) return;
@@ -191,34 +197,45 @@ function ProfileContent() {
   }, [activeTab, profileId, profilePostsCursor, profilePostsHasMore, profilePostsLoading, isLockedPrivateProfile]);
 
   const saveProfile = async () => {
+    setIsSavingProfile(true);
+    setError(null);
     try {
       const { data } = await axios.patch<ProfileData>(`${API_BASE_URL}/api/users/me`, form);
       setProfile(data);
+
+      if (pendingAvatar) {
+        try {
+          const updatedAvatarProfile = await uploadAvatar(pendingAvatar);
+          setProfile((current) => current
+            ? { ...current, profile: updatedAvatarProfile ?? current.profile }
+            : current);
+          await refreshUser();
+          setPendingAvatar(null);
+          setAvatarPreview(null);
+          setIsAvatarDropzoneVisible(false);
+        } catch {
+          setError('Profile was saved, but the avatar could not be uploaded. Please try again.');
+          return;
+        }
+      }
+
       setIsEditing(false);
-      setMessage('Profile updated.');
-      setError(null);
+      setMessage(pendingAvatar ? 'Profile and avatar updated.' : 'Profile updated.');
     } catch (saveError) {
       setError(axios.isAxiosError(saveError)
         ? saveError.response?.data?.message ?? 'Profile could not be updated.'
         : 'Profile could not be updated.');
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
-  const uploadAvatar = async (file: File) => {
+  const uploadAvatar = async (file: File): Promise<ProfileData['profile'] | null> => {
     const data = new FormData();
     data.append('file', file);
 
-    try {
-      const response = await axios.post<{ user?: { profile?: ProfileData['profile'] }; profile?: ProfileData['profile'] }>(`${API_BASE_URL}/api/users/avatar`, data);
-      const updatedProfile = response.data.user?.profile ?? response.data.profile;
-      setProfile((current) => current ? { ...current, profile: updatedProfile ?? current.profile } : current);
-      await refreshUser();
-      setAvatarPreview(null);
-      setMessage('Avatar updated.');
-      setError(null);
-    } catch {
-      setError('Avatar could not be uploaded.');
-    }
+    const response = await axios.post<{ user?: { profile?: ProfileData['profile'] }; profile?: ProfileData['profile'] }>(`${API_BASE_URL}/api/users/avatar`, data);
+    return response.data.user?.profile ?? response.data.profile ?? null;
   };
 
   const deleteAvatar = async () => {
@@ -237,8 +254,13 @@ function ProfileContent() {
         setIsAvatarDropzoneVisible(false);
         setMessage('Avatar removed.');
         setError(null);
-        } catch {
-            setError('Avatar could not be removed.');
+        } catch (deleteError) {
+            const responseMessage = axios.isAxiosError(deleteError)
+              ? deleteError.response?.data?.message
+              : undefined;
+            setError(typeof responseMessage === 'string'
+              ? responseMessage
+              : 'Avatar could not be removed.');
         }
     };
 
@@ -413,20 +435,24 @@ function ProfileContent() {
             </button>
           </div>
 
-            {isAvatarDropzoneVisible && (
-              <div className="mt-5 max-w-md">
-                <ImageDropzone
-                  currentImageUrl={profileImage(profile.profile?.avatarUrl) ?? undefined}
-                  onFileSelect={(file) => {
-                    setAvatarPreview(URL.createObjectURL(file));
-                    void uploadAvatar(file);
-                  }}
-                  variant="avatar"
-                />
-              </div>
-            )}
+            <div className={`mt-5 max-w-md ${isAvatarDropzoneVisible ? '' : 'hidden'}`}>
+              <ImageDropzone
+                currentImageUrl={avatarPreview ?? profileImage(profile.profile?.avatarUrl) ?? undefined}
+                onFileSelect={(file) => {
+                  setPendingAvatar(file);
+                  setAvatarPreview(URL.createObjectURL(file));
+                }}
+                onFileClear={() => {
+                  setPendingAvatar(null);
+                  setAvatarPreview(null);
+                }}
+                variant="avatar"
+              />
+            </div>
             <div className="mt-5 flex flex-wrap gap-3">
-                <Button type="button" onClick={() => void saveProfile()}>Save changes</Button>
+                <Button type="button" onClick={() => void saveProfile()} disabled={isSavingProfile}>
+                  {isSavingProfile ? 'Saving...' : 'Save changes'}
+                </Button>
                 <Button
                     type="button"
                     variant="secondary"
@@ -443,8 +469,6 @@ function ProfileContent() {
                     Remove avatar
                     </Button>
                 )}
-                {/* <Button type="button" variant="secondary" onClick={() => fileInputRef.current?.click()}>Change avatar</Button> */}
-                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) { setAvatarPreview(URL.createObjectURL(file)); void uploadAvatar(file); } }} />
             </div>
           </section>}
 

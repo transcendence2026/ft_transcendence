@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import UploadCloud from './Elements/UploadCloud';
 import Close from './Elements/Close';
 import AlertCircle from './Elements/AlertCircle';
@@ -7,6 +7,7 @@ import AlertCircle from './Elements/AlertCircle';
 interface ImageDropzoneProps {
   currentImageUrl?: string; // <-- Much better and more generic
   onFileSelect: (file: File) => void;
+  onFileClear?: () => void;
   isUploading?: boolean;
   uploadProgress?: number;
   variant?: 'avatar' | 'post'; // Optional: changes the visual design (round or rectangular)
@@ -15,6 +16,7 @@ interface ImageDropzoneProps {
 export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   currentImageUrl,
   onFileSelect,
+  onFileClear,
   isUploading = false,
   uploadProgress = 0,
   variant = 'post',
@@ -28,6 +30,10 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // 4. Reference to connect clicks on the area to the hidden <input type="file" />[cite: 1]
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setPreviewUrl(currentImageUrl || null);
+  }, [currentImageUrl]);
 
 
   // 2. Process and validate the file
@@ -88,6 +94,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
     setPreviewUrl(currentImageUrl || null);
     setErrorMessage(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    onFileClear?.();
     };    
     return (
         <div className="w-full max-w-md mx-auto space-y-4">
