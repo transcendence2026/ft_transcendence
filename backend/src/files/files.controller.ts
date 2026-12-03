@@ -1,10 +1,13 @@
 import { 
   Controller, 
-  Post, 
+  Post,
+  Delete,
   UseGuards, 
   UseInterceptors, 
   UploadedFile, 
   BadRequestException,
+  UnauthorizedException,
+  Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { fileTypeFromFile } from 'file-type';
@@ -23,6 +26,7 @@ import { createMulterOptions } from './multer-opts-builder.js';
 @Controller('api/files')
 @UseGuards(JwtAuthGuard) // 1. Protects all routes in this controller with JWT.
 export class FilesController {
+  usersService: any;
 
   private async ensureJpegOrPng(file: Express.Multer.File) {
     const detectedType = await fileTypeFromFile(file.path);
