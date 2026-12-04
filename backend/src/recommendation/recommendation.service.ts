@@ -73,17 +73,47 @@ export class RecommendationService {
       this.vectorCache.setCatalog(catalog);
     }
 
+    const friends = await this.getValidFriends(userId);
+    const reviewsByDish = await this.getFriendReviewsByDish(
+      friends.map((friend) => friend.id),
+    );
+
+    const friendSimilarityById = new Map(
+      friends.map((friend) => [
+        friend.id,
+        Math.max(
+          0,
+          cosineSimilarity(
+            userVector,
+            this.getPreferenceVector(friend.id, friend.preference),
+          ),
+        ),
+      ]),
+    );
+
     return (
       catalog
         .filter(({ dish }) => !reviewedIds.has(dish.id))
         .map(({ dish, vector }) => {
-          return this.toRecommendation(
-            dish,
-            cosineSimilarity(userVector, vector),
-            "personalized",
-          );
+          const personalScore = cosineSimilarity(userVector, vector);
+          const friendReviews = reviewsByDish.get(dish.id) ?? [];
+
+          let weightedRatings = 0;
+          let totalWeight = 0;
+
+          for (const review of friendReviews) {
+            const weight = friendSimilarityById.get(review.authorId) ?? 0;
+            weightedRatings += (review.rating / 5) * weight;
+            totalWeight += weight;
+          }
+
+          const finalScore =
+            totalWeight === 0
+              ? personalScore
+              : 0.7 * personalScore + 0.3 * (weightedRatings / totalWeight);
+
+          return this.toRecommendation(dish, finalScore, "personalized");
         })
-        // Highest score first; name as a stable tie-breaker
         .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
         .slice(0, limit)
     );
@@ -192,6 +222,28 @@ export class RecommendationService {
           ]
         : [],
     );
+  }
+
+  /**  */
+  private async getFriendReviewsByDish(
+    friendIds: string[],
+  ): Promise<Map<string, { authorId: string; rating: number }[]>> {
+    if (friendIds.length === 0) return new Map();
+
+    const reviews = await this.prisma.review.findMany({
+      where: { authorId: { in: friendIds } },
+      select: { dishId: true, authorId: true, rating: true },
+    });
+
+    const byDish = new Map<string, { authorId: string; rating: number }[]>();
+
+    for (const review of reviews) {
+      const dishReviews = byDish.get(review.dishId) ?? [];
+      dishReviews.push({ authorId: review.authorId, rating: review.rating });
+      byDish.set(review.dishId, dishReviews);
+    }
+
+    return byDish;
   }
 
   /** Accepted friends ranked by taste similarity (blocked users and users without preferences excluded). */

@@ -7,8 +7,12 @@ jest.mock("../prisma/prisma.service", () => ({
 
 import { afterEach, jest } from "@jest/globals";
 import { RecommendationService } from "./recommendation.service.js";
-import { PreferenceVectorizer } from "./preference-vectorizer.js";
+import {
+  PreferenceVectorizer,
+  type PreferenceInput,
+} from "./preference-vectorizer.js";
 import { VectorCacheService } from "./vector-cache.service.js";
+import { cosineSimilarity } from "./cosine-similarity.js";
 
 type MockDish = {
   id: string;
@@ -28,7 +32,9 @@ function createPrismaMock() {
   return {
     preference: { findUnique: asyncMock<typeof userPref | null>() },
     review: {
-      findMany: asyncMock<{ dishId: string }[]>(),
+      findMany: asyncMock<
+        { dishId: string; authorId?: string; rating?: number }[]
+      >(),
       groupBy:
         asyncMock<
           {
@@ -56,7 +62,7 @@ function createPrismaMock() {
 }
 
 // User likes ITALIAN, mild spice (spicyLevel 1 -> 0), price range 2-3
-const userPref = {
+const userPref: PreferenceInput = {
   favoriteCuisines: ["ITALIAN"],
   spicyLevel: 1,
   preferredPriceMin: 2,
@@ -138,6 +144,39 @@ describe("RecommendationService", () => {
       expect(prisma.dish.findMany).toHaveBeenCalled();
     });
 
+    it("boosts a dish rated highly by a similar friend", async () => {
+      prisma.dish.findMany.mockResolvedValue([
+        makeDish("d1", "ITALIAN", 2),
+      ]);
+      prisma.friendship.findMany.mockResolvedValue([
+        { senderId: "u1", receiverId: "f1" },
+      ]);
+      prisma.block.findMany.mockResolvedValue([]);
+      prisma.user.findMany.mockResolvedValue([
+        { id: "f1", username: "friend", preference: { ...userPref } },
+      ]);
+      prisma.review.findMany
+        .mockResolvedValueOnce([]) // The current user's reviewed dishes
+        .mockResolvedValueOnce([
+          { dishId: "d1", authorId: "f1", rating: 5 },
+        ]); // The friend's reviews
+
+      const [recommendation] = await service.getDishRecommendations("u1");
+
+      const personalScore = cosineSimilarity(
+        PreferenceVectorizer.toVector(userPref),
+        PreferenceVectorizer.toDishVector({
+          cuisine: "ITALIAN",
+          priceRange: 2,
+          tags: [],
+        }),
+      );
+
+      expect(recommendation.score).toBeCloseTo(
+        0.7 * personalScore + 0.3,
+      );
+    });
+
     it("ranks dishes by similarity, highest first", async () => {
       prisma.dish.findMany.mockResolvedValue([
         makeDish("mexican-spicy", "MEXICAN", 1, true),
@@ -200,6 +239,94 @@ describe("RecommendationService", () => {
       const result = await service.getDishRecommendations("u1", 2);
 
       expect(result).toHaveLength(2);
+    });
+
+    it("weights friend ratings by taste similarity", async () => {
+      const differentPreferences: PreferenceInput = {
+        ...userPref,
+        favoriteCuisines: ["KOREAN"],
+      };
+
+      prisma.dish.findMany.mockResolvedValue([
+        makeDish("d1", "ITALIAN", 2),
+      ]);
+      prisma.friendship.findMany.mockResolvedValue([
+        { senderId: "u1", receiverId: "f1" },
+        { senderId: "u1", receiverId: "f2" },
+      ]);
+      prisma.block.findMany.mockResolvedValue([]);
+      prisma.user.findMany.mockResolvedValue([
+        { id: "f1", username: "similar", preference: userPref },
+        { id: "f2", username: "different", preference: differentPreferences },
+      ]);
+      prisma.review.findMany
+        .mockResolvedValueOnce([]) // User's reviewed dishes
+        .mockResolvedValueOnce([
+          { dishId: "d1", authorId: "f1", rating: 5 },
+          { dishId: "d1", authorId: "f2", rating: 1 },
+        ]);
+
+      const [recommendation] = await service.getDishRecommendations("u1");
+
+      const userVector = PreferenceVectorizer.toVector(userPref);
+      const similarFriendWeight = cosineSimilarity(
+        userVector,
+        PreferenceVectorizer.toVector(userPref),
+      );
+      const differentFriendWeight = cosineSimilarity(
+        userVector,
+        PreferenceVectorizer.toVector(differentPreferences),
+      );
+      const personalScore = cosineSimilarity(
+        userVector,
+        PreferenceVectorizer.toDishVector({
+          cuisine: "ITALIAN",
+          priceRange: 2,
+          tags: [],
+        }),
+      );
+      const expectedFriendScore =
+        (similarFriendWeight + (1 / 5) * differentFriendWeight) /
+        (similarFriendWeight + differentFriendWeight);
+
+      expect(differentFriendWeight).toBeLessThan(similarFriendWeight);
+      expect(recommendation.score).toBeCloseTo(
+        0.7 * personalScore + 0.3 * expectedFriendScore,
+      );
+    });
+
+    it("does not use reviews from a blocked friend", async () => {
+      prisma.dish.findMany.mockResolvedValue([
+        makeDish("d1", "ITALIAN", 2),
+      ]);
+      prisma.friendship.findMany.mockResolvedValue([
+        { senderId: "u1", receiverId: "f1" },
+      ]);
+      prisma.block.findMany.mockResolvedValue([
+        { blockerId: "u1", blockedId: "f1" },
+      ]);
+      prisma.user.findMany.mockResolvedValue([
+        { id: "f1", username: "friend", preference: { ...userPref } },
+      ]);
+      prisma.review.findMany
+        .mockResolvedValueOnce([]) // User's reviewed dishes
+        .mockResolvedValueOnce([
+          { dishId: "d1", authorId: "f1", rating: 5 },
+        ]); // Blocked friend's review
+
+      const [recommendation] = await service.getDishRecommendations("u1");
+
+      const personalScore = cosineSimilarity(
+        PreferenceVectorizer.toVector(userPref),
+        PreferenceVectorizer.toDishVector({
+          cuisine: "ITALIAN",
+          priceRange: 2,
+          tags: [],
+        }),
+      );
+
+      expect(recommendation.score).toBeCloseTo(personalScore);
+      expect(prisma.review.findMany).toHaveBeenCalledTimes(1);
     });
 
     it("maps tags to plain names and keeps the restaurant info", async () => {
