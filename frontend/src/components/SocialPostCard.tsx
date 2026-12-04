@@ -323,7 +323,13 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
             <ul className="space-y-3">
               {comments.map((comment) => (
                 <li key={comment.id} className="rounded bg-surface-raised px-3 py-2">
-                  <p className="text-xs font-semibold text-text-strong">{comment.author.username}</p>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/profile/${comment.author.id}`)}
+                    className="text-xs font-semibold text-text-strong hover:text-primary-soft"
+                  >
+                    {comment.author.username}
+                  </button>
                   <p className="mt-1 whitespace-pre-line text-sm text-text">{comment.content}</p>
                 </li>
               ))}
