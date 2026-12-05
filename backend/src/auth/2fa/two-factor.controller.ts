@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Controller, Post, Body, UseGuards, Request, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard.js'; // Tu guard personalizado
@@ -22,6 +23,7 @@ export class TwoFactorController {
 
 	// turn-on: Enables 2FA after entering the 6-digit code from their phone.
 	@Post('turn-on')
+	@Throttle({ default: { limit: 10, ttl: 60000 } })
 	@UseGuards(JwtAuthGuard)
 	async turnOnTwoFactor(
 		@Request() req: any,
@@ -33,6 +35,7 @@ export class TwoFactorController {
 	}
 
 	@Post('authenticate')
+	@Throttle({ default: { limit: 10, ttl: 60000 } })
   async authenticate2fa(
     @Body('userId') userId: string,
     @Body('code') code: string,
@@ -64,7 +67,7 @@ export class TwoFactorController {
         path: '/api/auth/refresh',
       });
     }
-	const { refreshToken, ...safeResult } = result;
+	const { accessToken, refreshToken, token, ...safeResult } = result;
     return safeResult;
   }
 
