@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import jwt from 'jsonwebtoken';
 import { WebsocketGateway } from './websocket.gateway.js';
 
 function asyncMock<T>() {
@@ -7,6 +8,39 @@ function asyncMock<T>() {
 }
 
 describe('WebsocketGateway direct messages', () => {
+  it('sends ready without waiting for presence initialization', () => {
+    const previousSecret = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = 'test-secret';
+    const socket = {
+      send: jest.fn(),
+      close: jest.fn(),
+    };
+    const presenceService = {
+      addClient: jest.fn(() => Promise.reject(new Error('Database unavailable'))),
+    };
+    const gateway = new WebsocketGateway(
+      presenceService as never,
+      {} as never,
+      {} as never,
+      {} as EventEmitter2,
+    );
+
+    try {
+      gateway.handleConnection(
+        socket as never,
+        { headers: { cookie: `accessToken=${jwt.sign({ id: 'user-1' }, 'test-secret')}` } },
+      );
+
+      expect(socket.send).toHaveBeenCalledWith(
+        JSON.stringify({ event: 'ws:ready', data: { userId: 'user-1' } }),
+      );
+      expect(socket.close).not.toHaveBeenCalled();
+    } finally {
+      if (previousSecret === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = previousSecret;
+    }
+  });
+
   it('creates a persistent notification for the receiver', async () => {
     const savedMessage = {
       id: 'message-1',

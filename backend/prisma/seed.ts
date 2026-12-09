@@ -557,6 +557,7 @@ async function seedJournalMessages(
 		],
 	];
 
+	const seededAt = new Date('2025-01-01T12:00:00.000Z');
 	let totalMessages = 0;
 	let messageIndex = 0;
 
@@ -570,7 +571,7 @@ async function seedJournalMessages(
 					senderId: message.sender === 'journal' ? journalUser.id : otherUser.id,
 					receiverId: message.sender === 'journal' ? otherUser.id : journalUser.id,
 					text: message.text,
-					createdAt: new Date(Date.now() - (messages.length - messageIndex) * 60 * 60 * 1000),
+					createdAt: new Date(seededAt.getTime() + messageIndex * 60 * 60 * 1000),
 				},
 			});
 			messageIndex++;

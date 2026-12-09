@@ -16,6 +16,8 @@ export interface SocialPost {
   images: { id: string; url: string }[];
   friendship: { status: string; requestId: string | null };
   commentCount?: number;
+  likeCount?: number;
+  likedByViewer?: boolean;
 }
 
 interface PostComment {
@@ -45,7 +47,8 @@ interface SocialPostCardProps {
 }
 
 export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPostCardProps) {
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(post.likedByViewer ?? false);
+  const [likeCount, setLikeCount] = useState(post.likeCount ?? 0);
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editTitle, setEditTitle] = useState(post.title);
@@ -72,6 +75,11 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
   }, [post.commentCount]);
 
   useEffect(() => {
+    if (post.likedByViewer !== undefined) setLiked(post.likedByViewer);
+    if (post.likeCount !== undefined) setLikeCount(post.likeCount);
+  }, [post.likedByViewer, post.likeCount]);
+
+  useEffect(() => {
     if (window.location.hash === `#post-${post.id}`) {
       document.getElementById(`post-${post.id}`)?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -81,7 +89,11 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
     try {
       const response = await fetch(`/api/posts/${post.id}/like`, { method: liked ? 'DELETE' : 'POST', credentials: 'include' });
       if (!response.ok) throw new Error('Failed to update like status');
-      setLiked(!liked);
+      const nextLiked = !liked;
+      const nextLikeCount = Math.max(0, likeCount + (nextLiked ? 1 : -1));
+      setLiked(nextLiked);
+      setLikeCount(nextLikeCount);
+      onPostUpdated?.({ ...post, likedByViewer: nextLiked, likeCount: nextLikeCount });
     } catch (error) {
       console.error(error);
     }
@@ -126,6 +138,8 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
       onPostUpdated?.({
         ...post,
         ...updated,
+        likedByViewer: updated.likedByViewer ?? post.likedByViewer,
+        likeCount: updated.likeCount ?? post.likeCount,
         title,
         content,
       });
@@ -300,7 +314,7 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
       {post.images.length > 0 && <div className={`post-gallery mt-5 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{post.images.slice(0, 4).map((image) => <img key={image.id} src={imageUrl(image.url)} alt={`Dish shared by ${post.author.username}`} className="aspect-[4/3] w-full rounded object-cover" />)}</div>}
       <div className="post-actions mt-5 flex items-center gap-5 border-t border-border pt-4 text-xs text-muted">
         <Button type="button" variant="ghost" aria-pressed={liked} onClick={handleLike} className={`px-0 py-0 text-xs ${liked ? 'text-primary-soft' : 'text-muted'}`}>
-          {liked ? '♥' : '♡'} {liked ? 1 : 0}
+          {liked ? '♥' : '♡'} {likeCount}
         </Button>
         <Button
           type="button"

@@ -1,4 +1,5 @@
-import { RoomService } from './websocket.service.js';
+import { jest } from '@jest/globals';
+import { PresenceService, RoomService } from './websocket.service.js';
 
 describe('RoomService', () => {
   it('tracks users in rooms and removes empty rooms', () => {
@@ -21,5 +22,39 @@ describe('RoomService', () => {
     const service = new RoomService();
 
     expect(() => service.leaveRoom('user-1', 'missing-room')).not.toThrow();
+  });
+});
+
+describe('PresenceService', () => {
+  it('keeps a reconnecting user online when the previous socket disconnects late', async () => {
+    const statuses: string[] = [];
+    let releaseOfflineUpdate: (() => void) | undefined;
+    const offlineUpdate = new Promise<void>((resolve) => {
+      releaseOfflineUpdate = resolve;
+    });
+    const prisma = {
+      user: {
+        update: jest.fn(async ({ data }: { data: { status: string } }) => {
+          statuses.push(data.status);
+          if (data.status === 'OFFLINE') await offlineUpdate;
+        }),
+      },
+      friendship: {
+        findMany: jest.fn(async () => []),
+      },
+    };
+    const service = new PresenceService(prisma as never);
+    const oldSocket = { send: jest.fn() };
+    const newSocket = { send: jest.fn() };
+
+    await service.addClient('user-1', oldSocket as never);
+    statuses.length = 0;
+    const disconnecting = service.removeClient('user-1', oldSocket as never);
+    await service.addClient('user-1', newSocket as never);
+    releaseOfflineUpdate?.();
+    await disconnecting;
+
+    expect(statuses).toEqual(['OFFLINE', 'ONLINE', 'ONLINE']);
+    expect(prisma.friendship.findMany).toHaveBeenCalledTimes(2);
   });
 });

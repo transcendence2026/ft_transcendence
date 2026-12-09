@@ -58,7 +58,12 @@ export class WebsocketGateway {
       const userId = String(payload.id ?? payload.sub);
 
       client.userId = userId;
-      this.presenceService.addClient(userId, client);
+      void this.presenceService.addClient(userId, client).catch((error) => {
+        this.logger.error(
+          `WebSocket presence could not be initialized for ${userId}`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      });
       this.logger.log(`WebSocket client authenticated: ${userId}`);
 
       client.send(JSON.stringify({
