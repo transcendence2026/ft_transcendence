@@ -2,6 +2,10 @@ import { jest } from '@jest/globals';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { WebsocketGateway } from './websocket.gateway.js';
 
+function asyncMock<T>() {
+  return jest.fn<(...args: unknown[]) => Promise<T>>();
+}
+
 describe('WebsocketGateway direct messages', () => {
   it('creates a persistent notification for the receiver', async () => {
     const savedMessage = {
@@ -16,10 +20,10 @@ describe('WebsocketGateway direct messages', () => {
         .mockResolvedValue(savedMessage),
     };
     const eventEmitter = {
-      emitAsync: jest.fn().mockResolvedValue([]),
+      emitAsync: asyncMock<unknown[]>().mockResolvedValue([]),
     };
-    const receiverSocket = { send: jest.fn() };
-    const senderSocket = { send: jest.fn() };
+    const receiverSocket = { send: jest.fn<(data: string) => void>() };
+    const senderSocket = { send: jest.fn<(data: string) => void>() };
     const presenceService = {
       getUserSockets: jest.fn((userId: string) => (
         userId === 'receiver-1'
