@@ -1,5 +1,3 @@
-//metemos AuthModule dentro de la AppModule, así cuando arranque la aplicacion,
-//enciende tambien el modulo de autenticacion
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -7,7 +5,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { join } from 'path';
 import { FilesModule } from './files/files.module.js';
-import { AuthModule } from './auth/auth.module.js'; //importas la rama
+import { AuthModule } from './auth/auth.module.js';
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from './health/health.module.js';
 import { MessagesModule } from './messages/messages.module.js';

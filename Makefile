@@ -69,12 +69,12 @@ app: certs ollama-volume
 	$(COMPOSE) up --build -d
 
 wait-network:
-	@echo "Esperando a la red $(NET)..."
+	@echo "Waiting for the network $(NET)..."
 	@for i in $$(seq 1 30); do \
 		docker network inspect $(NET) >/dev/null 2>&1 && exit 0; \
 		sleep 1; \
 	done; \
-	echo "La red $(NET) no existe tras 30s"; exit 1
+	echo "The network $(NET) does not exist after 30s"; exit 1
 
 wait-backend:
 	@echo "Waiting for backend to be healthy..."
@@ -131,10 +131,10 @@ ps:
 
 clean:
 	@printf "Ollama model volume is external and will be preserved.\n"
-	@if [ -d proxy/certs ]; then \
-		rm -rf proxy/certs; \
-		printf "Self-signed certificate deleted\n"; \
-	fi
+# 	@if [ -d proxy/certs ]; then \
+# 		rm -rf proxy/certs; \
+# 		printf "Self-signed certificate deleted\n"; \
+# 	fi
 	
 	$(MONITORING) down -v --remove-orphans
 	$(COMPOSE) down -v --remove-orphans
