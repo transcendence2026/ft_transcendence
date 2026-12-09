@@ -9,6 +9,7 @@ import { Tabs } from '../components/Tabs';
 import { Loader } from '../components/Loader';
 import { SocialPostCard, type SocialPost } from '../components/SocialPostCard';
 import { useAuth } from '../../context/AuthContext';
+import { useWebSocket } from '../../context/WebSocketContext';
 import { ImageDropzone } from '../components/ImageDropzone';
 import { RgpdSettings } from '../components/RgpdSettings';
 import AppLayout from '../components/AppLayout';
@@ -88,9 +89,22 @@ function profileImage(url?: string | null) {
   return url.startsWith('http') ? url : `${API_BASE_URL}${url}`;
 }
 
+function getPresenceStatus(message: string, userId: string): ProfileData['status'] | null {
+  try {
+    const event = JSON.parse(message) as { event?: string; data?: { userId?: string } };
+    if (event.data?.userId !== userId) return null;
+    if (event.event === 'ws:ready' || event.event === 'user:online') return 'ONLINE';
+    if (event.event === 'user:offline') return 'OFFLINE';
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function ProfileContent() {
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading, refreshUser } = useAuth();
+  const { messages } = useWebSocket();
   const navigate = useNavigate();
   const isOwnProfile = !id || id === user?.id;
   const profileId = id ?? user?.id;
@@ -111,11 +125,28 @@ function ProfileContent() {
   const [profilePostsHasMore, setProfilePostsHasMore] = useState(true);
   const [profilePostsLoading, setProfilePostsLoading] = useState(false);
   const profilePostsEndRef = useRef<HTMLDivElement>(null);
+  const [likedPosts, setLikedPosts] = useState<SocialPost[]>([]);
+  const [likedPostsCursor, setLikedPostsCursor] = useState<string | null>(null);
+  const [likedPostsHasMore, setLikedPostsHasMore] = useState(true);
+  const [likedPostsLoading, setLikedPostsLoading] = useState(false);
+  const likedPostsEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isAvatarDropzoneVisible, setIsAvatarDropzoneVisible] = useState(false);
   const [isExportingJournal, setIsExportingJournal] = useState(false);
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
   const [blockedUsers, setBlockedUsers] = useState<BlockedUserItem[]>([]);
+
+  useEffect(() => {
+    if (!profile || !profileId) return;
+    const latestStatus = [...messages]
+      .reverse()
+      .map(({ data }) => getPresenceStatus(data, profileId))
+      .find((status) => status !== null);
+    if (!latestStatus) return;
+    setProfile((current) => current && current.status !== latestStatus
+      ? { ...current, status: latestStatus }
+      : current);
+  }, [messages, profile, profileId]);
 
   useEffect(() => {
     if (authLoading || (!id && !user?.id)) return;
@@ -174,6 +205,40 @@ function ProfileContent() {
       .catch(() => setError('We could not load this user\'s posts.'))
       .finally(() => setProfilePostsLoading(false));
   }, [activeTab, profileId, isLockedPrivateProfile]);
+
+  useEffect(() => {
+    if (activeTab !== 'liked-posts' || !isOwnProfile || !profileId) return;
+    setLikedPostsLoading(true);
+    void axios.get<SocialPostsResponse>(`${API_BASE_URL}/api/posts/liked?limit=8`)
+      .then(({ data }) => {
+        setLikedPosts(data.items);
+        setLikedPostsCursor(data.nextCursor);
+        setLikedPostsHasMore(data.hasMore);
+      })
+      .catch(() => setError('We could not load your liked posts.'))
+      .finally(() => setLikedPostsLoading(false));
+  }, [activeTab, isOwnProfile, profileId]);
+
+  useEffect(() => {
+    const sentinel = likedPostsEndRef.current;
+    if (activeTab !== 'liked-posts' || !isOwnProfile || !sentinel || !likedPostsHasMore || !likedPostsCursor || likedPostsLoading) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setLikedPostsLoading(true);
+      void axios.get<SocialPostsResponse>(
+        `${API_BASE_URL}/api/posts/liked?limit=8&cursor=${encodeURIComponent(likedPostsCursor)}`
+      )
+        .then(({ data }) => {
+          setLikedPosts((current) => [...current, ...data.items]);
+          setLikedPostsCursor(data.nextCursor);
+          setLikedPostsHasMore(data.hasMore);
+        })
+        .catch(() => setError('More liked posts could not be loaded.'))
+        .finally(() => setLikedPostsLoading(false));
+    }, { rootMargin: '320px' });
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [activeTab, isOwnProfile, likedPostsCursor, likedPostsHasMore, likedPostsLoading]);
 
   useEffect(() => {
     const sentinel = profilePostsEndRef.current;
@@ -540,6 +605,7 @@ function ProfileContent() {
 						{ id: 'dish-reviews', label: 'Dish reviews' },
             { id: 'favorite-restaurants', label: 'Favorite restaurants' },
 						{ id: 'posts', label: 'Posts' },
+            ...(isOwnProfile ? [{ id: 'liked-posts', label: 'Liked posts' }] : []),
 						...(isOwnProfile ? [{ id: 'privacy', label: 'Privacy & GDPR' }] : [])
 					]} 
 					activeTab={activeTab} 
@@ -633,7 +699,11 @@ function ProfileContent() {
 						<SocialPostCard
 							key={post.id}
 							post={post}
-							onPostUpdated={(updatedPost) => setProfilePosts((current) => current.map((item) => item.id === updatedPost.id ? updatedPost : item))}
+							onPostUpdated={(updatedPost) => setProfilePosts((current) => current.map((item) =>
+								item.id === updatedPost.id
+									? { ...item, ...updatedPost, likedByViewer: updatedPost.likedByViewer ?? item.likedByViewer, likeCount: updatedPost.likeCount ?? item.likeCount }
+									: item
+							))}
 							onPostDeleted={(postId) => setProfilePosts((current) => current.filter((item) => item.id !== postId))}
 						/>
 					))
@@ -642,6 +712,33 @@ function ProfileContent() {
 				  )}
 				  <div ref={profilePostsEndRef} className="min-h-16">
 					{profilePostsLoading && <Loader label="Loading more posts" />}
+				  </div>
+			    </div>
+		      ) : activeTab === 'liked-posts' && isOwnProfile ? (
+			    <div className="mt-8 space-y-4">
+				  {likedPostsLoading && !likedPosts.length ? (
+					<Loader label="Loading liked posts" />
+				  ) : likedPosts.length ? (
+					likedPosts.map((post) => (
+						<SocialPostCard
+							key={post.id}
+							post={post}
+							onPostUpdated={(updatedPost) => setLikedPosts((current) =>
+								updatedPost.likedByViewer === false
+									? current.filter((item) => item.id !== updatedPost.id)
+									: current.map((item) => item.id === updatedPost.id
+										? { ...item, ...updatedPost, likedByViewer: updatedPost.likedByViewer ?? item.likedByViewer, likeCount: updatedPost.likeCount ?? item.likeCount }
+										: item
+									)
+							)}
+							onPostDeleted={(postId) => setLikedPosts((current) => current.filter((item) => item.id !== postId))}
+						/>
+					))
+				  ) : (
+				    <p className="text-muted">Posts you like will appear here.</p>
+				  )}
+				  <div ref={likedPostsEndRef} className="min-h-16">
+					{likedPostsLoading && <Loader label="Loading more liked posts" />}
 				  </div>
 			    </div>
 		      ) : activeTab === 'privacy' && isOwnProfile ? (
