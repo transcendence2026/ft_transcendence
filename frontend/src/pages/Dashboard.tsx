@@ -606,28 +606,30 @@ function DashboardContent() {
                       <span className="size-1.5 rounded-full bg-emerald-400" />
                       Activated
                     </span>
-                    <button
+                    <Button
                       type="button"
+                      variant="danger"
                       onClick={() => {
                         setErrorMessage("");
                         setDisableCode("");
                         setShowDisableModal(true);
                         setShow2FaModal(false);
                       }}
-                      className="border border-red-500/30 bg-red-950/30 px-2.5 py-1 text-[10px] tracking-[0.5px] text-red-300 uppercase hover:bg-red-950/50"
+                      className="px-2.5 py-1 text-[10px] tracking-[0.5px] uppercase"
                     >
                       Deactivate
-                    </button>
+                    </Button>
                   </div>
                 ) : (
-                  <button
+                  <Button
                     type="button"
                     disabled={loading2Fa}
+                    variant="primary"
                     onClick={() => void handleStart2FA()}
-                    className="shrink-0 bg-[#ef6540] px-3 py-1.5 text-[11px] tracking-[0.5px] text-[#611300] uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
+                    className="shrink-0 px-3 py-1.5 text-[11px] tracking-[0.5px] uppercase"
                   >
                     {loading2Fa ? "Loading..." : "Activate"}
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -678,19 +680,21 @@ function DashboardContent() {
                           />
                         </label>
                         <div className="flex gap-2">
-                          <button
+                          <Button
                             type="submit"
-                            className="flex-1 bg-[#ef6540] py-2 text-[11px] tracking-[0.5px] text-[#611300] uppercase hover:opacity-90"
+                            variant="primary"
+                            className="flex-1 py-2 text-[11px] tracking-[0.5px] uppercase"
                           >
                             Confirm
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            variant="secondary"
                             onClick={() => setShow2FaModal(false)}
-                            className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] text-[#a88a83] uppercase hover:text-[#e6e1df]"
+                            className="px-3 py-2 text-[11px] uppercase"
                           >
                             Cancel
-                          </button>
+                          </Button>
                         </div>
                       </form>
                     </div>
@@ -730,19 +734,21 @@ function DashboardContent() {
                         />
                       </label>
                       <div className="flex gap-2">
-                        <button
+                        <Button
                           type="submit"
-                          className="flex-1 border border-red-500/40 bg-red-950/60 py-2 text-[11px] tracking-[0.5px] text-red-200 uppercase hover:bg-red-900/60"
+                          variant="danger"
+                          className="flex-1 py-2 text-[11px] tracking-[0.5px] uppercase"
                         >
                           Confirm
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="secondary"
                           onClick={() => setShowDisableModal(false)}
-                          className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] text-[#a88a83] uppercase hover:text-[#e6e1df]"
+                          className="px-3 py-2 text-[11px] uppercase"
                         >
                           Cancel
-                        </button>
+                        </Button>
                       </div>
                     </form>
                   )}
