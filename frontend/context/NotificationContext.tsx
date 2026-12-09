@@ -33,6 +33,7 @@ const NOTIFICATION_LABELS: Record<string, string> = {
   friend_accepted: 'Friend request accepted',
   message: 'Message',
   like: 'Post like',
+  comment: 'Post comment',
   mention: 'Mention',
 };
 
@@ -47,10 +48,13 @@ export function getNotificationTypeLabel(type: string): string {
 }
 
 export function getNotificationDestination(
-  notification: Pick<NotificationType, 'type' | 'senderId'>,
+  notification: Pick<NotificationType, 'type' | 'senderId' | 'requestId'>,
 ): string | null {
   if (notification.type === 'message') {
     return `/chat?userId=${encodeURIComponent(notification.senderId)}`;
+  }
+  if (notification.type === 'comment' && notification.requestId) {
+    return `/dashboard#post-${encodeURIComponent(notification.requestId)}`;
   }
   return null;
 }
