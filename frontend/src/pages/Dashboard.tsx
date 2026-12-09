@@ -103,7 +103,7 @@ export function PostCard({ post }: { post: FeedPost }) {
               >
                 {post.author.username}
               </button>
-              <Badge tone="muted">{isPlaceholder ? "welcome" : post.title.split(" ")[0]}</Badge>
+              {/*<Badge tone="muted">{isPlaceholder ? "welcome" : post.title.split(" ")[0]}</Badge>*/}
             </div>
             <p className="mt-1 text-xs text-[#a88a83]">
               @{post.author.username} <span className="px-1">·</span> {formatDate(post.createdAt)}
