@@ -52,6 +52,7 @@ model User {
   archivedConversations ConversationArchive[] @relation("ArchivedConversations")
   conversationsArchivedByOthers ConversationArchive[] @relation("ArchivedConversationPeer")
   postLikes           PostLike[]
+  postComments        PostComment[]
 }
 
 model Profile {
@@ -158,6 +159,7 @@ model Post {
   author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   images    PostImage[]
   likes     PostLike[]
+  comments  PostComment[]
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
 
@@ -171,6 +173,19 @@ model PostImage {
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId])
+}
+
+model PostComment {
+  id        String   @id @default(uuid())
+  content   String
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([postId, createdAt])
+  @@index([authorId])
 }
 
 model Restaurant {
