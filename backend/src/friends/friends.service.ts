@@ -91,7 +91,7 @@ export class FriendsService {
       senderId: receiverId,
       receiverId: request.senderId,
       type: 'friend_rejected',
-      message: 'Tu solicitud de amistad ha sido rechazada.',
+      message: 'Your friend request has been declined.',
       requestId: friendship.id,
     });
     return friendship;
@@ -107,7 +107,7 @@ export class FriendsService {
       senderId,
       receiverId: request.receiverId,
       type: 'friend_request_cancelled',
-      message: 'Una solicitud de amistad pendiente ha sido cancelada.',
+      message: 'A pending friend request has been canceled.',
       requestId: request.id,
     });
     return deleted;
@@ -130,7 +130,7 @@ export class FriendsService {
       senderId: userId,
       receiverId: friendId,
       type: 'friend_removed',
-      message: 'Un usuario ha eliminado tu amistad.',
+      message: 'A user removed you as a friend.',
       requestId: friendship.id,
     });
     return deleted;
