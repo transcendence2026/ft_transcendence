@@ -95,10 +95,10 @@ describe('MessagesService conversations', () => {
   it('rejects messaging when either user has blocked the other', async () => {
     const prisma = {
       block: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'block-1' }),
+        findFirst: asyncMock<{ id: string } | null>().mockResolvedValue({ id: 'block-1' }),
       },
       message: {
-        create: jest.fn(),
+        create: asyncMock<unknown>(),
       },
     };
     const service = new MessagesService(prisma as never);
@@ -111,10 +111,10 @@ describe('MessagesService conversations', () => {
     const created = { id: 'message-2', senderId: 'me', receiverId: 'friend', text: 'hi' };
     const prisma = {
       block: {
-        findFirst: jest.fn().mockResolvedValue(null),
+        findFirst: asyncMock<{ id: string } | null>().mockResolvedValue(null),
       },
       message: {
-        create: jest.fn().mockResolvedValue(created),
+        create: asyncMock<typeof created>().mockResolvedValue(created),
       },
     };
     const service = new MessagesService(prisma as never);
