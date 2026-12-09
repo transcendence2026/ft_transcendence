@@ -44,16 +44,19 @@ export class PostsService {
       include: {
         author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
         images: true,
-        _count: { select: { comments: true } },
+        _count: { select: { comments: true, likes: true } },
+        likes: { where: { userId: viewerId }, select: { id: true } },
       },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const hasMore = posts.length > limit;
     const items = hasMore ? posts.slice(0, limit) : posts;
     return {
-      items: items.map((post) => ({
+      items: items.map(({ likes: viewerLikes, ...post }) => ({
         ...post,
         commentCount: post._count.comments,
+        likeCount: post._count.likes,
+        likedByViewer: viewerLikes.length > 0,
         friendship: post.author.id === viewerId
           ? { status: 'SELF', requestId: null }
           : friendships.find((friendship) => friendship.senderId === post.author.id || friendship.receiverId === post.author.id)
@@ -62,6 +65,57 @@ export class PostsService {
               requestId: friendships.find((friendship) => friendship.senderId === post.author.id || friendship.receiverId === post.author.id)?.id,
             }
             : { status: 'NONE', requestId: null },
+      })),
+      nextCursor: hasMore ? items[items.length - 1].id : null,
+      hasMore,
+    };
+  }
+
+  async findLikedPosts(viewerId: string, cursor?: string, requestedLimit = 8) {
+    const limit = Math.min(Math.max(requestedLimit, 1), 20);
+    const acceptedFriendships = await this.prisma.friendship.findMany({
+      where: { status: 'ACCEPTED', OR: [{ senderId: viewerId }, { receiverId: viewerId }] },
+      select: { senderId: true, receiverId: true },
+    });
+    const friendIds = acceptedFriendships.map((friendship) =>
+      friendship.senderId === viewerId ? friendship.receiverId : friendship.senderId,
+    );
+    const likes = await this.prisma.postLike.findMany({
+      where: {
+        userId: viewerId,
+        post: {
+          OR: [
+            { authorId: viewerId },
+            { author: { isPrivate: false } },
+            { authorId: { in: friendIds } },
+          ],
+        },
+      },
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      take: limit + 1,
+      include: {
+        post: {
+          include: {
+            author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+            images: true,
+            _count: { select: { comments: true, likes: true } },
+          },
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    const hasMore = likes.length > limit;
+    const items = hasMore ? likes.slice(0, limit) : likes;
+
+    return {
+      items: items.map(({ post }) => ({
+        ...post,
+        commentCount: post._count.comments,
+        likeCount: post._count.likes,
+        likedByViewer: true,
+        friendship: post.author.id === viewerId
+          ? { status: 'SELF', requestId: null }
+          : { status: friendIds.includes(post.author.id) ? 'ACCEPTED' : 'NONE', requestId: null },
       })),
       nextCursor: hasMore ? items[items.length - 1].id : null,
       hasMore,

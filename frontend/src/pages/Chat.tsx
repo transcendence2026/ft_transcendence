@@ -102,18 +102,25 @@ interface BackendConversation {
   lastMessageAt: string;
 }
 
-function toThreadTimestamp(timestamp: string): string {
-  return new Date(timestamp).toLocaleTimeString([], {
+function formatChatTimestamp(timestamp: string): string {
+  const date = new Date(timestamp);
+  const dateLabel = date.toLocaleDateString([], {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+  const timeLabel = date.toLocaleTimeString([], {
     hour: "2-digit",
     minute: "2-digit",
   });
+  return `${dateLabel}, ${timeLabel}`;
 }
 
 function toSalonThread(conversation: BackendConversation): SalonThread {
   return {
     id: conversation.userId,
     category: "Conversation",
-    timestamp: toThreadTimestamp(conversation.lastMessageAt),
+    timestamp: formatChatTimestamp(conversation.lastMessageAt),
     title: conversation.username,
     participants: `@${conversation.username}`,
     preview: conversation.lastMessage,
@@ -135,10 +142,7 @@ function toChatMessage(
     senderInitials: senderName.slice(0, 2).toUpperCase(),
     isOwn,
     deliveryStatus: isOwn ? "sent" : undefined,
-    timestamp: new Date(message.createdAt ?? message.created_at ?? Date.now()).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
+    timestamp: formatChatTimestamp(message.createdAt ?? message.created_at ?? new Date().toISOString()),
     text: message.text,
   };
 }
@@ -291,31 +295,42 @@ export default function EpicureSalonWorkspace() {
   };
 
   useEffect(() => {
+    let isCurrent = true;
+    setMessages([]);
+
     const fetchMessages = async () => {
       if (!activeThreadId) {
-        setMessages([]);
         return;
       }
 
       try {
         const response = await fetch(`/api/message/${activeThreadId}`, {
           credentials: "include",
+          cache: "no-store",
         });
         if (!response.ok) {
           throw new Error(`Unable to load messages: ${response.status}`);
         }
 
         const backendMessages: BackendChatMessage[] = await response.json();
+        if (!isCurrent) return;
         const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "User";
-        setMessages(backendMessages.map((message) => (
+        const history = backendMessages.map((message) => (
           toChatMessage(message, user?.id, peerName, user?.username ?? "You")
-        )));
+        ));
+        setMessages((current) => {
+          const historyIds = new Set(history.map((message) => message.id));
+          return [...history, ...current.filter((message) => !historyIds.has(message.id))];
+        });
       } catch (error) {
         console.error("Error fetching messages", error);
       }
     };
 
-    fetchMessages();
+    void fetchMessages();
+    return () => {
+      isCurrent = false;
+    };
   }, [activeThreadId, threads, user?.id, user?.username]);
 
   useEffect(() => {
@@ -355,10 +370,10 @@ export default function EpicureSalonWorkspace() {
           (lastMessage.data.senderId === user?.id && lastMessage.data.receiverId === activeThreadId))
       ) {
         const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "User";
-        setMessages((prev) => [
-          ...prev,
-          toChatMessage(lastMessage.data!, user?.id, peerName, user?.username ?? "You"),
-        ]);
+        const receivedMessage = toChatMessage(lastMessage.data, user?.id, peerName, user?.username ?? "You");
+        setMessages((prev) => prev.some((message) => message.id === receivedMessage.id)
+          ? prev
+          : [...prev, receivedMessage]);
       }
 
       if (lastMessage.event === 'chat:typing' && lastMessage.data?.senderId === activeThreadId) {

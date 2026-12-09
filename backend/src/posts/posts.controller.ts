@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -34,6 +35,13 @@ export class PostsController {
 
   @Get()
   findAll() { return this.postsService.findAll(); }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('liked')
+  findLiked(@Req() req: any, @Query('cursor') cursor?: string, @Query('limit') limit?: string) {
+    const parsedLimit = limit ? Number.parseInt(limit, 10) : 8;
+    return this.postsService.findLikedPosts(req.user.id, cursor, Number.isNaN(parsedLimit) ? 8 : parsedLimit);
+  }
 
   @Get(':id')
   findOne(@Param('id') id: string) { return this.postsService.findOne(id); }
