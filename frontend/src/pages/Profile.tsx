@@ -12,8 +12,10 @@ import { useAuth } from '../../context/AuthContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { ImageDropzone } from '../components/ImageDropzone';
 import { RgpdSettings } from '../components/RgpdSettings';
+import { RestaurantCard } from '../components/RestaurantCard';
 import { TwoFactorSettings } from '../components/TwoFactorSettings';
 import AppLayout from '../components/AppLayout';
+import { CUISINE_LABELS } from '../api/explore';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
   ? import.meta.env.VITE_API_URL
@@ -692,59 +694,54 @@ function ProfileContent() {
 				    </div>
 			      </div>
 		      ) : activeTab === 'dish-reviews' ? (
-			    <div className="mt-8 grid gap-4 md:grid-cols-3">
+			    <div className="mt-8 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
 				  {profile.dishReviews.length ?  (
 				    profile.dishReviews.map((review) => (
-					  <article key={review.id} className="border border-border bg-surface p-5">
-						<Badge tone="accent">{review.cuisine}</Badge>
-						<h2 className="mt-4 font-serif text-xl">{review.name}</h2>
-						<p className="mt-1 text-sm text-muted">
-							<Link
-								to={`/restaurants/${review.restaurantId}`}
-								className="hover:text-primary hover:underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary"
-							>
-								{review.restaurant}
-							</Link>
-						</p>
-						{review.comment && <p className="mt-4 text-sm text-secondary">{review.comment}</p>}
-						<p className="mt-4 text-sm text-secondary">{'*'.repeat(review.rating)}<span className="text-border">{'*'.repeat(5 - review.rating)}</span></p>
+					  <article key={review.id} className="group relative flex h-full min-h-[148px] flex-col justify-between border border-white/5 bg-[#1d1b1a] p-5 transition-colors hover:border-[#fabc4d]/40 hover:bg-[#211f1e]">
+						<div className="flex items-start justify-between gap-3">
+							<div className="min-w-0 flex-1">
+								<p className="text-[10px] font-bold tracking-[1.6px] text-[#fabc4d] uppercase">
+									{CUISINE_LABELS[review.cuisine] ?? review.cuisine}
+								</p>
+								<h2 className="mt-2 line-clamp-2 text-[18px] leading-snug tracking-[-0.02em] text-[#e6e1df] transition-colors group-hover:text-[#fabc4d]">
+									{review.name}
+								</h2>
+								<p className="mt-1 truncate text-[12px] text-[#a88a83]">
+									<Link
+										to={`/restaurants/${review.restaurantId}`}
+										className="relative z-10 hover:text-[#fabc4d] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
+									>
+										{review.restaurant}
+									</Link>
+								</p>
+							</div>
+							<span className="shrink-0 border border-[#fabc4d]/20 bg-[#141312] px-2 py-1 text-[12px] tracking-[1px] text-[#fabc4d]">
+								★ {review.rating}
+							</span>
+						</div>
+						{review.comment && (
+							<p className="mt-4 line-clamp-2 text-[13px] leading-5 text-[#a88a83]">{review.comment}</p>
+						)}
+						<div className="mt-5 flex items-center justify-between gap-3 border-t border-white/5 pt-3">
+							<span className="text-[11px] text-[#a88a83]">Dish review</span>
+							<span className="text-[10px] tracking-[1px] text-[#a88a83] uppercase transition-colors group-hover:text-[#fabc4d]">
+								Rated
+							</span>
+						</div>
 					  </article>
 				    ))
 				  ) : (
-				    <p className="text-muted">Dish reviews will appear after you review a dish.</p>
+				    <p className="text-[#a88a83]">Dish reviews will appear after you review a dish.</p>
 				  )}
 			    </div>
           ) : activeTab === 'favorite-restaurants' ? (
-            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-8 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {profile.favoriteRestaurants.length ? (
                 profile.favoriteRestaurants.map((restaurant) => (
-                  <Link
-                    key={restaurant.id}
-                    to={`/restaurants/${restaurant.id}`}
-                    className="group flex min-h-36 flex-col justify-between border border-border bg-surface p-5 transition hover:-translate-y-0.5 hover:border-primary hover:bg-surface-raised"
-                  >
-                    <div>
-                      <div className="flex items-start justify-between gap-3">
-                        <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-secondary">
-                          {restaurant.cuisine}
-                        </span>
-                        <span className="text-sm text-primary">
-                          {'€'.repeat(restaurant.priceRange)}
-                        </span>
-                      </div>
-
-                      <h2 className="mt-5 font-serif text-xl text-text transition group-hover:text-primary">
-                        {restaurant.name}
-                      </h2>
-                    </div>
-
-                    <span className="mt-6 text-xs text-muted">
-                      View restaurant →
-                    </span>
-                  </Link>
+                  <RestaurantCard key={restaurant.id} restaurant={restaurant} />
                 ))
               ) : (
-                <p className="text-muted">
+                <p className="text-[#a88a83]">
                   Favorite restaurants will appear here.
                 </p>
               )}

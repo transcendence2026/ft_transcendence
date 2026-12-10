@@ -1,11 +1,21 @@
 import { Link } from "react-router-dom";
 import { Badge } from "./Badge";
-import { CUISINE_LABELS, type RestaurantResult } from "../api/explore";
+import { CUISINE_LABELS } from "../api/explore";
 
-export function RestaurantCard({ restaurant }: { restaurant: RestaurantResult }) {
+export type RestaurantCardData = {
+	id: string;
+	name: string;
+	cuisine: string;
+	priceRange: number;
+	avgRating?: number | null;
+	reviewCount?: number;
+};
+
+export function RestaurantCard({ restaurant }: { restaurant: RestaurantCardData }) {
 	const { id, name, cuisine, priceRange, avgRating, reviewCount } = restaurant;
 	const cuisineLabel = CUISINE_LABELS[cuisine] ?? cuisine;
 	const priceLabel = "€".repeat(Math.max(1, Math.min(priceRange, 4)));
+	const hasRating = avgRating !== undefined;
 
 	return (
 		<article className="group relative flex h-full min-h-[148px] flex-col justify-between border border-white/5 bg-[#1d1b1a] p-5 transition-colors hover:border-[#fabc4d]/40 hover:bg-[#211f1e]">
@@ -32,15 +42,19 @@ export function RestaurantCard({ restaurant }: { restaurant: RestaurantResult })
 			</div>
 
 			<div className="mt-5 flex items-center justify-between gap-3 border-t border-white/5 pt-3">
-				{avgRating === null ? (
-					<Badge tone="muted">No reviews</Badge>
+				{hasRating ? (
+					avgRating === null ? (
+						<Badge tone="muted">No reviews</Badge>
+					) : (
+						<div className="flex min-w-0 items-baseline gap-2">
+							<span className="text-[14px] text-[#fabc4d]">★ {avgRating.toFixed(1)}</span>
+							<span className="truncate text-[11px] text-[#a88a83]">
+								{reviewCount ?? 0} {(reviewCount ?? 0) === 1 ? "review" : "reviews"}
+							</span>
+						</div>
+					)
 				) : (
-					<div className="flex min-w-0 items-baseline gap-2">
-						<span className="text-[14px] text-[#fabc4d]">★ {avgRating.toFixed(1)}</span>
-						<span className="truncate text-[11px] text-[#a88a83]">
-							{reviewCount} {reviewCount === 1 ? "review" : "reviews"}
-						</span>
-					</div>
+					<span className="text-[11px] text-[#a88a83]">Saved place</span>
 				)}
 				<span className="shrink-0 text-[10px] tracking-[1px] text-[#a88a83] uppercase transition-colors group-hover:text-[#fabc4d]">
 					View →

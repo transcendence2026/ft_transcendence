@@ -34,7 +34,7 @@ export function UserSearchPanel({ query }: { query: string }) {
 				</p>
 			) : (
 				<div
-					className={`grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 ${loading ? 'opacity-60' : ''}`}
+					className={`grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3 ${loading ? 'opacity-60' : ''}`}
 				>
 					{results.map((user) => (
 						<UserCard key={user.id} user={user} />
