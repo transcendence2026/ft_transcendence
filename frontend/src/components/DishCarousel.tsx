@@ -95,28 +95,30 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 						{visibleDishes.map((dish) => (
 							<li
 								key={dish.id}
-								className="w-64 shrink-0 snap-start border border-white/5 bg-[#1d1b1a] p-4"
+								className="group flex w-72 shrink-0 snap-start flex-col justify-between border border-white/5 bg-[#1d1b1a] p-5 transition-colors hover:border-[#fabc4d]/40 hover:bg-[#211f1e]"
 							>
-								<div className="flex items-start justify-between gap-2">
-									<h3 className="text-base text-[#e6e1df]">{dish.name}</h3>
-									<span className="shrink-0 text-xs text-[#fabc4d]">
-										{dish.source === 'top-rated'
-											? `★ ${(dish.score * 5).toFixed(1)}`
-											: `${Math.round(dish.score * 100)}% match`}
+								<div className="flex items-start justify-between gap-3">
+									<div className="min-w-0 flex-1">
+										<p className="text-[10px] font-bold tracking-[1.6px] text-[#fabc4d] uppercase">
+											{CUISINE_LABELS[dish.restaurant.cuisine] ?? dish.restaurant.cuisine}
+										</p>
+										<h3 className="mt-2 line-clamp-2 text-[18px] leading-snug tracking-[-0.02em] text-[#e6e1df] transition-colors group-hover:text-[#fabc4d]">
+											{dish.name}
+										</h3>
+										<p className="mt-1 truncate text-[12px] text-[#a88a83]">
+											<Link
+												to={`/restaurants/${dish.restaurant.id}`}
+												className="hover:text-[#fabc4d] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
+											>
+												{dish.restaurant.name}
+											</Link>
+										</p>
+									</div>
+									<span className="shrink-0 border border-[#fabc4d]/20 bg-[#141312] px-2 py-1 text-[12px] tracking-[1px] text-[#fabc4d]">
+										{dish.price.toFixed(2)} €
 									</span>
 								</div>
-								<p className="mt-1 text-xs text-[#a88a83]">
-									<Link
-										to={`/restaurants/${dish.restaurant.id}`}
-										className="hover:text-[#fabc4d] hover:underline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
-									>
-										{dish.restaurant.name}
-									</Link>
-									{' · '}
-									{CUISINE_LABELS[dish.restaurant.cuisine] ?? dish.restaurant.cuisine}
-								</p>
-								<p className="mt-2 text-sm text-[#e6e1df]">{dish.price.toFixed(2)} €</p>
-								<div className="mt-3 flex flex-wrap gap-1.5">
+								<div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
 									{dish.tags.slice(0, 3).map((tag) => (
 										<button
 											key={tag}
@@ -132,6 +134,11 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 											<Badge tone={selectedTag === tag ? "accent" : "muted"}>{tag}</Badge>
 										</button>
 									))}
+									<span className="ml-auto text-[11px] text-[#fabc4d]">
+										{dish.source === 'top-rated'
+											? `★ ${(dish.score * 5).toFixed(1)}`
+											: `${Math.round(dish.score * 100)}% match`}
+									</span>
 								</div>
 							</li>
 						))}

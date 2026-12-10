@@ -7,15 +7,18 @@ import {
   ChefHat,
   Compass,
   LogOut,
+  Menu,
   MessageCircle,
   Search,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { Footer } from "./Footer";
 import {
-  getNotificationDestination,
+  getNotificationActionLabel,
   getNotificationMessage,
   getNotificationTypeLabel,
+  navigateToNotification,
   useNotification,
 } from "../../context/NotificationContext";
 
@@ -57,11 +60,27 @@ export default function AppLayout({
   const navigate = useNavigate();
   const location = useLocation();
   const username = user?.username ?? "User";
-  const { notification, incomingNotification, markAllAsRead, markAsRead } = useNotification();
+  const {
+    notification,
+    incomingNotification,
+    markAllAsRead,
+    markAsRead,
+    dismissNotification,
+    dismissAllNotifications,
+    respondToFriendRequest,
+    pendingRequestId,
+  } = useNotification();
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [isNavOpen, setIsNavOpen] = useState(false);
+  const [notificationActionError, setNotificationActionError] = useState<string | null>(null);
   const [toastNotification, setToastNotification] = useState<typeof notification[number]>();
   const lastIncomingNotificationId = useRef(incomingNotification?.id);
   const unreadNotifications = notification.filter((item) => !item.read);
+
+  useEffect(() => {
+    setIsNavOpen(false);
+    setIsNotificationOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (
@@ -81,22 +100,33 @@ export default function AppLayout({
   }, [incomingNotification]);
 
   useEffect(() => {
-    if (!isNotificationOpen) return;
+    if (!isNotificationOpen && !isNavOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsNotificationOpen(false);
+      if (event.key !== "Escape") return;
+      setIsNotificationOpen(false);
+      setIsNavOpen(false);
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [isNotificationOpen]);
+  }, [isNotificationOpen, isNavOpen]);
+
+  useEffect(() => {
+    if (!isNavOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isNavOpen]);
 
   return (
-    <div className={`relative flex w-full bg-[#141312] pl-[288px] font-['Liberation_Serif',serif] text-[#e6e1df] ${
+    <div className={`relative flex w-full max-w-[100vw] overflow-x-hidden bg-[#141312] font-['Liberation_Serif',serif] text-[#e6e1df] lg:pl-[288px] ${
       fullHeight ? "h-dvh overflow-hidden" : "min-h-screen"
     }`}>
       {toastNotification && (
         <div
           role="status"
-          className="fixed top-5 right-6 z-50 w-[min(360px,calc(100vw-3rem))] border border-[#fabc4d]/30 bg-[#211f1e] p-4 shadow-2xl shadow-black/40"
+          className="fixed top-4 right-4 z-50 w-[min(360px,calc(100vw-2rem))] border border-[#fabc4d]/30 bg-[#211f1e] p-4 shadow-2xl shadow-black/40 sm:top-5 sm:right-6"
         >
           <div className="flex items-start gap-3">
             <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center border border-[#fabc4d]/30 bg-[#2b2a28] text-[#fabc4d]">
@@ -106,8 +136,9 @@ export default function AppLayout({
               type="button"
               className="min-w-0 flex-1 text-left"
               onClick={() => {
+                void markAsRead(toastNotification.id);
                 setToastNotification(undefined);
-                navigate(getNotificationDestination(toastNotification) ?? "/notifications");
+                navigateToNotification(navigate, toastNotification);
               }}
             >
               <p className="text-[10px] font-bold tracking-[1.8px] text-[#fabc4d] uppercase">
@@ -115,9 +146,7 @@ export default function AppLayout({
               </p>
               <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{getNotificationMessage(toastNotification)}</p>
               <p className="mt-2 text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                {toastNotification.type === "message"
-                  ? "View conversation"
-                  : "View notification center"}
+                {getNotificationActionLabel(toastNotification.type)}
               </p>
             </button>
             <button
@@ -134,16 +163,39 @@ export default function AppLayout({
           </div>
         </div>
       )}
-      <aside className="fixed inset-y-0 left-0 z-20 flex w-[288px] flex-col justify-between border-r border-white/5 bg-[#0f0e0d]">
-        <div>
-          <div className="flex h-[80px] items-center justify-between border-b border-white/5 px-6">
+      {isNavOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          onClick={() => setIsNavOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex w-[min(288px,88vw)] flex-col justify-between border-r border-white/5 bg-[#0f0e0d] transition-transform duration-200 lg:w-[288px] lg:translate-x-0 ${
+          isNavOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="flex h-[64px] items-center justify-between border-b border-white/5 px-5 sm:h-[80px] sm:px-6">
             <div>
               <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
                 MAIN DASHBOARD
               </p>
               <h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">My Space</h2>
             </div>
-            <ChefHat aria-hidden="true" className="h-4 w-4 text-[#fabc4d]" strokeWidth={1.5} />
+            <div className="flex items-center gap-2">
+              <ChefHat aria-hidden="true" className="h-4 w-4 text-[#fabc4d]" strokeWidth={1.5} />
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setIsNavOpen(false)}
+                className="flex size-8 items-center justify-center text-[#a88a83] hover:text-[#e6e1df] lg:hidden"
+              >
+                <X aria-hidden="true" className="size-4" strokeWidth={1.5} />
+              </button>
+            </div>
           </div>
 
           <div className="px-4 pt-6">
@@ -157,7 +209,10 @@ export default function AppLayout({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => navigate(item.href)}
+                    onClick={() => {
+                      setIsNavOpen(false);
+                      navigate(item.href);
+                    }}
                     className={`flex w-full items-center gap-3 py-2 text-left text-[12px] tracking-[0.6px] uppercase transition-colors ${
                       isActive
                         ? "border-l-2 border-[#ffb4a1] bg-[#2b2a28] pl-[18px] pr-3 text-[#ffb4a1]"
@@ -176,19 +231,28 @@ export default function AppLayout({
         {sidebarFooter ?? <SidebarAccount onLogout={() => void logout()} />}
       </aside>
 
-      <div className={`flex flex-1 flex-col ${fullHeight ? "min-h-0 overflow-hidden" : ""}`}>
-        <header className="sticky top-0 z-10 flex h-[80px] shrink-0 items-center justify-between border-b border-white/5 bg-[#141312]/85 px-6 backdrop-blur-md">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-3">
-              <ChefHat aria-hidden="true" className="h-8 w-8 text-[#fabc4d]" strokeWidth={1.25} />
-              <div>
-                <p className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">TasteSync</p>
-                <p className="text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
+      <div className={`flex min-w-0 flex-1 flex-col ${fullHeight ? "min-h-0 overflow-hidden" : ""}`}>
+        <header className="sticky top-0 z-10 flex h-[64px] shrink-0 items-center justify-between gap-3 border-b border-white/5 bg-[#141312]/85 px-3 backdrop-blur-md sm:h-[80px] sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <button
+              type="button"
+              aria-label="Open menu"
+              aria-expanded={isNavOpen}
+              onClick={() => setIsNavOpen(true)}
+              className="flex size-9 shrink-0 items-center justify-center border border-white/5 bg-[#211f1e] hover:border-white/20 lg:hidden"
+            >
+              <Menu aria-hidden="true" className="size-4" strokeWidth={1.5} />
+            </button>
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <ChefHat aria-hidden="true" className="hidden h-8 w-8 shrink-0 text-[#fabc4d] sm:block" strokeWidth={1.25} />
+              <div className="min-w-0">
+                <p className="truncate text-[18px] font-bold tracking-[-0.5px] text-[#e6e1df] sm:text-[20px]">TasteSync</p>
+                <p className="hidden text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase sm:block">
                   RESTAURANT & DISHES
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 border border-amber-500/10 bg-[#1d1b1a] px-3 py-1">
+            <div className="hidden items-center gap-1.5 border border-amber-500/10 bg-[#1d1b1a] px-3 py-1 md:flex">
               <span className="size-1.5 rounded-full bg-[#fabc4d]" />
               <span className="text-[11px] font-bold tracking-[1.98px] text-[#fabc4d] uppercase">
                 ONLINE
@@ -196,8 +260,8 @@ export default function AppLayout({
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 border-r border-white/5 pr-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <div className="relative flex items-center gap-1 border-r border-white/5 pr-2 sm:gap-2 sm:pr-4">
               <button
                 type="button"
                 aria-label="Saved items"
@@ -229,7 +293,7 @@ export default function AppLayout({
                 <div
                   role="dialog"
                   aria-label="Notification preview"
-                  className="absolute top-[68px] right-[116px] z-30 w-[320px] border border-white/10 bg-[#211f1e] p-4 text-left shadow-2xl shadow-black/40"
+                  className="absolute top-[calc(100%+8px)] right-0 z-30 w-[min(360px,calc(100vw-1.5rem))] border border-white/10 bg-[#211f1e] p-4 text-left shadow-2xl shadow-black/40"
                 >
                   <div className="flex items-start justify-between gap-4 border-b border-white/5 pb-3">
                     <div>
@@ -238,16 +302,32 @@ export default function AppLayout({
                       </p>
                       <h2 className="mt-1 text-[20px] text-[#e6e1df]">Notifications</h2>
                     </div>
-                    {unreadNotifications.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => markAllAsRead()}
-                        className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
-                      >
-                        Mark all as read
-                      </button>
+                    {notification.length > 0 && (
+                      <div className="flex flex-col items-end gap-1">
+                        {unreadNotifications.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void markAllAsRead()}
+                            className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
+                          >
+                            Mark all as read
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void dismissAllNotifications()}
+                          className="text-[10px] tracking-[0.5px] text-red-300 uppercase hover:text-red-200"
+                        >
+                          Delete all
+                        </button>
+                      </div>
                     )}
                   </div>
+                  {notificationActionError && (
+                    <p role="alert" className="border-b border-red-400/20 py-2 text-[12px] text-red-200">
+                      {notificationActionError}
+                    </p>
+                  )}
                   <div className="max-h-64 overflow-y-auto py-2">
                     {notification.length === 0 ? (
                       <p className="py-5 text-center text-[12px] text-[#a88a83]">
@@ -255,21 +335,73 @@ export default function AppLayout({
                       </p>
                     ) : (
                       notification.slice(0, 5).map((item) => (
-                        <button
-                          type="button"
+                        <div
                           key={item.id}
-                          onClick={() => {
-                            markAsRead(item.id);
-                            setIsNotificationOpen(false);
-                            navigate(getNotificationDestination(item) ?? "/notifications");
-                          }}
-                          className={`border-b border-white/5 px-1 py-3 last:border-0 ${item.read ? "opacity-60" : ""}`}
+                          className={`flex items-start gap-2 border-b border-white/5 px-1 py-3 last:border-0 ${item.read ? "opacity-60" : ""}`}
                         >
-                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
-                          <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
-                            {getNotificationTypeLabel(item.type)}
-                          </p>
-                        </button>
+                          <div className="min-w-0 flex-1">
+                            <button
+                              type="button"
+                              className="w-full text-left"
+                              onClick={() => {
+                                void markAsRead(item.id);
+                                setIsNotificationOpen(false);
+                                navigateToNotification(navigate, item);
+                              }}
+                            >
+                              <span className="block text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
+                              <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
+                                {getNotificationTypeLabel(item.type)}
+                              </p>
+                            </button>
+                            {item.type === "friend_request" && item.requestId && (
+                              <span className="mt-2 flex gap-2">
+                                <button
+                                  type="button"
+                                  disabled={pendingRequestId === item.requestId}
+                                  onClick={() => {
+                                    setNotificationActionError(null);
+                                    void respondToFriendRequest(item.requestId!, "accept").catch((requestError) => {
+                                      setNotificationActionError(
+                                        requestError instanceof Error
+                                          ? requestError.message
+                                          : "Could not update the friend request.",
+                                      );
+                                    });
+                                  }}
+                                  className="border border-[#fabc4d]/40 px-2 py-1 text-[10px] tracking-[1px] text-[#fabc4d] uppercase disabled:opacity-50"
+                                >
+                                  Accept
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={pendingRequestId === item.requestId}
+                                  onClick={() => {
+                                    setNotificationActionError(null);
+                                    void respondToFriendRequest(item.requestId!, "reject").catch((requestError) => {
+                                      setNotificationActionError(
+                                        requestError instanceof Error
+                                          ? requestError.message
+                                          : "Could not update the friend request.",
+                                      );
+                                    });
+                                  }}
+                                  className="border border-white/10 px-2 py-1 text-[10px] tracking-[1px] text-[#a88a83] uppercase disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Dismiss notification"
+                            onClick={() => void dismissNotification(item.id)}
+                            className="shrink-0 text-[#a88a83] transition-colors hover:text-[#e6e1df]"
+                          >
+                            <X aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                          </button>
+                        </div>
                       ))
                     )}
                   </div>
@@ -290,9 +422,9 @@ export default function AppLayout({
             <button
               type="button"
               onClick={() => navigate("/profile")}
-              className="flex items-center gap-3 pl-2 text-left transition-opacity hover:opacity-80"
+              className="flex items-center gap-2 pl-1 text-left transition-opacity hover:opacity-80 sm:gap-3 sm:pl-2"
             >
-              <div className="text-right">
+              <div className="hidden text-right sm:block">
                 <p className="text-[12px] text-[#e6e1df]">{username}</p>
                 <p className="text-[11px] font-bold tracking-[0.55px] text-[#a88a83] uppercase">
                   MY PROFILE
@@ -345,6 +477,7 @@ export function SidebarAccount({ onLogout }: { onLogout: () => void }) {
           <LogOut aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
         </button>
       </div>
+      <Footer variant="sidebar" />
     </div>
   );
 }

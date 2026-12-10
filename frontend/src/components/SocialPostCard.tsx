@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from './Avatar';
 //import { Badge } from './Badge';
@@ -15,6 +15,16 @@ export interface SocialPost {
   author: { id: string; username: string; profile?: { avatarUrl: string | null } | null };
   images: { id: string; url: string }[];
   friendship: { status: string; requestId: string | null };
+  commentCount?: number;
+  likeCount?: number;
+  likedByViewer?: boolean;
+}
+
+interface PostComment {
+  id: string;
+  content: string;
+  createdAt: string;
+  author: { id: string; username: string };
 }
 
 function imageUrl(url: string) {
@@ -32,12 +42,14 @@ function formatDate(value: string) {
 
 interface SocialPostCardProps {
   post: SocialPost;
+  highlighted?: boolean;
   onPostUpdated?: (post: SocialPost) => void;
   onPostDeleted?: (postId: string) => void;
 }
 
-export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPostCardProps) {
-  const [liked, setLiked] = useState(false);
+export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPostDeleted }: SocialPostCardProps) {
+  const [liked, setLiked] = useState(post.likedByViewer ?? false);
+  const [likeCount, setLikeCount] = useState(post.likeCount ?? 0);
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [editTitle, setEditTitle] = useState(post.title);
@@ -45,16 +57,44 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
   const [actionError, setActionError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [comments, setComments] = useState<PostComment[]>([]);
+  const [commentCount, setCommentCount] = useState(post.commentCount ?? 0);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [commentsLoaded, setCommentsLoaded] = useState(false);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentDraft, setCommentDraft] = useState('');
+  const [commentError, setCommentError] = useState<string | null>(null);
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
   const isPlaceholder = post.id.startsWith('placeholder-');
   const isAuthor = Boolean(user?.id && user.id === post.author.id);
 
+  useEffect(() => {
+    setCommentCount(post.commentCount ?? 0);
+  }, [post.commentCount]);
+
+  useEffect(() => {
+    if (post.likedByViewer !== undefined) setLiked(post.likedByViewer);
+    if (post.likeCount !== undefined) setLikeCount(post.likeCount);
+  }, [post.likedByViewer, post.likeCount]);
+
+  useEffect(() => {
+    if (window.location.hash === `#post-${post.id}`) {
+      document.getElementById(`post-${post.id}`)?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [post.id]);
+
   const handleLike = async () => {
     try {
       const response = await fetch(`/api/posts/${post.id}/like`, { method: liked ? 'DELETE' : 'POST', credentials: 'include' });
       if (!response.ok) throw new Error('Failed to update like status');
-      setLiked(!liked);
+      const nextLiked = !liked;
+      const nextLikeCount = Math.max(0, likeCount + (nextLiked ? 1 : -1));
+      setLiked(nextLiked);
+      setLikeCount(nextLikeCount);
+      onPostUpdated?.({ ...post, likedByViewer: nextLiked, likeCount: nextLikeCount });
     } catch (error) {
       console.error(error);
     }
@@ -99,6 +139,8 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
       onPostUpdated?.({
         ...post,
         ...updated,
+        likedByViewer: updated.likedByViewer ?? post.likedByViewer,
+        likeCount: updated.likeCount ?? post.likeCount,
         title,
         content,
       });
@@ -131,8 +173,91 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
     }
   };
 
+  const toggleComments = async () => {
+    if (commentsOpen) {
+      setCommentsOpen(false);
+      return;
+    }
+
+    setCommentsOpen(true);
+    if (commentsLoaded || isPlaceholder) return;
+
+    setCommentsLoading(true);
+    setCommentError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/posts/${post.id}/comments`, {
+        credentials: 'include',
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.message || 'Failed to load comments');
+      }
+      const loadedComments: PostComment[] = await response.json();
+      setComments(loadedComments);
+      setCommentsLoaded(true);
+    } catch (error) {
+      setCommentError(error instanceof Error ? error.message : 'Failed to load comments');
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const submitComment = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const content = commentDraft.trim();
+    if (!content) {
+      setCommentError('Write a comment before posting.');
+      return;
+    }
+
+    setCommentSubmitting(true);
+    setCommentError(null);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/posts/${post.id}/comments`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.message || 'Failed to post comment');
+      }
+      const createdComment: PostComment = await response.json();
+      setComments((current) => [...current, createdComment]);
+      setCommentCount((count) => count + 1);
+      setCommentDraft('');
+    } catch (error) {
+      setCommentError(error instanceof Error ? error.message : 'Failed to post comment');
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  const sharePost = async () => {
+    const url = new URL('/dashboard', window.location.origin);
+    url.hash = `post-${post.id}`;
+    setShareStatus(null);
+    setActionError(null);
+    try {
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: post.title, text: post.content, url: url.toString() });
+          setShareStatus('Post shared.');
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError') return;
+        }
+      }
+      await navigator.clipboard.writeText(url.toString());
+      setShareStatus('Post link copied.');
+    } catch {
+      setActionError('Could not share the post or copy its link.');
+    }
+  };
+
   return (
-    <article className="feed-post rounded border border-border bg-surface p-5">
+    <article id={`post-${post.id}`} className={`feed-post rounded border bg-surface p-5 ${highlighted ? 'border-[#fabc4d]' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 gap-3">
           <Avatar name={post.author.username} src={post.author.profile?.avatarUrl ? imageUrl(post.author.profile.avatarUrl) : null} size="sm" />
@@ -190,11 +315,60 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
       {post.images.length > 0 && <div className={`post-gallery mt-5 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{post.images.slice(0, 4).map((image) => <img key={image.id} src={imageUrl(image.url)} alt={`Dish shared by ${post.author.username}`} className="aspect-[4/3] w-full rounded object-cover" />)}</div>}
       <div className="post-actions mt-5 flex items-center gap-5 border-t border-border pt-4 text-xs text-muted">
         <Button type="button" variant="ghost" aria-pressed={liked} onClick={handleLike} className={`px-0 py-0 text-xs ${liked ? 'text-primary-soft' : 'text-muted'}`}>
-          {liked ? '♥' : '♡'} {liked ? 1 : 0}
+          {liked ? '♥' : '♡'} {likeCount}
         </Button>
-        <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-muted">□ 0</Button>
-        <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-muted">↗ Share</Button>
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={commentsOpen}
+          onClick={() => void toggleComments()}
+          disabled={isPlaceholder}
+          className="px-0 py-0 text-xs text-muted"
+        >
+          □ {commentCount}
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => void sharePost()} disabled={isPlaceholder} className="px-0 py-0 text-xs text-muted">↗ Share</Button>
       </div>
+      {shareStatus && <p role="status" className="mt-2 text-xs text-muted">{shareStatus}</p>}
+      {commentsOpen && (
+        <section aria-label={`Comments on ${post.title}`} className="mt-4 border-t border-border pt-4">
+          {commentsLoading ? (
+            <p className="text-sm text-muted">Loading comments...</p>
+          ) : comments.length ? (
+            <ul className="space-y-3">
+              {comments.map((comment) => (
+                <li key={comment.id} className="rounded bg-surface-raised px-3 py-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/profile/${comment.author.id}`)}
+                    className="text-xs font-semibold text-text-strong hover:text-primary-soft"
+                  >
+                    {comment.author.username}
+                  </button>
+                  <p className="mt-1 whitespace-pre-line text-sm text-text">{comment.content}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">No comments yet. Start the conversation.</p>
+          )}
+          {commentError && <p role="alert" className="mt-3 text-xs text-red-400">{commentError}</p>}
+          <form onSubmit={(event) => void submitComment(event)} className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <textarea
+              value={commentDraft}
+              onChange={(event) => setCommentDraft(event.target.value)}
+              maxLength={2000}
+              rows={2}
+              aria-label="Write a comment"
+              placeholder="Write a comment..."
+              className="min-w-0 flex-1 resize-y rounded border border-border bg-surface-raised px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
+            />
+            <Button type="submit" disabled={commentSubmitting || !commentDraft.trim()} className="self-end px-3 py-2 text-xs">
+              {commentSubmitting ? 'Posting...' : 'Comment'}
+            </Button>
+          </form>
+        </section>
+      )}
     </article>
   );
 }

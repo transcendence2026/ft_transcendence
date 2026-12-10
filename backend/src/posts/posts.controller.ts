@@ -6,11 +6,13 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { AddPostImageDto } from './dto/add-post-image.dto.js';
+import { CreatePostCommentDto } from './dto/create-post-comment.dto.js';
 import { CreatePostDto } from './dto/create-post.dto.js';
 import { UpdatePostDto } from './dto/update-post.dto.js';
 import { PostsService } from './posts.service.js';
@@ -19,8 +21,27 @@ import { PostsService } from './posts.service.js';
 export class PostsController {
   constructor(private readonly postsService: PostsService) {}
 
+  @UseGuards(JwtAuthGuard)
+  @Get(':id/comments')
+  findComments(@Param('id') id: string, @Req() req: any) {
+    return this.postsService.findComments(id, req.user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post(':id/comments')
+  createComment(@Param('id') id: string, @Req() req: any, @Body() dto: CreatePostCommentDto) {
+    return this.postsService.createComment(id, req.user.id, dto.content);
+  }
+
   @Get()
   findAll() { return this.postsService.findAll(); }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('liked')
+  findLiked(@Req() req: any, @Query('cursor') cursor?: string, @Query('limit') limit?: string) {
+    const parsedLimit = limit ? Number.parseInt(limit, 10) : 8;
+    return this.postsService.findLikedPosts(req.user.id, cursor, Number.isNaN(parsedLimit) ? 8 : parsedLimit);
+  }
 
   @Get(':id')
   findOne(@Param('id') id: string) { return this.postsService.findOne(id); }

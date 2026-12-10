@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -32,6 +32,17 @@ function PublicOnlyRoute({ children }: { children: React.ReactElement }) {
     return <main className="flex min-h-screen items-center justify-center bg-gray-950 text-sm text-gray-400">Loading session...</main>;
   }
   return token ? <Navigate to="/dashboard" replace /> : children;
+}
+
+const APP_SHELL_PREFIXES = ["/dashboard", "/profile", "/chat", "/notifications", "/discover", "/restaurants"];
+
+function PageFooter() {
+  const { pathname } = useLocation();
+  const inAppShell = APP_SHELL_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+  if (inAppShell) return null;
+  return <Footer />;
 }
 
 export default function App() {
@@ -118,8 +129,8 @@ export default function App() {
                 </Routes>
               </main>
 
-              {/* Footer accessible across all views */}
-              <Footer />
+              {/* Page footer on views without the app sidebar */}
+              <PageFooter />
             </div>
           </BrowserRouter>
         </NotificationProvider>
