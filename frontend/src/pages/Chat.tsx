@@ -261,6 +261,7 @@ export default function EpicureSalonWorkspace() {
   const threadsRef = useRef(threads);
   const archivedThreadsRef = useRef(archivedThreads);
   const requestedThreadIdRef = useRef(requestedThreadId);
+  const processedWsMessages = useRef(new WeakSet<object>());
   threadsRef.current = threads;
   archivedThreadsRef.current = archivedThreads;
   requestedThreadIdRef.current = requestedThreadId;
@@ -360,8 +361,8 @@ export default function EpicureSalonWorkspace() {
 
         const backendMessages: BackendChatMessage[] = await response.json();
         if (!isCurrent) return;
-        const peerThread = threads.find((thread) => thread.id === activeThreadId)
-          ?? archivedThreads.find((thread) => thread.id === activeThreadId);
+        const peerThread = threadsRef.current.find((thread) => thread.id === activeThreadId)
+          ?? archivedThreadsRef.current.find((thread) => thread.id === activeThreadId);
         const peerName = peerThread?.title ?? "User";
         const history = backendMessages.map((message) => (
           toChatMessage(
@@ -386,80 +387,89 @@ export default function EpicureSalonWorkspace() {
     return () => {
       isCurrent = false;
     };
-  }, [activeThreadId, threads, archivedThreads, user?.id, user?.username, user?.avatarUrl]);
+    // Intentionally exclude threads/archivedThreads: list refreshes must not wipe the open thread.
+  }, [activeThreadId, user?.id, user?.username, user?.avatarUrl]);
 
   useEffect(() => {
     if (status !== 'open' || wsMessages.length <= 0) return;
 
-    try {
-      const lastMessage: {
-        event: string;
-        data?: BackendChatMessage & { isTyping?: boolean; messageId?: string; message?: string };
-      } = JSON.parse(wsMessages[wsMessages.length - 1].data);
+    for (const frame of wsMessages) {
+      if (processedWsMessages.current.has(frame)) continue;
+      processedWsMessages.current.add(frame);
 
-      if (lastMessage.event === 'ws:ready') return;
+      try {
+        const incoming: {
+          event: string;
+          data?: BackendChatMessage & { isTyping?: boolean; messageId?: string; message?: string };
+        } = JSON.parse(frame.data);
 
-      if (lastMessage.event === 'chat:error') {
-        const errorMessage = lastMessage.data?.message ?? 'Unable to send message';
-        console.error(errorMessage);
-        setNotice(
-          errorMessage.includes('blocked')
-            ? 'No puedes enviar mensajes a este usuario (bloqueo activo).'
-            : 'No se pudo enviar el mensaje.',
-        );
-        return;
-      }
+        if (incoming.event === 'ws:ready') continue;
 
-      if (lastMessage.event === 'chat:delivered' && lastMessage.data?.messageId) {
-        setMessages((prev) => prev.map((message) => (
-          message.id === lastMessage.data?.messageId
-            ? { ...message, deliveryStatus: "delivered" }
-            : message
-        )));
-      }
-
-      if (
-        lastMessage.event === 'chat:receive' &&
-        lastMessage.data &&
-        ((lastMessage.data.senderId === activeThreadId && lastMessage.data.receiverId === user?.id) ||
-          (lastMessage.data.senderId === user?.id && lastMessage.data.receiverId === activeThreadId))
-      ) {
-        const peerThread = threads.find((thread) => thread.id === activeThreadId)
-          ?? archivedThreads.find((thread) => thread.id === activeThreadId);
-        const peerName = peerThread?.title ?? "User";
-        const receivedMessage = toChatMessage(
-          lastMessage.data,
-          user?.id,
-          peerName,
-          user?.username ?? "You",
-          peerThread?.avatarUrl,
-          user?.avatarUrl,
-        );
-        setMessages((prev) => prev.some((message) => message.id === receivedMessage.id)
-          ? prev
-          : [...prev, receivedMessage]);
-      }
-
-      if (lastMessage.event === 'chat:typing' && lastMessage.data?.senderId === activeThreadId) {
-        const currentlyTyping = lastMessage.data.isTyping === true;
-        setIsTyping(currentlyTyping);
-
-        if (typingTimeoutRef.current) {
-          clearTimeout(typingTimeoutRef.current);
-          typingTimeoutRef.current = null;
+        if (incoming.event === 'chat:error') {
+          const errorMessage = incoming.data?.message ?? 'Unable to send message';
+          console.error(errorMessage);
+          setNotice(
+            errorMessage.includes('blocked')
+              ? 'No puedes enviar mensajes a este usuario (bloqueo activo).'
+              : 'No se pudo enviar el mensaje.',
+          );
+          continue;
         }
 
-        if (currentlyTyping) {
-          typingTimeoutRef.current = setTimeout(() => {
-            setIsTyping(false);
+        if (incoming.event === 'chat:delivered' && incoming.data?.messageId) {
+          const deliveredId = incoming.data.messageId;
+          setMessages((prev) => prev.map((message) => (
+            message.id === deliveredId
+              ? { ...message, deliveryStatus: "delivered" }
+              : message
+          )));
+          continue;
+        }
+
+        if (
+          incoming.event === 'chat:receive' &&
+          incoming.data &&
+          ((incoming.data.senderId === activeThreadId && incoming.data.receiverId === user?.id) ||
+            (incoming.data.senderId === user?.id && incoming.data.receiverId === activeThreadId))
+        ) {
+          const peerThread = threadsRef.current.find((thread) => thread.id === activeThreadId)
+            ?? archivedThreadsRef.current.find((thread) => thread.id === activeThreadId);
+          const peerName = peerThread?.title ?? "User";
+          const receivedMessage = toChatMessage(
+            incoming.data,
+            user?.id,
+            peerName,
+            user?.username ?? "You",
+            peerThread?.avatarUrl,
+            user?.avatarUrl,
+          );
+          setMessages((prev) => prev.some((message) => message.id === receivedMessage.id)
+            ? prev
+            : [...prev, receivedMessage]);
+          continue;
+        }
+
+        if (incoming.event === 'chat:typing' && incoming.data?.senderId === activeThreadId) {
+          const currentlyTyping = incoming.data.isTyping === true;
+          setIsTyping(currentlyTyping);
+
+          if (typingTimeoutRef.current) {
+            clearTimeout(typingTimeoutRef.current);
             typingTimeoutRef.current = null;
-          }, 3000);
+          }
+
+          if (currentlyTyping) {
+            typingTimeoutRef.current = setTimeout(() => {
+              setIsTyping(false);
+              typingTimeoutRef.current = null;
+            }, 3000);
+          }
         }
+      } catch (err) {
+        console.error("Error processing incoming message", err);
       }
-    } catch (err) {
-      console.error("Error processing incoming message", err);
     }
-  }, [wsMessages, status, activeThreadId, threads, archivedThreads, user?.id, user?.username]);
+  }, [wsMessages, status, activeThreadId, user?.id, user?.username, user?.avatarUrl]);
 
   useEffect(() => {
     stopTypingIndicator();
@@ -682,6 +692,7 @@ const handleSelectUser = async (selected: UserResult) => {
   setIsNewChatOpen(false);
   setNewChatQuery("");
   setNotice(null);
+  navigate(`/chat?userId=${encodeURIComponent(selected.id)}`, { replace: true });
 };
 
   const handleArchiveThread = async () => {
@@ -703,10 +714,15 @@ const handleSelectUser = async (selected: UserResult) => {
         ]);
       }
       setThreads(nextThreads);
-      setActiveThreadId(nextThreads[0]?.id ?? null);
-      setMobilePane(nextThreads[0] ? "thread" : "list");
+      const nextThreadId = nextThreads[0]?.id ?? null;
+      setActiveThreadId(nextThreadId);
+      setMobilePane(nextThreadId ? "thread" : "list");
       setMessages([]);
       setNotice("Conversation archived");
+      navigate(
+        nextThreadId ? `/chat?userId=${encodeURIComponent(nextThreadId)}` : "/chat",
+        { replace: true },
+      );
     } catch (error) {
       console.error("Error archiving conversation", error);
       setNotice("Could not archive the conversation.");
@@ -735,6 +751,7 @@ const handleSelectUser = async (selected: UserResult) => {
         setShowArchivedThreads(false);
         setActiveThreadId(restoredThread.id);
         setMobilePane("thread");
+        navigate(`/chat?userId=${encodeURIComponent(restoredThread.id)}`, { replace: true });
       }
       setNotice("Conversation restored");
     } catch (error) {
@@ -983,7 +1000,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         onClick={() => {
                           setActiveThreadId(thread.id);
                           setMobilePane("thread");
-                          navigate("/chat", { replace: true });
+                          navigate(`/chat?userId=${encodeURIComponent(thread.id)}`, { replace: true });
                         }}
                         className={`cursor-pointer border-b border-white/5 p-3 transition-colors ${
                           isSelected
