@@ -7,9 +7,18 @@ export class MessagesService {
 
   findConversation(myId: string, friendId: string) {
     return this.prisma.message.findMany({
-      where : { OR: [{ senderId: friendId, receiverId: myId  }, { senderId: myId, receiverId: friendId } ]},
+      where: { OR: [{ senderId: friendId, receiverId: myId }, { senderId: myId, receiverId: friendId }] },
       orderBy: { createdAt: 'asc' },
-    })
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
+      },
+    });
   }
 
   async assertCanMessage(senderId: string, receiverId: string) {
@@ -42,8 +51,20 @@ export class MessagesService {
         receiverId: true,
         text: true,
         createdAt: true,
-        sender: { select: { id: true, username: true } },
-        receiver: { select: { id: true, username: true } },
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
+        receiver: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
       },
       }),
       this.prisma.conversationArchive.findMany({
@@ -51,7 +72,13 @@ export class MessagesService {
         select: {
           peerId: true,
           archivedAt: true,
-          peer: { select: { id: true, username: true } },
+          peer: {
+            select: {
+              id: true,
+              username: true,
+              profile: { select: { avatarUrl: true } },
+            },
+          },
         },
       }),
     ]);
@@ -60,6 +87,7 @@ export class MessagesService {
     const conversations = new Map<string, {
       userId: string;
       username: string;
+      avatarUrl: string | null;
       lastMessage: string;
       lastMessageAt: Date;
     }>();
@@ -70,6 +98,7 @@ export class MessagesService {
         conversations.set(peer.id, {
           userId: peer.id,
           username: peer.username,
+          avatarUrl: peer.profile?.avatarUrl ?? null,
           lastMessage: message.text,
           lastMessageAt: message.createdAt,
         });
@@ -83,6 +112,7 @@ export class MessagesService {
           conversations.set(entry.peerId, {
             userId: entry.peer.id,
             username: entry.peer.username,
+            avatarUrl: entry.peer.profile?.avatarUrl ?? null,
             lastMessage: '',
             lastMessageAt: entry.archivedAt,
           });
@@ -121,6 +151,17 @@ export class MessagesService {
 
   async createMessage(senderId: string, receiverId: string, text: string) {
     await this.assertCanMessage(senderId, receiverId);
-    return this.prisma.message.create({ data: { senderId, receiverId, text } });
+    return this.prisma.message.create({
+      data: { senderId, receiverId, text },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
+      },
+    });
   }
 }

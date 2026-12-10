@@ -102,6 +102,39 @@ function getPresenceStatus(message: string, userId: string): ProfileData['status
   return null;
 }
 
+type FriendshipState = ProfileData['friendship'];
+
+function getFriendshipUpdate(
+  message: string,
+  profileUserId: string,
+): FriendshipState | null {
+  try {
+    const event = JSON.parse(message) as {
+      event?: string;
+      data?: { type?: string; senderId?: string; requestId?: string | null };
+    };
+    if (event.event !== 'notification' || !event.data?.type || event.data.senderId !== profileUserId) {
+      return null;
+    }
+
+    switch (event.data.type) {
+      case 'friend_accepted':
+        return { status: 'ACCEPTED', requestId: event.data.requestId ?? null };
+      case 'friend_rejected':
+        return { status: 'DECLINED', requestId: event.data.requestId ?? null };
+      case 'friend_request':
+        return { status: 'INCOMING_PENDING', requestId: event.data.requestId ?? null };
+      case 'friend_request_cancelled':
+      case 'friend_removed':
+        return { status: 'NONE', requestId: null };
+      default:
+        return null;
+    }
+  } catch {
+    return null;
+  }
+}
+
 function ProfileContent() {
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading, refreshUser } = useAuth();
@@ -148,6 +181,31 @@ function ProfileContent() {
       ? { ...current, status: latestStatus }
       : current);
   }, [messages, profile, profileId]);
+
+  const processedFriendshipMessages = useRef(new WeakSet<object>());
+
+  useEffect(() => {
+    if (!profileId || isOwnProfile || messages.length === 0) return;
+
+    for (const frame of messages) {
+      if (processedFriendshipMessages.current.has(frame)) continue;
+      processedFriendshipMessages.current.add(frame);
+
+      const update = getFriendshipUpdate(frame.data, profileId);
+      if (!update) continue;
+
+      setFriendship(update);
+      if (update.status === 'ACCEPTED') {
+        void axios
+          .get<ProfileData>(`${API_BASE_URL}/api/users/${profileId}`)
+          .then(({ data }) => {
+            setProfile(data);
+            setFriendship(data.friendship);
+          })
+          .catch(() => undefined);
+      }
+    }
+  }, [messages, profileId, isOwnProfile]);
 
   useEffect(() => {
     if (authLoading || (!id && !user?.id)) return;

@@ -101,7 +101,7 @@ describe('FriendsService notifications', () => {
     });
   });
 
-  it('notifies the other user when a friendship is removed', async () => {
+  it('removes a friendship without notifying the other user', async () => {
     const friendship = {
       id: 'friendship-1',
       senderId: 'user-1',
@@ -117,14 +117,8 @@ describe('FriendsService notifications', () => {
     const eventEmitter = { emitAsync: asyncMock<unknown[]>().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
-    await service.removeFriend('user-2', 'user-1');
-
-    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
-      senderId: 'user-1',
-      receiverId: 'user-2',
-      type: 'friend_removed',
-      message: 'Someone removed you from their friends.',
-      requestId: 'friendship-1',
-    });
+    await expect(service.removeFriend('user-2', 'user-1')).resolves.toEqual(friendship);
+    expect(prisma.friendship.delete).toHaveBeenCalledWith({ where: { id: 'friendship-1' } });
+    expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
   });
 });

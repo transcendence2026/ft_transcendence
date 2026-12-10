@@ -137,15 +137,7 @@ export class FriendsService {
     });
     if (!friendship) throw new NotFoundException('Friendship not found');
 
-    const deleted = await this.prisma.friendship.delete({ where: { id: friendship.id } });
-    await this.eventEmitter.emitAsync('notification.create', {
-      senderId: userId,
-      receiverId: friendId,
-      type: 'friend_removed',
-      message: 'Someone removed you from their friends.',
-      requestId: friendship.id,
-    });
-    return deleted;
+    return this.prisma.friendship.delete({ where: { id: friendship.id } });
   }
 
   async list(userId: string) {

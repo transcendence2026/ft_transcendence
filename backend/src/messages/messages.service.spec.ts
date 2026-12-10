@@ -16,24 +16,24 @@ describe('MessagesService conversations', () => {
         receiverId: 'friend-1',
         text: 'Latest with friend 1',
         createdAt: newest,
-        sender: { id: 'me', username: 'me' },
-        receiver: { id: 'friend-1', username: 'friend1' },
+        sender: { id: 'me', username: 'me', profile: { avatarUrl: 'me.png' } },
+        receiver: { id: 'friend-1', username: 'friend1', profile: { avatarUrl: 'f1.png' } },
       },
       {
         senderId: 'friend-2',
         receiverId: 'me',
         text: 'Latest with friend 2',
         createdAt: older,
-        sender: { id: 'friend-2', username: 'friend2' },
-        receiver: { id: 'me', username: 'me' },
+        sender: { id: 'friend-2', username: 'friend2', profile: { avatarUrl: 'f2.png' } },
+        receiver: { id: 'me', username: 'me', profile: { avatarUrl: 'me.png' } },
       },
       {
         senderId: 'friend-1',
         receiverId: 'me',
         text: 'Older with friend 1',
         createdAt: older,
-        sender: { id: 'friend-1', username: 'friend1' },
-        receiver: { id: 'me', username: 'me' },
+        sender: { id: 'friend-1', username: 'friend1', profile: { avatarUrl: 'f1.png' } },
+        receiver: { id: 'me', username: 'me', profile: { avatarUrl: 'me.png' } },
       },
     ];
     const prisma = {
@@ -44,17 +44,17 @@ describe('MessagesService conversations', () => {
         findMany: asyncMock<{
           peerId: string;
           archivedAt: Date;
-          peer: { id: string; username: string };
+          peer: { id: string; username: string; profile: { avatarUrl: string | null } };
         }[]>().mockResolvedValue([
           {
             peerId: 'friend-1',
             archivedAt: newest,
-            peer: { id: 'friend-1', username: 'friend1' },
+            peer: { id: 'friend-1', username: 'friend1', profile: { avatarUrl: 'f1.png' } },
           },
           {
             peerId: 'empty-peer',
             archivedAt: older,
-            peer: { id: 'empty-peer', username: 'empty' },
+            peer: { id: 'empty-peer', username: 'empty', profile: { avatarUrl: null } },
           },
         ]),
       },
@@ -65,6 +65,7 @@ describe('MessagesService conversations', () => {
       {
         userId: 'friend-2',
         username: 'friend2',
+        avatarUrl: 'f2.png',
         lastMessage: 'Latest with friend 2',
         lastMessageAt: older,
       },
@@ -78,12 +79,14 @@ describe('MessagesService conversations', () => {
       {
         userId: 'friend-1',
         username: 'friend1',
+        avatarUrl: 'f1.png',
         lastMessage: 'Latest with friend 1',
         lastMessageAt: newest,
       },
       {
         userId: 'empty-peer',
         username: 'empty',
+        avatarUrl: null,
         lastMessage: '',
         lastMessageAt: older,
       },
@@ -143,6 +146,15 @@ describe('MessagesService conversations', () => {
     await expect(service.createMessage('me', 'friend', 'hi')).resolves.toEqual(created);
     expect(prisma.message.create).toHaveBeenCalledWith({
       data: { senderId: 'me', receiverId: 'friend', text: 'hi' },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
+      },
     });
   });
 });

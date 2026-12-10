@@ -16,11 +16,24 @@ import {
   Wine,
 } from "lucide-react";
 import AppLayout from "../components/AppLayout";
+import { Avatar } from "../components/Avatar";
 
 import { useWebSocket } from "../../context/WebSocketContext";
 import { useAuth } from "@/context/AuthContext";
 import { NewChatUserList } from "../components/NewChatUserList";
 import { UserResult } from "../api/explore";
+
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL !== undefined
+    ? import.meta.env.VITE_API_URL
+    : import.meta.env.DEV
+      ? "http://localhost:3000"
+      : "";
+
+function profileImage(url?: string | null) {
+  if (!url || url === "default-avatar.png") return null;
+  return url.startsWith("http") ? url : `${API_BASE_URL}${url}`;
+}
 
 export interface SalonThread {
   id: string;
@@ -31,6 +44,7 @@ export interface SalonThread {
   title: string;
   participants: string;
   preview: string;
+  avatarUrl?: string | null;
   isItalicPreview?: boolean;
   footerLabel?: string;
   footerBadge?: string;
@@ -74,8 +88,10 @@ export type MessageAttachment =
 
 export interface ChatMessage {
   id: string;
+  senderId?: string;
   senderName: string;
   senderInitials: string;
+  senderAvatarUrl?: string | null;
   senderRole?: string;
   isChefVerified?: boolean;
   isSommelier?: boolean;
@@ -93,11 +109,17 @@ interface BackendChatMessage {
   text: string;
   createdAt?: string;
   created_at?: string;
+  sender?: {
+    id: string;
+    username: string;
+    profile?: { avatarUrl?: string | null } | null;
+  };
 }
 
 interface BackendConversation {
   userId: string;
   username: string;
+  avatarUrl?: string | null;
   lastMessage: string;
   lastMessageAt: string;
 }
@@ -124,6 +146,7 @@ function toSalonThread(conversation: BackendConversation): SalonThread {
     title: conversation.username,
     participants: `@${conversation.username}`,
     preview: conversation.lastMessage,
+    avatarUrl: conversation.avatarUrl ?? null,
   };
 }
 
@@ -132,19 +155,31 @@ function toChatMessage(
   currentUserId: string | undefined,
   peerName: string,
   currentUserName: string,
+  peerAvatarUrl?: string | null,
+  currentUserAvatarUrl?: string | null,
 ): ChatMessage {
   const isOwn = message.senderId === currentUserId;
   const senderName = isOwn ? currentUserName : peerName;
+  const senderAvatarUrl = isOwn
+    ? (currentUserAvatarUrl ?? message.sender?.profile?.avatarUrl ?? null)
+    : (message.sender?.profile?.avatarUrl ?? peerAvatarUrl ?? null);
 
   return {
     id: message.id,
+    senderId: message.senderId,
     senderName,
     senderInitials: senderName.slice(0, 2).toUpperCase(),
+    senderAvatarUrl,
     isOwn,
     deliveryStatus: isOwn ? "sent" : undefined,
     timestamp: formatChatTimestamp(message.createdAt ?? message.created_at ?? new Date().toISOString()),
     text: message.text,
   };
+}
+
+function openUserProfile(navigate: ReturnType<typeof useNavigate>, userId?: string | null) {
+  if (!userId) return;
+  navigate(`/profile/${encodeURIComponent(userId)}`);
 }
 
 export interface SalonDossier {
@@ -325,11 +360,18 @@ export default function EpicureSalonWorkspace() {
 
         const backendMessages: BackendChatMessage[] = await response.json();
         if (!isCurrent) return;
-        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title
-          ?? archivedThreads.find((thread) => thread.id === activeThreadId)?.title
-          ?? "User";
+        const peerThread = threads.find((thread) => thread.id === activeThreadId)
+          ?? archivedThreads.find((thread) => thread.id === activeThreadId);
+        const peerName = peerThread?.title ?? "User";
         const history = backendMessages.map((message) => (
-          toChatMessage(message, user?.id, peerName, user?.username ?? "You")
+          toChatMessage(
+            message,
+            user?.id,
+            peerName,
+            user?.username ?? "You",
+            peerThread?.avatarUrl,
+            user?.avatarUrl,
+          )
         ));
         setMessages((current) => {
           const historyIds = new Set(history.map((message) => message.id));
@@ -344,7 +386,7 @@ export default function EpicureSalonWorkspace() {
     return () => {
       isCurrent = false;
     };
-  }, [activeThreadId, threads, archivedThreads, user?.id, user?.username]);
+  }, [activeThreadId, threads, archivedThreads, user?.id, user?.username, user?.avatarUrl]);
 
   useEffect(() => {
     if (status !== 'open' || wsMessages.length <= 0) return;
@@ -382,10 +424,17 @@ export default function EpicureSalonWorkspace() {
         ((lastMessage.data.senderId === activeThreadId && lastMessage.data.receiverId === user?.id) ||
           (lastMessage.data.senderId === user?.id && lastMessage.data.receiverId === activeThreadId))
       ) {
-        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title
-          ?? archivedThreads.find((thread) => thread.id === activeThreadId)?.title
-          ?? "User";
-        const receivedMessage = toChatMessage(lastMessage.data, user?.id, peerName, user?.username ?? "You");
+        const peerThread = threads.find((thread) => thread.id === activeThreadId)
+          ?? archivedThreads.find((thread) => thread.id === activeThreadId);
+        const peerName = peerThread?.title ?? "User";
+        const receivedMessage = toChatMessage(
+          lastMessage.data,
+          user?.id,
+          peerName,
+          user?.username ?? "You",
+          peerThread?.avatarUrl,
+          user?.avatarUrl,
+        );
         setMessages((prev) => prev.some((message) => message.id === receivedMessage.id)
           ? prev
           : [...prev, receivedMessage]);
@@ -423,19 +472,24 @@ export default function EpicureSalonWorkspace() {
 
   useEffect(() => {
     if (!activeThreadId) return;
-    const peerName = threads.find((thread) => thread.id === activeThreadId)?.title
-      ?? archivedThreads.find((thread) => thread.id === activeThreadId)?.title;
+    const peerThread = threads.find((thread) => thread.id === activeThreadId)
+      ?? archivedThreads.find((thread) => thread.id === activeThreadId);
+    const peerName = peerThread?.title;
     if (!peerName || peerName === "User" || peerName === "Conversation") return;
     setMessages((current) => current.map((message) => (
       message.isOwn
-        ? message
+        ? {
+            ...message,
+            senderAvatarUrl: message.senderAvatarUrl ?? user?.avatarUrl ?? null,
+          }
         : {
             ...message,
             senderName: peerName,
             senderInitials: peerName.slice(0, 2).toUpperCase(),
+            senderAvatarUrl: message.senderAvatarUrl ?? peerThread?.avatarUrl ?? null,
           }
     )));
-  }, [activeThreadId, threads, archivedThreads]);
+  }, [activeThreadId, threads, archivedThreads, user?.avatarUrl]);
 
   const activeThread = useMemo(() => {
     const visibleThreads = showArchivedThreads ? archivedThreads : threads;
@@ -489,13 +543,18 @@ export default function EpicureSalonWorkspace() {
           setActiveThreadId(requestedThreadId);
           setMobilePane("thread");
           let username = "Conversation";
+          let avatarUrl: string | null = null;
           try {
             const profileResponse = await fetch(`/api/users/${requestedThreadId}`, {
               credentials: "include",
             });
             if (profileResponse.ok) {
-              const profile = await profileResponse.json() as { username?: string };
+              const profile = await profileResponse.json() as {
+                username?: string;
+                profile?: { avatarUrl?: string | null } | null;
+              };
               if (profile.username) username = profile.username;
+              avatarUrl = profile.profile?.avatarUrl ?? null;
             }
           } catch {
             // Keep the placeholder title if the profile lookup fails.
@@ -503,7 +562,7 @@ export default function EpicureSalonWorkspace() {
           if (cancelled) return;
           setThreads((current) => current.some((thread) => thread.id === requestedThreadId)
             ? current.map((thread) => thread.id === requestedThreadId
-              ? { ...thread, title: username, participants: `@${username}` }
+              ? { ...thread, title: username, participants: `@${username}`, avatarUrl }
               : thread)
             : [{
                 id: requestedThreadId,
@@ -512,6 +571,7 @@ export default function EpicureSalonWorkspace() {
                 title: username,
                 participants: `@${username}`,
                 preview: "",
+                avatarUrl,
               }, ...current]);
         }
       } catch (error) {
@@ -611,6 +671,7 @@ const handleSelectUser = async (selected: UserResult) => {
             title: selected.username,
             participants: fullName || `@${selected.username}`,
             preview: "",
+            avatarUrl: selected.avatarUrl,
           },
           ...current,
         ],
@@ -930,6 +991,13 @@ const handleSelectUser = async (selected: UserResult) => {
                             : "hover:bg-white/[0.02]"
                         }`}
                       >
+                        <div className="flex items-start gap-3">
+                          <Avatar
+                            name={thread.title}
+                            src={profileImage(thread.avatarUrl)}
+                            size="sm"
+                          />
+                          <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between text-[10px] tracking-[1px]">
                           <div className="flex items-center gap-2">
                             {thread.isLive && (
@@ -946,10 +1014,10 @@ const handleSelectUser = async (selected: UserResult) => {
                           <span className="text-[#a88a83]">{thread.timestamp}</span>
                         </div>
 
-                        <h2 className="mt-1 text-[15px] leading-snug text-[#e6e1df]">
+                        <h2 className="mt-1 truncate text-[15px] leading-snug text-[#e6e1df]">
                           {thread.title}
                         </h2>
-                        <p className="text-[12px] text-[#59413b]">{thread.participants}</p>
+                        <p className="truncate text-[12px] text-[#59413b]">{thread.participants}</p>
 
                         <p
                           className={`mt-1 text-[13px] leading-5 ${
@@ -985,6 +1053,8 @@ const handleSelectUser = async (selected: UserResult) => {
                               <img alt="" className="h-[11px] w-auto" src={thread.footerIcon} />
                             )
                           )}
+                        </div>
+                          </div>
                         </div>
                       </article>
                     );
@@ -1033,9 +1103,18 @@ const handleSelectUser = async (selected: UserResult) => {
                     >
                       <ArrowLeft aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
                     </button>
-                    <div className="mt-0.5 hidden h-[40px] w-[24px] shrink-0 items-center justify-center border border-[#fabc4d]/30 bg-[#211f1e] min-[720px]:flex">
-                      <MessageCircle aria-hidden="true" className="size-4 text-[#fabc4d]" strokeWidth={1.5} />
-                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Open ${activeThread.title}'s profile`}
+                      onClick={() => openUserProfile(navigate, activeThread.id)}
+                      className="mt-0.5 hidden shrink-0 min-[720px]:block"
+                    >
+                      <Avatar
+                        name={activeThread.title}
+                        src={profileImage(activeThread.avatarUrl)}
+                        size="sm"
+                      />
+                    </button>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="bg-[#ef6540]/20 px-1.5 py-0.5 text-[9px] tracking-[0.9px] text-[#ffb4a1] uppercase">
@@ -1045,12 +1124,20 @@ const handleSelectUser = async (selected: UserResult) => {
                           • {activeThread.category}
                         </span>
                       </div>
-                      <h2 className="mt-1 truncate text-[20px] leading-[28px] tracking-[-0.6px] text-[#e6e1df] sm:text-[24px] sm:leading-[30px]">
+                      <button
+                        type="button"
+                        onClick={() => openUserProfile(navigate, activeThread.id)}
+                        className="mt-1 block max-w-full truncate text-left text-[20px] leading-[28px] tracking-[-0.6px] text-[#e6e1df] transition-colors hover:text-[#fabc4d] sm:text-[24px] sm:leading-[30px]"
+                      >
                         {activeThread.title}
-                      </h2>
-                      <p className="mt-0.5 truncate text-[12px] text-[#a88a83]">
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openUserProfile(navigate, activeThread.id)}
+                        className="mt-0.5 block max-w-full truncate text-left text-[12px] text-[#a88a83] transition-colors hover:text-[#fabc4d]"
+                      >
                         {activeThread.participants}
-                      </p>
+                      </button>
                     </div>
                   </div>
 
@@ -1080,7 +1167,13 @@ const handleSelectUser = async (selected: UserResult) => {
                 {showThreadInfo && (
                   <div className="border-b border-white/5 bg-[#1d1b1a] px-4 py-3 text-[12px] text-[#a88a83] sm:px-6">
                     <span className="text-[#fabc4d]">Participants:</span>{" "}
-                    {activeThread.participants}
+                    <button
+                      type="button"
+                      onClick={() => openUserProfile(navigate, activeThread.id)}
+                      className="transition-colors hover:text-[#fabc4d]"
+                    >
+                      {activeThread.participants}
+                    </button>
                   </div>
                 )}
 
@@ -1219,14 +1312,27 @@ const handleSelectUser = async (selected: UserResult) => {
                           );
                           return (
                             <div key={msg.id} className="flex w-full max-w-[min(436px,100%)] items-start gap-3">
-                              <div className="flex size-9 shrink-0 items-center justify-center border border-white/10 bg-[#2b2a28] text-[14px] text-[#fabc4d]">
-                                {msg.senderInitials}
-                              </div>
+                              <button
+                                type="button"
+                                aria-label={`Open ${msg.senderName}'s profile`}
+                                onClick={() => openUserProfile(navigate, msg.senderId ?? (msg.isOwn ? user?.id : activeThreadId))}
+                                className="shrink-0"
+                              >
+                                <Avatar
+                                  name={msg.senderName}
+                                  src={profileImage(msg.senderAvatarUrl)}
+                                  size="sm"
+                                />
+                              </button>
                               <div className="flex flex-1 flex-col gap-1">
                                 <div className="flex items-baseline gap-2">
-                                  <span className="text-[12px] font-bold text-[#e6e1df]">
+                                  <button
+                                    type="button"
+                                    onClick={() => openUserProfile(navigate, msg.senderId ?? (msg.isOwn ? user?.id : activeThreadId))}
+                                    className="text-[12px] font-bold text-[#e6e1df] transition-colors hover:text-[#fabc4d]"
+                                  >
                                     {msg.senderName}
-                                  </span>
+                                  </button>
                                   <span className="text-[9px] text-[#a88a83]">{msg.timestamp}</span>
                                 </div>
                                 <div className="flex items-center gap-3 border border-white/5 bg-[#1d1b1a] p-3">
@@ -1274,18 +1380,17 @@ const handleSelectUser = async (selected: UserResult) => {
                               msg.isOwn ? "ml-auto flex-row-reverse" : ""
                             }`}
                           >
-                            <div className="relative shrink-0">
-                              <div
-                                className={`flex size-9 items-center justify-center text-[13px] ${
-                                  msg.isOwn
-                                    ? "bg-[#ffb4a1] font-bold text-[#611300]"
-                                    : msg.isSommelier
-                                    ? "border border-[#fabc4d]/30 bg-[#2b2a28] text-[#fabc4d]"
-                                    : "border border-white/10 bg-[#2b2a28] text-[#fabc4d]"
-                                }`}
-                              >
-                                {msg.senderInitials}
-                              </div>
+                            <button
+                              type="button"
+                              aria-label={`Open ${msg.senderName}'s profile`}
+                              onClick={() => openUserProfile(navigate, msg.senderId ?? (msg.isOwn ? user?.id : activeThreadId))}
+                              className="relative shrink-0"
+                            >
+                              <Avatar
+                                name={msg.senderName}
+                                src={profileImage(msg.senderAvatarUrl)}
+                                size="sm"
+                              />
                               {msg.isChefVerified && (
                                 <BadgeCheck
                                   aria-label="Verified chef"
@@ -1293,7 +1398,7 @@ const handleSelectUser = async (selected: UserResult) => {
                                   strokeWidth={2}
                                 />
                               )}
-                            </div>
+                            </button>
 
                             <div
                               className={`flex flex-col gap-1 ${
@@ -1311,15 +1416,23 @@ const handleSelectUser = async (selected: UserResult) => {
                                         {msg.senderRole}
                                       </span>
                                     )}
-                                    <span className="text-[12px] font-bold text-[#e6e1df]">
+                                    <button
+                                      type="button"
+                                      onClick={() => openUserProfile(navigate, msg.senderId ?? user?.id)}
+                                      className="text-[12px] font-bold text-[#e6e1df] transition-colors hover:text-[#fabc4d]"
+                                    >
                                       {msg.senderName}
-                                    </span>
+                                    </button>
                                   </>
                                 ) : (
                                   <>
-                                    <span className="text-[12px] font-bold text-[#e6e1df]">
+                                    <button
+                                      type="button"
+                                      onClick={() => openUserProfile(navigate, msg.senderId ?? activeThreadId)}
+                                      className="text-[12px] font-bold text-[#e6e1df] transition-colors hover:text-[#fabc4d]"
+                                    >
                                       {msg.senderName}
-                                    </span>
+                                    </button>
                                     {msg.senderRole && (
                                       <span className="text-[9px] tracking-[0.45px] text-[#fabc4d] uppercase">
                                         {msg.senderRole}
