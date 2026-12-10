@@ -12,10 +12,12 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { Footer } from "./Footer";
 import {
-  getNotificationDestination,
+  getNotificationActionLabel,
   getNotificationMessage,
   getNotificationTypeLabel,
+  navigateToNotification,
   useNotification,
 } from "../../context/NotificationContext";
 
@@ -57,8 +59,17 @@ export default function AppLayout({
   const navigate = useNavigate();
   const location = useLocation();
   const username = user?.username ?? "User";
-  const { notification, incomingNotification, markAllAsRead, markAsRead } = useNotification();
+  const {
+    notification,
+    incomingNotification,
+    markAllAsRead,
+    markAsRead,
+    dismissNotification,
+    respondToFriendRequest,
+    pendingRequestId,
+  } = useNotification();
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [notificationActionError, setNotificationActionError] = useState<string | null>(null);
   const [toastNotification, setToastNotification] = useState<typeof notification[number]>();
   const lastIncomingNotificationId = useRef(incomingNotification?.id);
   const unreadNotifications = notification.filter((item) => !item.read);
@@ -106,8 +117,9 @@ export default function AppLayout({
               type="button"
               className="min-w-0 flex-1 text-left"
               onClick={() => {
+                void markAsRead(toastNotification.id);
                 setToastNotification(undefined);
-                navigate(getNotificationDestination(toastNotification) ?? "/notifications");
+                navigateToNotification(navigate, toastNotification);
               }}
             >
               <p className="text-[10px] font-bold tracking-[1.8px] text-[#fabc4d] uppercase">
@@ -115,9 +127,7 @@ export default function AppLayout({
               </p>
               <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{getNotificationMessage(toastNotification)}</p>
               <p className="mt-2 text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                {toastNotification.type === "message"
-                  ? "View conversation"
-                  : "View notification center"}
+                {getNotificationActionLabel(toastNotification.type)}
               </p>
             </button>
             <button
@@ -229,7 +239,7 @@ export default function AppLayout({
                 <div
                   role="dialog"
                   aria-label="Notification preview"
-                  className="absolute top-[68px] right-[116px] z-30 w-[320px] border border-white/10 bg-[#211f1e] p-4 text-left shadow-2xl shadow-black/40"
+                  className="absolute top-[68px] right-[116px] z-30 w-[360px] border border-white/10 bg-[#211f1e] p-4 text-left shadow-2xl shadow-black/40"
                 >
                   <div className="flex items-start justify-between gap-4 border-b border-white/5 pb-3">
                     <div>
@@ -248,6 +258,11 @@ export default function AppLayout({
                       </button>
                     )}
                   </div>
+                  {notificationActionError && (
+                    <p role="alert" className="border-b border-red-400/20 py-2 text-[12px] text-red-200">
+                      {notificationActionError}
+                    </p>
+                  )}
                   <div className="max-h-64 overflow-y-auto py-2">
                     {notification.length === 0 ? (
                       <p className="py-5 text-center text-[12px] text-[#a88a83]">
@@ -255,21 +270,73 @@ export default function AppLayout({
                       </p>
                     ) : (
                       notification.slice(0, 5).map((item) => (
-                        <button
-                          type="button"
+                        <div
                           key={item.id}
-                          onClick={() => {
-                            markAsRead(item.id);
-                            setIsNotificationOpen(false);
-                            navigate(getNotificationDestination(item) ?? "/notifications");
-                          }}
-                          className={`border-b border-white/5 px-1 py-3 last:border-0 ${item.read ? "opacity-60" : ""}`}
+                          className={`flex items-start gap-2 border-b border-white/5 px-1 py-3 last:border-0 ${item.read ? "opacity-60" : ""}`}
                         >
-                          <span className="block text-left text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
-                          <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
-                            {getNotificationTypeLabel(item.type)}
-                          </p>
-                        </button>
+                          <div className="min-w-0 flex-1">
+                            <button
+                              type="button"
+                              className="w-full text-left"
+                              onClick={() => {
+                                void markAsRead(item.id);
+                                setIsNotificationOpen(false);
+                                navigateToNotification(navigate, item);
+                              }}
+                            >
+                              <span className="block text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
+                              <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
+                                {getNotificationTypeLabel(item.type)}
+                              </p>
+                            </button>
+                            {item.type === "friend_request" && item.requestId && (
+                              <span className="mt-2 flex gap-2">
+                                <button
+                                  type="button"
+                                  disabled={pendingRequestId === item.requestId}
+                                  onClick={() => {
+                                    setNotificationActionError(null);
+                                    void respondToFriendRequest(item.requestId!, "accept").catch((requestError) => {
+                                      setNotificationActionError(
+                                        requestError instanceof Error
+                                          ? requestError.message
+                                          : "Could not update the friend request.",
+                                      );
+                                    });
+                                  }}
+                                  className="border border-[#fabc4d]/40 px-2 py-1 text-[10px] tracking-[1px] text-[#fabc4d] uppercase disabled:opacity-50"
+                                >
+                                  Accept
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={pendingRequestId === item.requestId}
+                                  onClick={() => {
+                                    setNotificationActionError(null);
+                                    void respondToFriendRequest(item.requestId!, "reject").catch((requestError) => {
+                                      setNotificationActionError(
+                                        requestError instanceof Error
+                                          ? requestError.message
+                                          : "Could not update the friend request.",
+                                      );
+                                    });
+                                  }}
+                                  className="border border-white/10 px-2 py-1 text-[10px] tracking-[1px] text-[#a88a83] uppercase disabled:opacity-50"
+                                >
+                                  Reject
+                                </button>
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="Dismiss notification"
+                            onClick={() => void dismissNotification(item.id)}
+                            className="shrink-0 text-[#a88a83] transition-colors hover:text-[#e6e1df]"
+                          >
+                            <X aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                          </button>
+                        </div>
                       ))
                     )}
                   </div>
@@ -345,6 +412,7 @@ export function SidebarAccount({ onLogout }: { onLogout: () => void }) {
           <LogOut aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
         </button>
       </div>
+      <Footer variant="sidebar" />
     </div>
   );
 }

@@ -70,4 +70,30 @@ export default defineConfig({
       "@": path.resolve(__dirname, "."),
     },
   },
+  server: {
+    host: true,
+    port: 5173,
+    strictPort: true,
+    // Docker publishes 5173 as 8080. The browser must open the websocket on 8080.
+    hmr: process.env.VITE_HMR_CLIENT_PORT
+      ? { clientPort: Number(process.env.VITE_HMR_CLIENT_PORT) }
+      : undefined,
+    // Same-origin /api + /ws in browser; Vite forwards to Nest like nginx does in prod.
+    proxy: {
+      "/api": {
+        target: process.env.VITE_PROXY_TARGET || "http://localhost:3000",
+        changeOrigin: true,
+      },
+      "/uploads": {
+        target: process.env.VITE_PROXY_TARGET || "http://localhost:3000",
+        changeOrigin: true,
+      },
+      "/ws": {
+        target: process.env.VITE_PROXY_TARGET || "http://localhost:3000",
+        changeOrigin: true,
+        ws: true,
+        rewrite: (requestPath) => requestPath.replace(/^\/ws/, "") || "/",
+      },
+    },
+  },
 });

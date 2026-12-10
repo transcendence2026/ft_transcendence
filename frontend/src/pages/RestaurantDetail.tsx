@@ -79,6 +79,11 @@ export default function RestaurantDetail() {
 		return () => controller.abort();
 	}, [id, token, reviewVersion]);
 
+	useEffect(() => {
+		if (state.status !== 'ok' || window.location.hash !== '#reviews-title') return;
+		document.getElementById('reviews-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}, [state.status]);
+
 		useEffect(() => {
 		if (!id || !token) return;
 

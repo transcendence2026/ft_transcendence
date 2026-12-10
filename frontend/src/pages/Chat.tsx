@@ -1,5 +1,5 @@
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Archive,
   BadgeCheck,
@@ -201,7 +201,9 @@ export default function EpicureSalonWorkspace() {
   const { status, messages: wsMessages, sendMessage, reconnect } = useWebSocket();
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const requestedThreadId = searchParams.get("userId");
+  const notificationOpenedAt = (location.state as { notificationOpenedAt?: number } | null)?.notificationOpenedAt ?? 0;
   const navigate = useNavigate();
 
   const [threads, setThreads] = useState<SalonThread[]>(INITIAL_THREADS);
@@ -219,8 +221,15 @@ export default function EpicureSalonWorkspace() {
   const [isSaved, setIsSaved] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const threadsRef = useRef(threads);
+  const archivedThreadsRef = useRef(archivedThreads);
+  const requestedThreadIdRef = useRef(requestedThreadId);
+  threadsRef.current = threads;
+  archivedThreadsRef.current = archivedThreads;
+  requestedThreadIdRef.current = requestedThreadId;
 
   const [draft, setDraft] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -239,7 +248,7 @@ export default function EpicureSalonWorkspace() {
     let isCurrent = true;
     setThreads([]);
     setArchivedThreads([]);
-    setActiveThreadId(null);
+    if (!requestedThreadIdRef.current) setActiveThreadId(null);
 
     const fetchConversations = async () => {
       try {
@@ -271,7 +280,7 @@ export default function EpicureSalonWorkspace() {
           ...loadedArchivedThreads,
           ...current.filter((thread) => !loadedArchivedThreadIds.has(thread.id)),
         ]);
-        setActiveThreadId((current) => current ?? loadedThreads[0]?.id ?? null);
+        setActiveThreadId((current) => requestedThreadIdRef.current ?? current ?? loadedThreads[0]?.id ?? null);
       } catch (error) {
         if (isCurrent) {
           console.error("Error fetching conversations", error);
@@ -314,7 +323,9 @@ export default function EpicureSalonWorkspace() {
 
         const backendMessages: BackendChatMessage[] = await response.json();
         if (!isCurrent) return;
-        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "User";
+        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title
+          ?? archivedThreads.find((thread) => thread.id === activeThreadId)?.title
+          ?? "User";
         const history = backendMessages.map((message) => (
           toChatMessage(message, user?.id, peerName, user?.username ?? "You")
         ));
@@ -331,7 +342,7 @@ export default function EpicureSalonWorkspace() {
     return () => {
       isCurrent = false;
     };
-  }, [activeThreadId, threads, user?.id, user?.username]);
+  }, [activeThreadId, threads, archivedThreads, user?.id, user?.username]);
 
   useEffect(() => {
     if (status !== 'open' || wsMessages.length <= 0) return;
@@ -369,7 +380,9 @@ export default function EpicureSalonWorkspace() {
         ((lastMessage.data.senderId === activeThreadId && lastMessage.data.receiverId === user?.id) ||
           (lastMessage.data.senderId === user?.id && lastMessage.data.receiverId === activeThreadId))
       ) {
-        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title ?? "User";
+        const peerName = threads.find((thread) => thread.id === activeThreadId)?.title
+          ?? archivedThreads.find((thread) => thread.id === activeThreadId)?.title
+          ?? "User";
         const receivedMessage = toChatMessage(lastMessage.data, user?.id, peerName, user?.username ?? "You");
         setMessages((prev) => prev.some((message) => message.id === receivedMessage.id)
           ? prev
@@ -395,32 +408,123 @@ export default function EpicureSalonWorkspace() {
     } catch (err) {
       console.error("Error processing incoming message", err);
     }
-  }, [wsMessages, status, activeThreadId, threads, user?.id, user?.username]);
+  }, [wsMessages, status, activeThreadId, threads, archivedThreads, user?.id, user?.username]);
 
   useEffect(() => {
     stopTypingIndicator();
     return stopTypingIndicator;
   }, [activeThreadId]);
 
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ block: "end" });
+  }, [activeThreadId, messages, isTyping]);
+
+  useEffect(() => {
+    if (!activeThreadId) return;
+    const peerName = threads.find((thread) => thread.id === activeThreadId)?.title
+      ?? archivedThreads.find((thread) => thread.id === activeThreadId)?.title;
+    if (!peerName || peerName === "User" || peerName === "Conversation") return;
+    setMessages((current) => current.map((message) => (
+      message.isOwn
+        ? message
+        : {
+            ...message,
+            senderName: peerName,
+            senderInitials: peerName.slice(0, 2).toUpperCase(),
+          }
+    )));
+  }, [activeThreadId, threads, archivedThreads]);
+
   const activeThread = useMemo(() => {
     const visibleThreads = showArchivedThreads ? archivedThreads : threads;
-    return visibleThreads.find((thread) => thread.id === activeThreadId) ?? null;
+    return visibleThreads.find((thread) => thread.id === activeThreadId)
+      ?? threads.find((thread) => thread.id === activeThreadId)
+      ?? archivedThreads.find((thread) => thread.id === activeThreadId)
+      ?? null;
   }, [threads, archivedThreads, showArchivedThreads, activeThreadId]);
 
   useEffect(() => {
     if (!requestedThreadId) return;
+    let cancelled = false;
+    setSearchQuery("");
 
-    if (threads.some((thread) => thread.id === requestedThreadId)) {
-      setShowArchivedThreads(false);
-      setActiveThreadId(requestedThreadId);
-      return;
-    }
+    const selectThread = (inbox: SalonThread[], archived: SalonThread[]) => {
+      if (inbox.some((thread) => thread.id === requestedThreadId)) {
+        setShowArchivedThreads(false);
+        setActiveThreadId(requestedThreadId);
+        return true;
+      }
+      if (archived.some((thread) => thread.id === requestedThreadId)) {
+        setShowArchivedThreads(true);
+        setActiveThreadId(requestedThreadId);
+        return true;
+      }
+      return false;
+    };
 
-    if (archivedThreads.some((thread) => thread.id === requestedThreadId)) {
-      setShowArchivedThreads(true);
-      setActiveThreadId(requestedThreadId);
-    }
-  }, [requestedThreadId, threads, archivedThreads]);
+    if (selectThread(threadsRef.current, archivedThreadsRef.current)) return;
+
+    void (async () => {
+      try {
+        const [activeResponse, archivedResponse] = await Promise.all([
+          fetch("/api/message/conversations", { credentials: "include" }),
+          fetch("/api/message/conversations?archived=true", { credentials: "include" }),
+        ]);
+        if (cancelled || !activeResponse.ok || !archivedResponse.ok) return;
+        const [conversations, archivedConversations]: [
+          BackendConversation[],
+          BackendConversation[],
+        ] = await Promise.all([activeResponse.json(), archivedResponse.json()]);
+        if (cancelled) return;
+        const loadedThreads = conversations.map(toSalonThread);
+        const loadedArchivedThreads = archivedConversations.map(toSalonThread);
+        setThreads(loadedThreads);
+        setArchivedThreads(loadedArchivedThreads);
+        if (!selectThread(loadedThreads, loadedArchivedThreads)) {
+          setShowArchivedThreads(false);
+          setActiveThreadId(requestedThreadId);
+          let username = "Conversation";
+          try {
+            const profileResponse = await fetch(`/api/users/${requestedThreadId}`, {
+              credentials: "include",
+            });
+            if (profileResponse.ok) {
+              const profile = await profileResponse.json() as { username?: string };
+              if (profile.username) username = profile.username;
+            }
+          } catch {
+            // Keep the placeholder title if the profile lookup fails.
+          }
+          if (cancelled) return;
+          setThreads((current) => current.some((thread) => thread.id === requestedThreadId)
+            ? current.map((thread) => thread.id === requestedThreadId
+              ? { ...thread, title: username, participants: `@${username}` }
+              : thread)
+            : [{
+                id: requestedThreadId,
+                category: "Conversation",
+                timestamp: "",
+                title: username,
+                participants: `@${username}`,
+                preview: "",
+              }, ...current]);
+        }
+      } catch (error) {
+        if (!cancelled) console.error("Error opening conversation", error);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedThreadId, notificationOpenedAt]);
+
+  useEffect(() => {
+    if (!requestedThreadId || activeThreadId !== requestedThreadId) return;
+    document
+      .querySelector(`[data-thread-id="${CSS.escape(requestedThreadId)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [requestedThreadId, activeThreadId, showArchivedThreads]);
 
   const filteredThreads = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -802,6 +906,7 @@ const handleSelectUser = async (selected: UserResult) => {
                     return (
                       <article
                         key={thread.id}
+                        data-thread-id={thread.id}
                         onClick={() => {
                           setActiveThreadId(thread.id);
                           navigate("/chat", { replace: true });
@@ -1232,6 +1337,7 @@ const handleSelectUser = async (selected: UserResult) => {
                           </div>
                         );
                       })}
+                      <div ref={messagesEndRef} />
                     </>
                   )}
                 </div>
@@ -1303,6 +1409,11 @@ const handleSelectUser = async (selected: UserResult) => {
                           event: "chat:typing",
                           data: { receiverId: activeThreadId, isTyping: nextDraft.trim().length > 0 },
                         });
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key !== "Enter" || e.shiftKey) return;
+                        e.preventDefault();
+                        if (!isSending && draft.trim()) void handleSendMessage();
                       }}
                       onBlur={() => {
                         if (activeThreadId) {

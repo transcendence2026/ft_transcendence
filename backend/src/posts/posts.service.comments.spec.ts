@@ -44,6 +44,7 @@ describe('PostsService comments', () => {
       type: 'comment',
       message: 'viewer commented on your post.',
       requestId: 'post-1',
+      resourceId: 'post-1',
     });
   });
 

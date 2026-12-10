@@ -4,6 +4,15 @@ import { PrismaService } from "../prisma/prisma.service.js";
 import { CreateNotificationDto } from "./dto/createNotifcation.dto.js";
 import { PresenceService } from "../websocket/websocket.service.js";
 
+const notificationInclude = {
+    sender: {
+        select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+        },
+    },
+} as const;
 
 @Injectable()
 export class NotificationGateway {
@@ -13,20 +22,56 @@ export class NotificationGateway {
     ) {}
     
     @OnEvent('notification.create')
-    async handleCreateNotification({ senderId, receiverId, type, message, requestId } : CreateNotificationDto) {
+    async handleCreateNotification({ senderId, receiverId, type, message, requestId, resourceId, postId } : CreateNotificationDto) {
         const isBlocked = await this.prisma.block.findFirst({ where: { blockedId: senderId, blockerId: receiverId } })
 
         if (isBlocked) return;
 
         const notification = await this.prisma.notification.create({
-            data: { senderId, receiverId, type, message, requestId },
+            data: {
+                senderId,
+                receiverId,
+                type,
+                message,
+                requestId,
+                resourceId: resourceId ?? postId,
+            },
+            include: notificationInclude,
         });
         this.sendNotification(notification);
+    }
+
+    @OnEvent('notification.dismissRequest')
+    async dismissByRequest({ requestId, type }: { requestId: string; type?: string }) {
+        const existing = await this.prisma.notification.findMany({
+            where: { requestId, ...(type ? { type } : {}) },
+            select: { id: true, receiverId: true },
+        });
+        if (!existing.length) return;
+
+        await this.prisma.notification.deleteMany({
+            where: { id: { in: existing.map((item) => item.id) } },
+        });
+
+        const idsByReceiver = new Map<string, string[]>();
+        for (const item of existing) {
+            const ids = idsByReceiver.get(item.receiverId) ?? [];
+            ids.push(item.id);
+            idsByReceiver.set(item.receiverId, ids);
+        }
+
+        for (const [receiverId, ids] of idsByReceiver) {
+            this.presence.getUserSockets(receiverId)?.forEach((socket) => socket.send(JSON.stringify({
+                event: 'notification:dismissed',
+                data: { ids },
+            })));
+        }
     }
 
     async findForUser(receiverId: string) {
         return this.prisma.notification.findMany({
             where: { receiverId },
+            include: notificationInclude,
             orderBy: { createdAt: 'desc' },
             take: 100,
         });
@@ -57,8 +102,14 @@ export class NotificationGateway {
         senderId: string;
         receiverId: string;
         requestId: string | null;
+        resourceId: string | null;
         read: boolean;
         createdAt: Date;
+        sender: {
+            id: string;
+            username: string;
+            profile: { avatarUrl: string | null } | null;
+        };
     }) {
         this.presence.getUserSockets(notification.receiverId)?.forEach((socket) => socket.send(JSON.stringify({
             event: 'notification',

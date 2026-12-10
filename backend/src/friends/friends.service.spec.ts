@@ -69,7 +69,7 @@ describe('FriendsService notifications', () => {
       senderId: 'rejecter-1',
       receiverId: 'requester-2',
       type: 'friend_rejected',
-      message: 'Tu solicitud de amistad ha sido rechazada.',
+      message: 'Your friend request was declined.',
       requestId: 'request-2',
     });
   });
@@ -96,7 +96,7 @@ describe('FriendsService notifications', () => {
       senderId: 'sender-1',
       receiverId: 'receiver-1',
       type: 'friend_request_cancelled',
-      message: 'Una solicitud de amistad pendiente ha sido cancelada.',
+      message: 'A pending friend request was cancelled.',
       requestId: 'request-3',
     });
   });
@@ -123,7 +123,7 @@ describe('FriendsService notifications', () => {
       senderId: 'user-1',
       receiverId: 'user-2',
       type: 'friend_removed',
-      message: 'Un usuario ha eliminado tu amistad.',
+      message: 'Someone removed you from their friends.',
       requestId: 'friendship-1',
     });
   });

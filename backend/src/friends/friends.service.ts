@@ -69,6 +69,10 @@ export class FriendsService {
       data: { status: FriendshipStatus.ACCEPTED },
       include: { sender: { select: userSummary } },
     });
+    await this.eventEmitter.emitAsync('notification.dismissRequest', {
+      requestId,
+      type: 'friend_request',
+    });
     await this.eventEmitter.emitAsync('notification.create', {
       senderId: receiverId,
       receiverId: request.senderId,
@@ -87,11 +91,15 @@ export class FriendsService {
       where: { id: requestId },
       data: { status: FriendshipStatus.DECLINED },
     });
+    await this.eventEmitter.emitAsync('notification.dismissRequest', {
+      requestId,
+      type: 'friend_request',
+    });
     await this.eventEmitter.emitAsync('notification.create', {
       senderId: receiverId,
       receiverId: request.senderId,
       type: 'friend_rejected',
-      message: 'Tu solicitud de amistad ha sido rechazada.',
+      message: 'Your friend request was declined.',
       requestId: friendship.id,
     });
     return friendship;
@@ -103,11 +111,15 @@ export class FriendsService {
     if (request.senderId !== senderId) throw new ForbiddenException('Only the sender can cancel this request');
     if (request.status !== FriendshipStatus.PENDING) throw new ConflictException('This request is no longer pending');
     const deleted = await this.prisma.friendship.delete({ where: { id: requestId } });
+    await this.eventEmitter.emitAsync('notification.dismissRequest', {
+      requestId: request.id,
+      type: 'friend_request',
+    });
     await this.eventEmitter.emitAsync('notification.create', {
       senderId,
       receiverId: request.receiverId,
       type: 'friend_request_cancelled',
-      message: 'Una solicitud de amistad pendiente ha sido cancelada.',
+      message: 'A pending friend request was cancelled.',
       requestId: request.id,
     });
     return deleted;
@@ -130,7 +142,7 @@ export class FriendsService {
       senderId: userId,
       receiverId: friendId,
       type: 'friend_removed',
-      message: 'Un usuario ha eliminado tu amistad.',
+      message: 'Someone removed you from their friends.',
       requestId: friendship.id,
     });
     return deleted;

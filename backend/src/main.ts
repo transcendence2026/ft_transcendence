@@ -15,11 +15,14 @@ class CompatibleWsAdapter extends WsAdapter {
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
- // Apply Helmet at the HTTP server level
+  const isProduction = process.env.NODE_ENV === 'production';
+  // Apply Helmet at the HTTP server level
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
       contentSecurityPolicy: false,
+      // HSTS on HTTP localhost makes Chrome force HTTPS and break Vite.
+      hsts: isProduction,
     }),
   );
   app.useWebSocketAdapter(new CompatibleWsAdapter(app));

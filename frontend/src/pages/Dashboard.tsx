@@ -1,6 +1,6 @@
 import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   ShieldCheck,
 } from "lucide-react";
@@ -164,6 +164,7 @@ export function PostCard({ post }: { post: FeedPost }) {
 function DashboardContent() {
   const { user, logout, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { sendMessage, messages } = useWebSocket();
   void sendMessage;
   void messages;
@@ -200,6 +201,8 @@ function DashboardContent() {
   const [showPostComposer, setShowPostComposer] = useState(false);
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
+  const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
+  const ensuredPostId = useRef<string | null>(null);
 
   const handleLogout = async () => {
     await logout();
@@ -240,6 +243,74 @@ function DashboardContent() {
     };
   }, []);
 
+  const targetPostId = location.hash.startsWith("#post-")
+    ? decodeURIComponent(location.hash.slice("#post-".length))
+    : null;
+
+  useEffect(() => {
+    if (!targetPostId || loading) return;
+
+    const revealPost = () => {
+      setHighlightedPostId(targetPostId);
+      requestAnimationFrame(() => {
+        document.getElementById(`post-${targetPostId}`)?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      });
+    };
+
+    if (posts.some((post) => post.id === targetPostId)) {
+      if (ensuredPostId.current === `shown:${targetPostId}`) return;
+      ensuredPostId.current = `shown:${targetPostId}`;
+      revealPost();
+      return;
+    }
+
+    if (
+      ensuredPostId.current === targetPostId
+      || ensuredPostId.current === `missing:${targetPostId}`
+    ) {
+      return;
+    }
+
+    ensuredPostId.current = targetPostId;
+    let cancelled = false;
+    void axios
+      .get<Omit<FeedPost, "friendship">>(`${API_BASE_URL}/api/posts/${targetPostId}`, {
+        validateStatus: (status) => status < 500,
+      })
+      .then(({ data, status }) => {
+        if (cancelled) return;
+        if (status >= 400 || !data?.id) {
+          ensuredPostId.current = `missing:${targetPostId}`;
+          setError("That post is no longer available.");
+          return;
+        }
+        const post: FeedPost = {
+          ...data,
+          images: data.images ?? [],
+          friendship: { status: "NONE", requestId: null },
+        };
+        setUsingPlaceholder(false);
+        setPosts((current) => (
+          current.some((item) => item.id === post.id)
+            ? current
+            : [post, ...current.filter((item) => !item.id.startsWith("placeholder-"))]
+        ));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        ensuredPostId.current = `missing:${targetPostId}`;
+        setError("That post is no longer available.");
+      });
+
+    return () => {
+      cancelled = true;
+      if (ensuredPostId.current === targetPostId) ensuredPostId.current = null;
+    };
+  }, [targetPostId, loading, posts]);
+
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel || !hasMore || loading || loadingMore || usingPlaceholder || !cursor) return;
@@ -252,7 +323,10 @@ function DashboardContent() {
             `${API_BASE_URL}/api/social/feed?limit=8&cursor=${encodeURIComponent(cursor)}`
           )
           .then(({ data }) => {
-            setPosts((current) => [...current, ...data.items]);
+            setPosts((current) => {
+              const seen = new Set(current.map((post) => post.id));
+              return [...current, ...data.items.filter((post) => !seen.has(post.id))];
+            });
             setCursor(data.nextCursor);
             setHasMore(data.hasMore);
           })
@@ -553,6 +627,7 @@ function DashboardContent() {
                   <SocialPostCard
                     key={post.id}
                     post={post}
+                    highlighted={post.id === highlightedPostId}
                     onPostUpdated={(updatedPost) => setPosts((current) => current.map((item) => item.id === updatedPost.id ? updatedPost : item))}
                     onPostDeleted={(postId) => setPosts((current) => current.filter((item) => item.id !== postId))}
                   />
