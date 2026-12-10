@@ -41,7 +41,22 @@ describe('MessagesService conversations', () => {
         findMany: asyncMock<typeof messages>().mockResolvedValue(messages),
       },
       conversationArchive: {
-        findMany: asyncMock<{ peerId: string }[]>().mockResolvedValue([{ peerId: 'friend-1' }]),
+        findMany: asyncMock<{
+          peerId: string;
+          archivedAt: Date;
+          peer: { id: string; username: string };
+        }[]>().mockResolvedValue([
+          {
+            peerId: 'friend-1',
+            archivedAt: newest,
+            peer: { id: 'friend-1', username: 'friend1' },
+          },
+          {
+            peerId: 'empty-peer',
+            archivedAt: older,
+            peer: { id: 'empty-peer', username: 'empty' },
+          },
+        ]),
       },
     };
     const service = new MessagesService(prisma as never);
@@ -66,12 +81,18 @@ describe('MessagesService conversations', () => {
         lastMessage: 'Latest with friend 1',
         lastMessageAt: newest,
       },
+      {
+        userId: 'empty-peer',
+        username: 'empty',
+        lastMessage: '',
+        lastMessageAt: older,
+      },
     ]);
   });
 
-  it('creates an archive entry only for an existing conversation', async () => {
+  it('archives any existing peer even without messages', async () => {
     const prisma = {
-      message: { findFirst: asyncMock<{ id: string } | null>().mockResolvedValue({ id: 'message-1' }) },
+      user: { findUnique: asyncMock<{ id: string } | null>().mockResolvedValue({ id: 'friend-1' }) },
       conversationArchive: {
         upsert: asyncMock<{ userId: string; peerId: string }>().mockResolvedValue({ userId: 'me', peerId: 'friend-1' }),
       },
@@ -88,7 +109,7 @@ describe('MessagesService conversations', () => {
       update: {},
     });
 
-    prisma.message.findFirst.mockResolvedValue(null);
+    prisma.user.findUnique.mockResolvedValue(null);
     await expect(service.archiveConversation('me', 'unknown')).rejects.toBeInstanceOf(NotFoundException);
   });
 

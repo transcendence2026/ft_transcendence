@@ -48,7 +48,11 @@ export class MessagesService {
       }),
       this.prisma.conversationArchive.findMany({
         where: { userId },
-        select: { peerId: true },
+        select: {
+          peerId: true,
+          archivedAt: true,
+          peer: { select: { id: true, username: true } },
+        },
       }),
     ]);
     const archivedPeerIds = new Set(archivedConversations.map(({ peerId }) => peerId));
@@ -72,22 +76,35 @@ export class MessagesService {
       }
     }
 
+    // Empty chats can still be archived; surface them in the archived list.
+    if (archived) {
+      for (const entry of archivedConversations) {
+        if (!conversations.has(entry.peerId)) {
+          conversations.set(entry.peerId, {
+            userId: entry.peer.id,
+            username: entry.peer.username,
+            lastMessage: '',
+            lastMessageAt: entry.archivedAt,
+          });
+        }
+      }
+    }
+
     return [...conversations.values()].filter(
       (conversation) => archivedPeerIds.has(conversation.userId) === archived,
     );
   }
 
   async archiveConversation(userId: string, peerId: string) {
-    const message = await this.prisma.message.findFirst({
-      where: {
-        OR: [
-          { senderId: userId, receiverId: peerId },
-          { senderId: peerId, receiverId: userId },
-        ],
-      },
+    if (userId === peerId) {
+      throw new ForbiddenException('Cannot archive a conversation with yourself');
+    }
+
+    const peer = await this.prisma.user.findUnique({
+      where: { id: peerId },
       select: { id: true },
     });
-    if (!message) throw new NotFoundException('Conversation not found');
+    if (!peer) throw new NotFoundException('User not found');
 
     return this.prisma.conversationArchive.upsert({
       where: { userId_peerId: { userId, peerId } },

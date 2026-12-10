@@ -2,13 +2,13 @@ import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "re
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Archive,
+  ArrowLeft,
   BadgeCheck,
   Image,
   Info,
   MessageCircle,
   Mic,
   Paperclip,
-  Pin,
   Play,
   Plus,
   Search,
@@ -215,7 +215,6 @@ export default function EpicureSalonWorkspace() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isNewChatOpen, setIsNewChatOpen] = useState(false);
   const [newChatQuery, setNewChatQuery] = useState("");
-  const [isPinned, setIsPinned] = useState(false);
   const [showThreadInfo, setShowThreadInfo] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
@@ -235,6 +234,9 @@ export default function EpicureSalonWorkspace() {
   const [isSending, setIsSending] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
+  const [mobilePane, setMobilePane] = useState<"list" | "thread">(
+    requestedThreadId ? "thread" : "list",
+  );
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -452,11 +454,13 @@ export default function EpicureSalonWorkspace() {
       if (inbox.some((thread) => thread.id === requestedThreadId)) {
         setShowArchivedThreads(false);
         setActiveThreadId(requestedThreadId);
+        setMobilePane("thread");
         return true;
       }
       if (archived.some((thread) => thread.id === requestedThreadId)) {
         setShowArchivedThreads(true);
         setActiveThreadId(requestedThreadId);
+        setMobilePane("thread");
         return true;
       }
       return false;
@@ -483,6 +487,7 @@ export default function EpicureSalonWorkspace() {
         if (!selectThread(loadedThreads, loadedArchivedThreads)) {
           setShowArchivedThreads(false);
           setActiveThreadId(requestedThreadId);
+          setMobilePane("thread");
           let username = "Conversation";
           try {
             const profileResponse = await fetch(`/api/users/${requestedThreadId}`, {
@@ -611,6 +616,7 @@ const handleSelectUser = async (selected: UserResult) => {
         ],
   );
   setActiveThreadId(selected.id);
+  setMobilePane("thread");
   setShowArchivedThreads(false);
   setIsNewChatOpen(false);
   setNewChatQuery("");
@@ -637,6 +643,7 @@ const handleSelectUser = async (selected: UserResult) => {
       }
       setThreads(nextThreads);
       setActiveThreadId(nextThreads[0]?.id ?? null);
+      setMobilePane(nextThreads[0] ? "thread" : "list");
       setMessages([]);
       setNotice("Conversation archived");
     } catch (error) {
@@ -666,6 +673,7 @@ const handleSelectUser = async (selected: UserResult) => {
         setArchivedThreads((current) => current.filter((thread) => thread.id !== restoredThread.id));
         setShowArchivedThreads(false);
         setActiveThreadId(restoredThread.id);
+        setMobilePane("thread");
       }
       setNotice("Conversation restored");
     } catch (error) {
@@ -754,8 +762,12 @@ const handleSelectUser = async (selected: UserResult) => {
           </div>
         )}
 
-        <main className="grid min-h-0 flex-1 grid-cols-12 overflow-hidden bg-[#0f0e0d]">
-          <section className="col-span-3 flex min-h-0 flex-col justify-between border-r border-white/5 bg-[#1d1b1a]/95">
+        <main className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden bg-[#0f0e0d] min-[720px]:grid-cols-12">
+          <section
+            className={`col-span-1 min-h-0 flex-col justify-between border-r border-white/5 bg-[#1d1b1a]/95 min-[720px]:col-span-4 xl:col-span-3 ${
+              mobilePane === "list" ? "flex" : "hidden min-[720px]:flex"
+            }`}
+          >
             <div className="flex h-full min-h-0 flex-col">
               <div className="flex flex-col gap-2 border-b border-white/5 p-4">
                 <div className="flex items-center justify-between">
@@ -780,7 +792,7 @@ const handleSelectUser = async (selected: UserResult) => {
                       <div
                         role="dialog"
                         aria-label="New conversation"
-                        className="absolute top-10 right-0 z-20 w-72 border border-[#fabc4d]/20 bg-[#211f1e] p-3 shadow-2xl"
+                        className="absolute top-10 right-0 z-20 w-[min(18rem,calc(100vw-2rem))] border border-[#fabc4d]/20 bg-[#211f1e] p-3 shadow-2xl"
                       >
                         <div className="mb-3 flex items-start justify-between gap-3">
                           <div>
@@ -909,6 +921,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         data-thread-id={thread.id}
                         onClick={() => {
                           setActiveThreadId(thread.id);
+                          setMobilePane("thread");
                           navigate("/chat", { replace: true });
                         }}
                         className={`cursor-pointer border-b border-white/5 p-3 transition-colors ${
@@ -981,32 +994,50 @@ const handleSelectUser = async (selected: UserResult) => {
             </div>
           </section>
 
-          <section className="col-span-9 flex min-h-0 flex-col justify-between bg-[#141312]">
+          <section
+            className={`col-span-1 min-h-0 flex-col justify-between bg-[#141312] min-[720px]:col-span-8 xl:col-span-9 ${
+              mobilePane === "thread" ? "flex" : "hidden min-[720px]:flex"
+            }`}
+          >
             {!activeThread ? (
-              <div className="flex flex-1 flex-col items-center justify-center p-8 text-center">
+              <div className="flex flex-1 flex-col items-center justify-center p-6 text-center sm:p-8">
                 <div className="flex size-16 items-center justify-center border border-[#fabc4d]/20 bg-[#1d1b1a] shadow-lg">
                   <MessageCircle aria-hidden="true" className="size-7" strokeWidth={1.25} />
                 </div>
                 <span className="mt-4 text-[10px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
                   DIRECT MESSAGING
                 </span>
-                <h2 className="mt-1 text-[24px] text-[#e6e1df]">
+                <h2 className="mt-1 text-[22px] text-[#e6e1df] sm:text-[24px]">
                   No conversation selected
                 </h2>
                 <p className="mt-2 max-w-md text-[14px] leading-relaxed text-[#a88a83]">
-                  Select a chat from the list on the left or start a new conversation
-                  to message the restaurant team.
+                  Select a chat from the list or start a new conversation.
                 </p>
+                <button
+                  type="button"
+                  onClick={() => setMobilePane("list")}
+                  className="mt-4 border border-[#fabc4d]/30 px-4 py-2 text-[11px] tracking-[1px] text-[#fabc4d] uppercase min-[720px]:hidden"
+                >
+                  Back to inbox
+                </button>
               </div>
             ) : (
               <>
-                <div className="flex items-start justify-between border-b border-white/5 bg-[#141312]/90 p-4 backdrop-blur-sm">
-                  <div className="flex items-start gap-3">
-                    <div className="mt-0.5 flex h-[40px] w-[24px] items-center justify-center border border-[#fabc4d]/30 bg-[#211f1e]">
+                <div className="flex items-start justify-between gap-3 border-b border-white/5 bg-[#141312]/90 p-3 backdrop-blur-sm sm:p-4">
+                  <div className="flex min-w-0 items-start gap-2 sm:gap-3">
+                    <button
+                      type="button"
+                      aria-label="Back to conversations"
+                      onClick={() => setMobilePane("list")}
+                      className="mt-0.5 flex size-9 shrink-0 items-center justify-center border border-white/5 bg-[#211f1e] hover:border-white/20 min-[720px]:hidden"
+                    >
+                      <ArrowLeft aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+                    </button>
+                    <div className="mt-0.5 hidden h-[40px] w-[24px] shrink-0 items-center justify-center border border-[#fabc4d]/30 bg-[#211f1e] min-[720px]:flex">
                       <MessageCircle aria-hidden="true" className="size-4 text-[#fabc4d]" strokeWidth={1.5} />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="bg-[#ef6540]/20 px-1.5 py-0.5 text-[9px] tracking-[0.9px] text-[#ffb4a1] uppercase">
                           DIRECT CHAT
                         </span>
@@ -1014,32 +1045,16 @@ const handleSelectUser = async (selected: UserResult) => {
                           • {activeThread.category}
                         </span>
                       </div>
-                      <h2 className="mt-1 text-[24px] leading-[30px] tracking-[-0.6px] text-[#e6e1df]">
+                      <h2 className="mt-1 truncate text-[20px] leading-[28px] tracking-[-0.6px] text-[#e6e1df] sm:text-[24px] sm:leading-[30px]">
                         {activeThread.title}
                       </h2>
-                      <p className="mt-0.5 text-[12px] text-[#a88a83]">
+                      <p className="mt-0.5 truncate text-[12px] text-[#a88a83]">
                         {activeThread.participants}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      aria-label="Pin"
-                      aria-pressed={isPinned}
-                      onClick={() => {
-                        setIsPinned((current) => !current);
-                        setNotice(isPinned ? "Conversation unpinned" : "Conversation pinned");
-                      }}
-                      className="flex size-8 items-center justify-center border border-white/5 bg-[#211f1e] hover:border-white/20"
-                    >
-                      <Pin
-                        aria-hidden="true"
-                        className={`size-3.5 ${isPinned ? "fill-[#fabc4d] text-[#fabc4d]" : ""}`}
-                        strokeWidth={1.5}
-                      />
-                    </button>
+                  <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
                       aria-label="Information"
@@ -1055,21 +1070,21 @@ const handleSelectUser = async (selected: UserResult) => {
                       onClick={() => void (showArchivedThreads
                         ? handleUnarchiveThread()
                         : handleArchiveThread())}
-                      className="flex items-center gap-1.5 border border-[#fabc4d]/20 bg-[#211f1e] px-3 py-1.5 text-[10px] tracking-[1px] text-[#fabc4d] uppercase hover:bg-[#fabc4d]/10 disabled:opacity-50"
+                      className="flex items-center gap-1.5 border border-[#fabc4d]/20 bg-[#211f1e] px-2 py-1.5 text-[10px] tracking-[1px] text-[#fabc4d] uppercase hover:bg-[#fabc4d]/10 disabled:opacity-50 sm:px-3"
                     >
                       <Archive aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
-                      <span>{showArchivedThreads ? "RESTORE" : "ARCHIVE"}</span>
+                      <span className="hidden sm:inline">{showArchivedThreads ? "RESTORE" : "ARCHIVE"}</span>
                     </button>
                   </div>
                 </div>
                 {showThreadInfo && (
-                  <div className="border-b border-white/5 bg-[#1d1b1a] px-6 py-3 text-[12px] text-[#a88a83]">
+                  <div className="border-b border-white/5 bg-[#1d1b1a] px-4 py-3 text-[12px] text-[#a88a83] sm:px-6">
                     <span className="text-[#fabc4d]">Participants:</span>{" "}
                     {activeThread.participants}
                   </div>
                 )}
 
-                <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-6">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3 sm:gap-6 sm:p-6">
                   {messages.length === 0 ? (
                     <div className="my-auto flex flex-col items-center justify-center py-12 text-center">
                       <p className="text-[16px] text-[#e6e1df]">No messages yet</p>
@@ -1089,9 +1104,9 @@ const handleSelectUser = async (selected: UserResult) => {
                         if (msg.attachment?.type === "dish_card") {
                           const dish = msg.attachment;
                           return (
-                            <div key={msg.id} className="max-w-[620px] pl-11">
-                              <div className="grid grid-cols-12 border border-white/10 bg-[#211f1e] shadow-xl">
-                                <div className="relative col-span-5 min-h-[240px] overflow-hidden bg-[#363433]">
+                            <div key={msg.id} className="w-full max-w-[620px] sm:pl-11">
+                              <div className="grid grid-cols-1 border border-white/10 bg-[#211f1e] shadow-xl sm:grid-cols-12">
+                                <div className="relative min-h-[180px] overflow-hidden bg-[#363433] sm:col-span-5 sm:min-h-[240px]">
                                   <img
                                     alt={dish.title}
                                     className="size-full object-cover"
@@ -1102,7 +1117,7 @@ const handleSelectUser = async (selected: UserResult) => {
                                   </span>
                                 </div>
 
-                                <div className="col-span-7 flex flex-col justify-between p-4">
+                                <div className="flex flex-col justify-between p-4 sm:col-span-7">
                                   <div className="pt-1">
                                     <p className="text-[9px] tracking-[1.8px] text-[#fabc4d] uppercase">
                                       {dish.label}
@@ -1115,7 +1130,7 @@ const handleSelectUser = async (selected: UserResult) => {
                                     </p>
                                   </div>
 
-                                  <div className="mt-4 flex items-center justify-between border-t border-white/5 pt-3">
+                                  <div className="mt-4 flex flex-col gap-3 border-t border-white/5 pt-3 sm:flex-row sm:items-center sm:justify-between">
                                     <div className="text-[10px] text-[#a88a83]">
                                       <p>Scheduled time:</p>
                                       <p>{dish.scheduledTime}</p>
@@ -1138,7 +1153,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         if (msg.attachment?.type === "sommelier_poll") {
                           const poll = msg.attachment;
                           return (
-                            <div key={msg.id} className="max-w-[556px] pl-11">
+                            <div key={msg.id} className="w-full max-w-[556px] sm:pl-11">
                               <div className="flex flex-col gap-3 border border-[#fabc4d]/20 bg-[#1d1b1a] p-4 shadow-lg">
                                 <div className="flex items-center justify-between">
                                   <div className="flex items-center gap-2">
@@ -1203,7 +1218,7 @@ const handleSelectUser = async (selected: UserResult) => {
                             voice.waveformHeights.length * (voice.playedRatio ?? 0.5)
                           );
                           return (
-                            <div key={msg.id} className="flex max-w-[436px] items-start gap-3">
+                            <div key={msg.id} className="flex w-full max-w-[min(436px,100%)] items-start gap-3">
                               <div className="flex size-9 shrink-0 items-center justify-center border border-white/10 bg-[#2b2a28] text-[14px] text-[#fabc4d]">
                                 {msg.senderInitials}
                               </div>
@@ -1255,10 +1270,8 @@ const handleSelectUser = async (selected: UserResult) => {
                         return (
                           <div
                             key={msg.id}
-                            className={`flex items-start gap-3 ${
-                              msg.isOwn
-                                ? "ml-auto max-w-[436px] flex-row-reverse"
-                                : "max-w-[436px]"
+                            className={`flex w-full max-w-[min(436px,100%)] items-start gap-3 ${
+                              msg.isOwn ? "ml-auto flex-row-reverse" : ""
                             }`}
                           >
                             <div className="relative shrink-0">
@@ -1344,7 +1357,7 @@ const handleSelectUser = async (selected: UserResult) => {
 
                 <form
                   onSubmit={(e) => void handleSendMessage(e)}
-                  className="shrink-0 border-t border-white/5 bg-[#0f0e0d]/90 p-4 backdrop-blur-sm"
+                  className="shrink-0 border-t border-white/5 bg-[#0f0e0d]/90 p-3 backdrop-blur-sm sm:p-4"
                 >
                   <div className="flex flex-col gap-2 border border-white/5 bg-[#211f1e] p-2.5">
                     <div className="flex items-center justify-between px-2 pt-1">
@@ -1426,17 +1439,21 @@ const handleSelectUser = async (selected: UserResult) => {
                       className="w-full resize-none bg-transparent px-2 py-1 text-[13px] leading-5 text-[#e6e1df] outline-none placeholder:text-[#a88a83]/70"
                     />
 
-                    <div className="flex items-center justify-between border-t border-white/5 pt-2">
-                      <span className="pl-2 text-[9px] tracking-[0.45px] text-[#a88a83] uppercase">
+                    <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-2">
+                      <span className="hidden pl-2 text-[9px] tracking-[0.45px] text-[#a88a83] uppercase sm:inline">
                         {isTyping ? "TYPING..." : "ACTIVE CHAT"}
+                      </span>
+                      <span className="pl-2 text-[9px] tracking-[0.45px] text-[#a88a83] uppercase sm:hidden">
+                        {isTyping ? "TYPING..." : ""}
                       </span>
 
                       <button
                         type="submit"
                         disabled={isSending || !draft.trim()}
-                        className="flex items-center gap-2 bg-[#ef6540] px-4 py-1.5 text-[14px] tracking-[0.35px] text-[#611300] shadow-[0_2px_6px_rgba(239,101,64,0.3)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex items-center gap-2 bg-[#ef6540] px-3 py-1.5 text-[13px] tracking-[0.35px] text-[#611300] shadow-[0_2px_6px_rgba(239,101,64,0.3)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4 sm:text-[14px]"
                       >
-                        <span>Send message</span>
+                        <span className="hidden sm:inline">Send message</span>
+                        <span className="sm:hidden">Send</span>
                         <Send aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
                       </button>
                     </div>
