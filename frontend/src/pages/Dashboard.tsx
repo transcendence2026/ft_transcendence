@@ -1,9 +1,6 @@
-import { FormEvent, lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
-import {
-  ShieldCheck,
-} from "lucide-react";
 import { Avatar } from "../components/Avatar";
 import { Badge } from "../components/Badge";
 import { Button } from "../components/Button";
@@ -11,6 +8,7 @@ import { ImageDropzone } from "../components/ImageDropzone";
 import { Loader } from "../components/Loader";
 import { SocialPostCard } from "../components/SocialPostCard";
 import ProtectedRoute from "../components/ProtectedRoute";
+import { TwoFactorSettings } from "../components/TwoFactorSettings";
 import { useAuth } from "../../context/AuthContext";
 import { useWebSocket } from "@/context/WebSocketContext";
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
@@ -162,26 +160,13 @@ export function PostCard({ post }: { post: FeedPost }) {
 }
 
 function DashboardContent() {
-  const { user, logout, refreshUser } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { sendMessage, messages } = useWebSocket();
   void sendMessage;
   void messages;
   const username = user?.username ?? "User";
-
-  // States for the 2FA activation flow
-  const [show2FaModal, setShow2FaModal] = useState<boolean>(false);
-  const [qrCodeImage, setQrCodeImage] = useState<string | null>(null);
-  const [secret, setSecret] = useState<string | null>(null);
-  const [twoFactorCode, setTwoFactorCode] = useState<string>("");
-  const [errorMessage, setErrorMessage] = useState<string>("");
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
-  const [loading2Fa, setLoading2Fa] = useState<boolean>(false);
-
-  // States for 2FA deactivation
-  const [showDisableModal, setShowDisableModal] = useState<boolean>(false);
-  const [disableCode, setDisableCode] = useState<string>("");
 
   const sentinelRef = useRef<HTMLDivElement>(null);
   const [posts, setPosts] = useState<FeedPost[]>(placeholderPosts);
@@ -397,91 +382,6 @@ function DashboardContent() {
     }
   };
 
-  // Step 1: Request the QR code from NestJS
-  const handleStart2FA = async () => {
-    setErrorMessage("");
-    setLoading2Fa(true);
-    try {
-      const response = await axios.post<{ secret: string; qrCodeImage: string }>(
-        `${API_BASE_URL}/api/auth/2fa/generate`
-      );
-      setQrCodeImage(response.data.qrCodeImage);
-      setSecret(response.data.secret);
-      setShow2FaModal(true);
-    } catch (err: any) {
-      console.error("Error generating 2FA:", err);
-      setErrorMessage("Could not generate the QR code. Please try again.");
-    } finally {
-      setLoading2Fa(false);
-    }
-  };
-
-  // Step 2: Send the 6 digits to NestJS to activate
-  const handleConfirm2FA = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage("");
-
-    if (twoFactorCode.length !== 6) {
-      setErrorMessage("Enter the 6-digit code.");
-      return;
-    }
-
-    setLoading2Fa(true);
-
-    try {
-      await axios.post(`${API_BASE_URL}/api/auth/2fa/turn-on`, {
-        code: twoFactorCode,
-      });
-
-      setIsSuccess(true);
-      await refreshUser();
-
-      setTimeout(() => {
-        setShow2FaModal(false);
-        setIsSuccess(false);
-        setTwoFactorCode("");
-      }, 2000);
-    } catch (err: any) {
-      console.error("Error activating 2FA:", err);
-      setErrorMessage("Incorrect code. Please try again.");
-    } finally {
-      setLoading2Fa(false);
-    }
-  };
-
-  // Step 3: To deactivate 2FA, send the 6-digit code to NestJS
-  const handleDisable2FA = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMessage("");
-
-    if (disableCode.length !== 6) {
-      setErrorMessage("Enter the 6-digit code.");
-      return;
-    }
-
-    setLoading2Fa(true);
-    try {
-      await axios.post(`${API_BASE_URL}/api/auth/2fa/turn-off`, {
-        code: disableCode,
-      });
-
-      setIsSuccess(true);
-      await refreshUser();
-      setTimeout(() => {
-        setShowDisableModal(false);
-        setIsSuccess(false);
-        setDisableCode("");
-      }, 2000);
-    } catch (err: any) {
-      console.error("Error deactivating 2FA:", err);
-      setErrorMessage(
-        err.response?.data?.message || "Incorrect code. Could not deactivate 2FA."
-      );
-    } finally {
-      setLoading2Fa(false);
-    }
-  };
-
   return (
     <AppLayout sidebarFooter={<SidebarAccount onLogout={() => void handleLogout()} />}>
         <main className="grid flex-1 grid-cols-12 bg-[#0f0e0d]">
@@ -649,181 +549,9 @@ function DashboardContent() {
           </div>
           </section>
 
-          {/* RIGHT COLUMN (4 cols): 2FA SECURITY & TRENDS */}
+          {/* RIGHT COLUMN (4 cols): 2FA SECURITY */}
           <aside className="col-span-12 flex flex-col gap-6 bg-[#1d1b1a]/95 p-6 lg:col-span-4">
-            {/* 2FA PANEL */}
-            <div className="border border-white/5 bg-[#211f1e] p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck
-                      aria-hidden="true"
-                      className="size-4 text-[#fabc4d]"
-                      strokeWidth={1.5}
-                    />
-                    <span className="text-[10px] font-bold tracking-[1.5px] text-[#fabc4d] uppercase">
-                      ACCOUNT SECURITY
-                    </span>
-                  </div>
-                  <h3 className="mt-1 text-[16px] text-[#e6e1df]">
-                    Two-Factor Authentication (2FA)
-                  </h3>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[#a88a83]">
-                    {user?.isTwoFactorEnabled
-                      ? "Your account is protected with two-step verification."
-                      : "Add a temporary code to protect access to your account."}
-                  </p>
-                </div>
-
-                {user?.isTwoFactorEnabled ? (
-                  <div className="flex flex-col items-end gap-2">
-                    <span className="inline-flex shrink-0 items-center gap-1.5 border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] tracking-[0.8px] text-emerald-400 uppercase">
-                      <span className="size-1.5 rounded-full bg-emerald-400" />
-                      Activated
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setErrorMessage("");
-                        setDisableCode("");
-                        setShowDisableModal(true);
-                        setShow2FaModal(false);
-                      }}
-                      className="border border-red-500/30 bg-red-950/30 px-2.5 py-1 text-[10px] tracking-[0.5px] text-red-300 uppercase hover:bg-red-950/50"
-                    >
-                      Deactivate
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={loading2Fa}
-                    onClick={() => void handleStart2FA()}
-                    className="shrink-0 bg-[#ef6540] px-3 py-1.5 text-[11px] tracking-[0.5px] text-[#611300] uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
-                  >
-                    {loading2Fa ? "Loading..." : "Activate"}
-                  </button>
-                )}
-              </div>
-
-              {/* 2FA Activation Modal */}
-              {show2FaModal && (
-                <div className="mt-4 border border-white/5 bg-[#141312] p-4">
-                  <h4 className="text-[14px] text-[#e6e1df]">
-                    Set up your Authenticator app
-                  </h4>
-                  <p className="mt-1 text-[12px] text-[#a88a83]">
-                    Scan the QR code or enter the key manually.
-                  </p>
-                  {errorMessage && (
-                    <div className="mt-3 border border-red-500/30 bg-red-950/40 p-2 text-xs text-red-200">
-                      {errorMessage}
-                    </div>
-                  )}
-                  {isSuccess ? (
-                    <div className="mt-4 border border-green-500/30 bg-green-950/40 p-3 text-center text-sm text-green-300">
-                      2FA activated successfully!
-					  </div>
-                    ) : (
-                    <div className="mt-4 space-y-4">
-                      {qrCodeImage && (
-                        <div className="mx-auto w-fit bg-white p-2">
-                          <img src={qrCodeImage} alt="2FA QR Code" className="h-36 w-36" />
-                        </div>
-                      )}
-                      <div>
-                        <span className="text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                          Secret key
-                        </span>
-                        <p className="mt-0.5 font-mono text-xs break-all text-[#ffb4a1] select-all">
-                          {secret}
-                        </p>
-                      </div>
-                      <form onSubmit={(e) => void handleConfirm2FA(e)} className="space-y-3">
-                        <label className="block text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                          6-digit code
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            maxLength={6}
-                            placeholder="123456"
-                            value={twoFactorCode}
-                            onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, ""))}
-                            className="mt-1 w-full border border-white/10 bg-[#0f0e0d] px-3 py-2 text-center font-mono text-lg tracking-widest text-[#e6e1df] outline-none focus:border-[#fabc4d]"
-                          />
-                        </label>
-                        <div className="flex gap-2">
-                          <button
-                            type="submit"
-                            className="flex-1 bg-[#ef6540] py-2 text-[11px] tracking-[0.5px] text-[#611300] uppercase hover:opacity-90"
-                          >
-                            Confirm
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setShow2FaModal(false)}
-                            className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] text-[#a88a83] uppercase hover:text-[#e6e1df]"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </form>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* 2FA Deactivation Modal */}
-              {showDisableModal && (
-                <div className="mt-4 border border-white/5 bg-[#141312] p-4">
-                  <h4 className="text-[14px] text-[#e6e1df]">Deactivate 2FA</h4>
-                  <p className="mt-1 text-[12px] text-[#a88a83]">
-                    Enter the 6-digit code from your app.
-                  </p>
-                  {errorMessage && (
-                    <div className="mt-3 border border-red-500/30 bg-red-950/40 p-2 text-xs text-red-200">
-                      {errorMessage}
-                    </div>
-                  )}
-                  {isSuccess ? (
-                    <div className="mt-4 border border-green-500/30 bg-green-950/40 p-3 text-center text-sm text-green-300">
-                      2FA deactivated successfully!
-                    </div>
-                  ) : (
-                    <form onSubmit={(e) => void handleDisable2FA(e)} className="mt-4 space-y-3">
-                      <label className="block text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                        6-digit code
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          placeholder="123456"
-                          autoFocus
-                          value={disableCode}
-                          onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ""))}
-                          className="mt-1 w-full border border-white/10 bg-[#0f0e0d] px-3 py-2 text-center font-mono text-lg tracking-widest text-[#e6e1df] outline-none focus:border-[#fabc4d]"
-                        />
-                      </label>
-                      <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          className="flex-1 border border-red-500/40 bg-red-950/60 py-2 text-[11px] tracking-[0.5px] text-red-200 uppercase hover:bg-red-900/60"
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowDisableModal(false)}
-                          className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] text-[#a88a83] uppercase hover:text-[#e6e1df]"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              )}
-            </div>
+            <TwoFactorSettings />
           </aside>
         </main>
         <Suspense fallback={null}>

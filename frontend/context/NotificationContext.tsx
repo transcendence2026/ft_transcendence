@@ -144,6 +144,7 @@ interface NotificationContextValue {
   markAsRead: (notificationId: string) => Promise<void>
   markAllAsRead: () => Promise<void>
   dismissNotification: (notificationId: string) => Promise<void>
+  dismissAllNotifications: () => Promise<void>
   respondToFriendRequest: (requestId: string, action: 'accept' | 'reject') => Promise<void>
   error: string | undefined;
 }
@@ -288,6 +289,21 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const dismissAllNotifications = async () => {
+    try {
+      const response = await fetch('/api/notifications', {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Unable to dismiss notifications');
+      setNotification([]);
+      setIncomingNotification(null);
+      setError(undefined);
+    } catch {
+      setError('Unable to dismiss notifications');
+    }
+  }
+
   const respondToFriendRequest = async (requestId: string, action: 'accept' | 'reject') => {
     setPendingRequestId(requestId);
     try {
@@ -319,6 +335,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       markAsRead,
       markAllAsRead,
       dismissNotification,
+      dismissAllNotifications,
       respondToFriendRequest,
       error,
     }}>

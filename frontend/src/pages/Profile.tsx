@@ -12,6 +12,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { ImageDropzone } from '../components/ImageDropzone';
 import { RgpdSettings } from '../components/RgpdSettings';
+import { TwoFactorSettings } from '../components/TwoFactorSettings';
 import AppLayout from '../components/AppLayout';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
@@ -418,15 +419,15 @@ function ProfileContent() {
 
   return (
     <AppLayout>
-      <main className="profile-page min-h-screen bg-[#100f0e] font-sans text-[#e6e1df]">
-        <div className="profile-shell mx-auto max-w-[1180px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className="profile-page min-w-0 flex-1 overflow-x-hidden bg-[#100f0e] font-sans text-[#e6e1df]">
+        <div className="profile-shell mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <section className="profile-hero">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div className="flex items-center gap-5">
+            <div className="flex min-w-0 items-center gap-4 sm:gap-5">
               <Avatar name={profile.username} src={avatarPreview ?? profileImage(profile.profile?.avatarUrl)} presence={presence} size="xl" />
-              <div>
+              <div className="min-w-0">
                 <div className="mb-2 flex flex-wrap items-center gap-2"><Badge tone={profile.status === 'ONLINE' ? 'success' : 'muted'}>{profile.status.toLowerCase()}</Badge><span className="profile-eyebrow">PERSONAL PROFILE</span></div>
-                <h1 className="font-serif text-4xl tracking-[-0.04em] text-[#f2e5d2]">{profile.username}</h1>
+                <h1 className="break-words font-serif text-3xl tracking-[-0.04em] text-[#f2e5d2] sm:text-4xl">{profile.username}</h1>
                 <p className="mt-1 text-sm text-[#a88a83]">Member since {memberSince}</p>
               </div>
             </div>
@@ -606,7 +607,7 @@ function ProfileContent() {
             { id: 'favorite-restaurants', label: 'Favorite restaurants' },
 						{ id: 'posts', label: 'Posts' },
             ...(isOwnProfile ? [{ id: 'liked-posts', label: 'Liked posts' }] : []),
-						...(isOwnProfile ? [{ id: 'privacy', label: 'Privacy & GDPR' }] : [])
+						...(isOwnProfile ? [{ id: 'privacy', label: 'Security & Privacy' }] : [])
 					]} 
 					activeTab={activeTab} 
 					onChange={setActiveTab} 
@@ -742,7 +743,10 @@ function ProfileContent() {
 				  </div>
 			    </div>
 		      ) : activeTab === 'privacy' && isOwnProfile ? (
-                <RgpdSettings />
+                <div className="mt-8 space-y-6">
+                  <TwoFactorSettings />
+                  <RgpdSettings />
+                </div>
 			  ) : null}
 		    </>
 	      )}

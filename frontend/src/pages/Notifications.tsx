@@ -19,6 +19,7 @@ export default function Notifications() {
     markAllAsRead,
     markAsRead,
     dismissNotification,
+    dismissAllNotifications,
     respondToFriendRequest,
     pendingRequestId,
     error,
@@ -55,14 +56,25 @@ export default function Notifications() {
                 Stay up to date with activity in your TasteSync space.
               </p>
             </div>
-            {notification.some((item) => !item.read) && (
-              <button
-                type="button"
-                onClick={markAllAsRead}
-                className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#fabc4d]"
-              >
-                Mark all as read
-              </button>
+            {notification.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {notification.some((item) => !item.read) && (
+                  <button
+                    type="button"
+                    onClick={() => void markAllAsRead()}
+                    className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#fabc4d]"
+                  >
+                    Mark all as read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void dismissAllNotifications()}
+                  className="border border-red-500/30 bg-red-950/30 px-3 py-2 text-[11px] tracking-[1px] text-red-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-950/50"
+                >
+                  Delete all
+                </button>
+              </div>
             )}
           </div>
 

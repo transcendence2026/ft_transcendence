@@ -88,6 +88,11 @@ export class NotificationGateway {
         return { dismissed: true };
     }
 
+    async dismissAll(receiverId: string) {
+        const result = await this.prisma.notification.deleteMany({ where: { receiverId } });
+        return { dismissed: true, count: result.count };
+    }
+
     markAllAsRead(receiverId: string) {
         return this.prisma.notification.updateMany({
             where: { receiverId, read: false },

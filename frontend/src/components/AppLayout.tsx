@@ -66,6 +66,7 @@ export default function AppLayout({
     markAllAsRead,
     markAsRead,
     dismissNotification,
+    dismissAllNotifications,
     respondToFriendRequest,
     pendingRequestId,
   } = useNotification();
@@ -119,7 +120,7 @@ export default function AppLayout({
   }, [isNavOpen]);
 
   return (
-    <div className={`relative flex w-full bg-[#141312] font-['Liberation_Serif',serif] text-[#e6e1df] lg:pl-[288px] ${
+    <div className={`relative flex w-full max-w-[100vw] overflow-x-hidden bg-[#141312] font-['Liberation_Serif',serif] text-[#e6e1df] lg:pl-[288px] ${
       fullHeight ? "h-dvh overflow-hidden" : "min-h-screen"
     }`}>
       {toastNotification && (
@@ -301,14 +302,25 @@ export default function AppLayout({
                       </p>
                       <h2 className="mt-1 text-[20px] text-[#e6e1df]">Notifications</h2>
                     </div>
-                    {unreadNotifications.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => markAllAsRead()}
-                        className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
-                      >
-                        Mark all as read
-                      </button>
+                    {notification.length > 0 && (
+                      <div className="flex flex-col items-end gap-1">
+                        {unreadNotifications.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => void markAllAsRead()}
+                            className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
+                          >
+                            Mark all as read
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void dismissAllNotifications()}
+                          className="text-[10px] tracking-[0.5px] text-red-300 uppercase hover:text-red-200"
+                        >
+                          Delete all
+                        </button>
+                      </div>
                     )}
                   </div>
                   {notificationActionError && (
