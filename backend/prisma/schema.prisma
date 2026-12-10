@@ -109,8 +109,6 @@ model Preference {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  @@index([favoriteCuisines], type: Gin)
 }
 
 // SOCIAL AND RELATIONS

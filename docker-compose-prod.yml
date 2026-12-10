@@ -138,6 +138,7 @@ networks:
   ai-net:
     driver: bridge
   shared:
+    name: ft_transcendence_shared
 
 volumes:
   # Named volumes preserve state and dependencies between container restarts.

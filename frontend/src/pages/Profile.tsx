@@ -15,6 +15,7 @@ import { RgpdSettings } from '../components/RgpdSettings';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { TwoFactorSettings } from '../components/TwoFactorSettings';
 import AppLayout from '../components/AppLayout';
+import { GastronomicPreferences } from '../components/GastronomicPreferences';
 import { CUISINE_LABELS } from '../api/explore';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
@@ -576,6 +577,7 @@ function ProfileContent() {
 
           {message && <p className="mt-5 text-sm text-emerald-300" role="status">{message}</p>}
           {error && <p className="mt-5 text-sm text-red-300" role="alert">{error}</p>}
+          {isOwnProfile && <GastronomicPreferences />}
           {isOwnProfile && <section className="mt-8 max-w-2xl space-y-8 border-y border-border py-6">
             {/* 1. Friends */}
 			<div>

@@ -124,13 +124,14 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 											key={tag}
 											type="button"
 											aria-label={`Filter by ${tag}`}
+											aria-pressed={selectedTag === tag}
 											onClick={() => {
 												setSelectedTag((currentTag) => (currentTag === tag ? null : tag));
 												onTagClick?.(tag);
 											}}
 											className="focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
 										>
-											<Badge tone="muted">{tag}</Badge>
+											<Badge tone={selectedTag === tag ? "accent" : "muted"}>{tag}</Badge>
 										</button>
 									))}
 									<span className="ml-auto text-[11px] text-[#fabc4d]">
