@@ -15,11 +15,8 @@ import { RgpdSettings } from '../components/RgpdSettings';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { TwoFactorSettings } from '../components/TwoFactorSettings';
 import AppLayout from '../components/AppLayout';
-<<<<<<< HEAD
 import { GastronomicPreferences } from '../components/GastronomicPreferences';
-=======
 import { CUISINE_LABELS } from '../api/explore';
->>>>>>> origin/dev
 
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
   ? import.meta.env.VITE_API_URL
