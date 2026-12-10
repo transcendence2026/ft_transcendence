@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: postgrespassword
       POSTGRES_DB: transcendence
     ports:
-      - "5433:5432"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +23,6 @@ services:
       target: build
     environment:
       PORT: 3000
-      NODE_ENV: development
       DATABASE_URL: postgresql://postgres:postgrespassword@db:5432/transcendence?schema=public
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
@@ -59,14 +58,11 @@ services:
       context: ./frontend
       target: build
       args:
-        VITE_API_URL: ""
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
     ports:
       - "8080:5173"
     environment:
-      # Empty = same-origin requests; Vite proxies /api /ws /uploads to the backend.
-      VITE_API_URL: ""
-      VITE_PROXY_TARGET: http://backend:3000
-      VITE_HMR_CLIENT_PORT: "8080"
+      VITE_API_URL: ${VITE_API_URL:-http://localhost:3000}
     command: sh -c "npm install --include=dev && npm run dev -- --host 0.0.0.0"
     volumes:
       - ./frontend:/app
