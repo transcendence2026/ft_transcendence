@@ -288,6 +288,7 @@ model Notification {
   type       String
   message    String
   requestId  String?
+  resourceId String?
   read       Boolean  @default(false)
   createdAt  DateTime @default(now())
 

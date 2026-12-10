@@ -42,11 +42,12 @@ function formatDate(value: string) {
 
 interface SocialPostCardProps {
   post: SocialPost;
+  highlighted?: boolean;
   onPostUpdated?: (post: SocialPost) => void;
   onPostDeleted?: (postId: string) => void;
 }
 
-export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPostCardProps) {
+export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPostDeleted }: SocialPostCardProps) {
   const [liked, setLiked] = useState(post.likedByViewer ?? false);
   const [likeCount, setLikeCount] = useState(post.likeCount ?? 0);
   const [isEditing, setIsEditing] = useState(false);
@@ -256,7 +257,7 @@ export function SocialPostCard({ post, onPostUpdated, onPostDeleted }: SocialPos
   };
 
   return (
-    <article id={`post-${post.id}`} className="feed-post rounded border border-border bg-surface p-5">
+    <article id={`post-${post.id}`} className={`feed-post rounded border bg-surface p-5 ${highlighted ? 'border-[#fabc4d]' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 gap-3">
           <Avatar name={post.author.username} src={post.author.profile?.avatarUrl ? imageUrl(post.author.profile.avatarUrl) : null} size="sm" />

@@ -7,9 +7,18 @@ export class MessagesService {
 
   findConversation(myId: string, friendId: string) {
     return this.prisma.message.findMany({
-      where : { OR: [{ senderId: friendId, receiverId: myId  }, { senderId: myId, receiverId: friendId } ]},
+      where: { OR: [{ senderId: friendId, receiverId: myId }, { senderId: myId, receiverId: friendId }] },
       orderBy: { createdAt: 'asc' },
-    })
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
+      },
+    });
   }
 
   async assertCanMessage(senderId: string, receiverId: string) {
@@ -42,13 +51,35 @@ export class MessagesService {
         receiverId: true,
         text: true,
         createdAt: true,
-        sender: { select: { id: true, username: true } },
-        receiver: { select: { id: true, username: true } },
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
+        receiver: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
       },
       }),
       this.prisma.conversationArchive.findMany({
         where: { userId },
-        select: { peerId: true },
+        select: {
+          peerId: true,
+          archivedAt: true,
+          peer: {
+            select: {
+              id: true,
+              username: true,
+              profile: { select: { avatarUrl: true } },
+            },
+          },
+        },
       }),
     ]);
     const archivedPeerIds = new Set(archivedConversations.map(({ peerId }) => peerId));
@@ -56,6 +87,7 @@ export class MessagesService {
     const conversations = new Map<string, {
       userId: string;
       username: string;
+      avatarUrl: string | null;
       lastMessage: string;
       lastMessageAt: Date;
     }>();
@@ -66,9 +98,25 @@ export class MessagesService {
         conversations.set(peer.id, {
           userId: peer.id,
           username: peer.username,
+          avatarUrl: peer.profile?.avatarUrl ?? null,
           lastMessage: message.text,
           lastMessageAt: message.createdAt,
         });
+      }
+    }
+
+    // Empty chats can still be archived; surface them in the archived list.
+    if (archived) {
+      for (const entry of archivedConversations) {
+        if (!conversations.has(entry.peerId)) {
+          conversations.set(entry.peerId, {
+            userId: entry.peer.id,
+            username: entry.peer.username,
+            avatarUrl: entry.peer.profile?.avatarUrl ?? null,
+            lastMessage: '',
+            lastMessageAt: entry.archivedAt,
+          });
+        }
       }
     }
 
@@ -78,16 +126,15 @@ export class MessagesService {
   }
 
   async archiveConversation(userId: string, peerId: string) {
-    const message = await this.prisma.message.findFirst({
-      where: {
-        OR: [
-          { senderId: userId, receiverId: peerId },
-          { senderId: peerId, receiverId: userId },
-        ],
-      },
+    if (userId === peerId) {
+      throw new ForbiddenException('Cannot archive a conversation with yourself');
+    }
+
+    const peer = await this.prisma.user.findUnique({
+      where: { id: peerId },
       select: { id: true },
     });
-    if (!message) throw new NotFoundException('Conversation not found');
+    if (!peer) throw new NotFoundException('User not found');
 
     return this.prisma.conversationArchive.upsert({
       where: { userId_peerId: { userId, peerId } },
@@ -104,6 +151,17 @@ export class MessagesService {
 
   async createMessage(senderId: string, receiverId: string, text: string) {
     await this.assertCanMessage(senderId, receiverId);
-    return this.prisma.message.create({ data: { senderId, receiverId, text } });
+    return this.prisma.message.create({
+      data: { senderId, receiverId, text },
+      include: {
+        sender: {
+          select: {
+            id: true,
+            username: true,
+            profile: { select: { avatarUrl: true } },
+          },
+        },
+      },
+    });
   }
 }

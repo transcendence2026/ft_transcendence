@@ -40,15 +40,17 @@ describe('PostsService notifications', () => {
       senderId: 'author-1',
       receiverId: 'friend-1',
       type: 'post_created',
-      message: 'Tu amigo ha publicado algo nuevo.',
+      message: 'Your friend has created a new post.',
       requestId: 'post-1',
+      resourceId: 'post-1',
     });
     expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
       senderId: 'author-1',
       receiverId: 'friend-2',
       type: 'post_created',
-      message: 'Tu amigo ha publicado algo nuevo.',
+      message: 'Your friend has created a new post.',
       requestId: 'post-1',
+      resourceId: 'post-1',
     });
   });
 });

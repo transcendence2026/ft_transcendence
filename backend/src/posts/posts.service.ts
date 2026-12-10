@@ -161,6 +161,7 @@ export class PostsService {
         type: 'comment',
         message: `${comment.author.username} commented on your post.`,
         requestId: postId,
+        resourceId: postId,
       });
     }
     return comment;
@@ -177,7 +178,7 @@ export class PostsService {
       },
       include: { author: { select: { id: true, username: true } }, images: true },
     });
-    await this.emitMentions(authorId, dto.content);
+    await this.emitMentions(authorId, dto.content, post.id);
     await this.notifyFriendsOfPost(authorId, post.id, 'post_created', 'Your friend has created a new post.');
     return post;
   }
@@ -197,6 +198,8 @@ export class PostsService {
         receiverId: post.authorId,
         type: 'like',
         message: 'Someone liked your post.',
+        requestId: postId,
+        resourceId: postId,
       });
     }
     return { liked: true };
@@ -208,7 +211,7 @@ export class PostsService {
     return { liked: false };
   }
 
-  private async emitMentions(senderId: string, content: string) {
+  private async emitMentions(senderId: string, content: string, postId: string) {
     const usernames = [...content.matchAll(/@([a-zA-Z0-9_-]+)/g)].map((match) => match[1]);
     if (!usernames.length) return;
 
@@ -222,7 +225,9 @@ export class PostsService {
         senderId,
         receiverId: user.id,
         type: 'mention',
-        message: `You have been mentioned in a post.`,
+        message: 'You have been mentioned in a post.',
+        requestId: postId,
+        resourceId: postId,
       });
     }
   }
@@ -251,6 +256,7 @@ export class PostsService {
         type,
         message,
         requestId: postId,
+        resourceId: postId,
       });
     }
   }
@@ -270,7 +276,7 @@ export class PostsService {
       include: { author: { select: { id: true, username: true } }, images: true },
     });
     if (dto.content !== undefined) {
-      await this.emitMentions(authorId, dto.content);
+      await this.emitMentions(authorId, dto.content, post.id);
     }
     await this.notifyFriendsOfPost(authorId, post.id, 'post_updated', 'Your friend has updated a post.');
     return post;
