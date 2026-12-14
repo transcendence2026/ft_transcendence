@@ -9,6 +9,7 @@ import EyeOpen from "@/src/components/Elements/EyeOpen";
 import EyeClose from "@/src/components/Elements/EyeClose";
 import AuthErrorAlert from "@/src/components/AuthErrorAlert";
 
+
 const EMAIL_RE = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9_-]+$/;
 const PASSWORD_RE = /((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/;
@@ -85,11 +86,22 @@ export default function RegisterLeftSide() {
     try {
       await register(username, email, password);
       navigate("/dashboard");
-    } catch (err) {
-      setErrorMessage(getAuthErrorMessage(err));
+        } catch (err) {
+      const message = getAuthErrorMessage(err);
+      if (message.includes("42 OAuth")) {
+        navigate("/login", {
+          state: {
+            oauthNotice:
+              "Las cuentas de 42 deben conectarse usando el botón de 42.",
+          },
+        });
+        return;
+      }
+      setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
     }
+
   };
   return (
     <section className="auth-panel">
