@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, HttpCode, HttpStatus, Post, Res, Inject, Get, UseGuards, Request } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service.js';
@@ -38,6 +39,7 @@ export class AuthController {
 	}
 
 	@Post('register')
+	@Throttle({ default: { limit: 10, ttl: 60000 } })
 	@HttpCode(HttpStatus.CREATED)
 	async register(
 		@Body() registerDto: RegisterUserDto,
@@ -48,11 +50,12 @@ export class AuthController {
     	if (result.accessToken && result.refreshToken) {
         	this.setAuthCookie(res, result.accessToken, result.refreshToken);
 		}
-		const { refreshToken, ...safeResult } = result;
+		const { accessToken, refreshToken, token, ...safeResult } = result;
 		return safeResult;
 	}
 
 	@Post('login')
+	@Throttle({ default: { limit: 10, ttl: 60000 } })
 	@HttpCode(HttpStatus.OK)
 	async login(
 		@Body() loginDto: LoginUserDto,
@@ -66,7 +69,7 @@ export class AuthController {
 		if(result.accessToken && result.refreshToken) {
 			this.setAuthCookie(res, result.accessToken, result.refreshToken);
 		}
-		const { refreshToken, ...safeResult } = result;
+		const { accessToken, refreshToken, token, ...safeResult } = result;
     	return safeResult;
 	}
 

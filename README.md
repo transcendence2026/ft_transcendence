@@ -4,207 +4,235 @@
 
 ## Description
 
-**TasteSync** is a real-time social gastronomy web application. Users discover restaurants and dishes, rate food, follow friends, chat live, receive notifications, and get personalized dish recommendations based on their taste profile.
+**TasteSync** is a real-time social gastronomy web application. It helps users discover restaurants and dishes, compare options, share ratings and social posts, find friends, chat live, and receive personalized food recommendations.
 
-Key features:
-- Secure authentication (email/password, 42 OAuth, optional TOTP 2FA)
-- Profiles, avatars, friends, online presence
-- Real-time chat and notifications (WebSockets)
-- Restaurant discovery with advanced search (filters, sorting, cursor pagination)
-- Reviews, social posts, file uploads
-- ML-style recommendation engine (cosine similarity + Bayesian cold start)
-- GDPR export/delete tools
-- Prometheus + Grafana monitoring
-- Dockerized single-command deployment with HTTPS
+The key features are:
+- email/password and 42 OAuth authentication, with optional TOTP 2FA;
+- user profiles, avatars, privacy controls, friend requests, blocks, and online presence;
+- real-time direct chat and persistent message history;
+- notifications for social activity;
+- restaurant discovery with cuisine, price, rating, and text filters;
+- reviews, favorite restaurants, social posts, likes, and file uploads;
+- cosine-similarity recommendations and Bayesian cold-start ranking;
+- an AI menu assistant backed by Ollama or an OpenAI-compatible provider;
+- GDPR-style account export and deletion tools;
+- Prometheus, Grafana, and cAdvisor monitoring;
+- Docker Compose deployment with HTTP, HTTPS, PWA support, and database backups.
 
 ## Instructions
 
 ### Prerequisites
-- Docker + Docker Compose
-- `make`
-- OpenSSL (for local self-signed certs)
-- Copy environment template: `cp .env.example .env` and fill secrets (especially `JWT_SECRET` and 42 OAuth credentials)
 
-### Run (production-like stack — default)
+- Docker Engine with Docker Compose.
+- `make`.
+- OpenSSL for the local self-signed certificates.
+- A `.env` file based on `.env.example`.
+- Optional: NVIDIA Container Toolkit and an NVIDIA Docker runtime for GPU-accelerated Ollama.
+
+Supported versions used by the project include React 19, Vite 7, NestJS 12, TypeScript 5, Prisma 5, PostgreSQL 15, and Node.js 20. Use Docker for the evaluated environment to avoid installing every local dependency.
+
+### Configuration
+
+Copy the environment template:
+
+```sh
+cp .env.example .env
+```
+
+At minimum, set a unique `JWT_SECRET` and replace development database credentials outside local evaluation. OAuth requires `FORTY_TWO_CLIENT_ID`, `FORTY_TWO_CLIENT_SECRET`, and `FORTY_TWO_REDIRECT_URI`. The AI settings are `AI_PROVIDER_URL`, `AI_MODEL`, and optional `AI_API_KEY`.
+
+Example AI defaults:
+
+```text
+AI_PROVIDER_URL=http://ollama:11434/v1
+AI_MODEL=qwen3:4b
+AI_API_KEY=
+OLLAMA_KEEP_ALIVE=5m
+```
+
+Development database defaults are defined in `.env.example` and the Compose files. Never commit real secrets or OAuth credentials.
+
+### Run the production-style stack
+
 ```sh
 make up
 ```
 
-This builds and starts PostgreSQL, the NestJS backend, Nginx (static frontend + TLS), Ollama, and monitoring. Certificates are generated automatically if missing. NVIDIA Docker support is enabled automatically when available. `make up` does not seed or erase demo data; run `make seed` explicitly if needed.
+The default `docker-compose-prod.yml` stack starts PostgreSQL, NestJS, Nginx, Ollama, database backups, and monitoring. It also generates a local certificate when needed, pushes the Prisma schema, and runs the seed script.
 
-- App (HTTPS): https://localhost:8443 (accept the self-signed certificate warning)
-- App (HTTP, PWA-friendly local eval): http://localhost:8080
-- Grafana/Prometheus: see `monitoring/` (started by `make monitor` / included in `make up`)
+**Warning:** `make up` seeds the database. The seed script clears and recreates demo users, posts, messages, restaurants, dishes, reviews, and related records. Do not run it against data that must be preserved.
 
-#### PWA & Local HTTPS Certificate Setup
+Default URLs:
+- application over HTTPS: `https://localhost:8443`;
+- application over HTTP: `http://localhost:8080`;
+- Prometheus: `http://localhost:9090`;
+- Grafana: `http://localhost:9000`;
+- cAdvisor: `http://localhost:8081`.
 
-Because the production stack serves traffic over HTTPS using a locally generated self-signed certificate (`proxy/certs/selfsigned.crt`), Chromium isolates TLS verification for installed PWAs. Without trusting the local certificate, the browser blocks Service Worker offline caching and shows a certificate warning when returning from external 42 OAuth redirects (`https://localhost:8443/api/auth/oauth/42/callback`).
+The Makefile automatically enables GPU Compose settings when Docker detects a usable NVIDIA runtime. Otherwise Ollama runs on CPU.
 
-To test the full PWA (installability, offline mode, and 42 OAuth login) over `https://localhost:8443` without warnings:
+### Run the development stack
 
-1. Run `make up` (generates `proxy/certs/selfsigned.crt` if missing).
-2. Open Google Chrome and navigate to `chrome://certificate-manager`.
-3. Go to **Local certificates** → **Custom** → **Installed by you**.
-4. Under **Trusted Certificates**, click **Import** and select `proxy/certs/selfsigned.crt`.
-5. Restart Chrome completely before opening `https://localhost:8443` and installing the PWA.
-
-Note: `http://localhost:8080` is also kept open for basic local PWA testing without HTTPS, though 42 OAuth callbacks default to HTTPS `:8443`. Running `make clean` removes `proxy/certs/`, so a newly generated certificate must be re-imported on the next `make up`.
-
-
-### Seed demo data (optional, destructive to seed rows)
-```sh
-make seed
-```
-
-Default seeded users use password `Password123!` and emails like `*@tastesync.dev` (run `make users` to list emails).
-
-### Development Compose
 ```sh
 make up COMPOSE_FILE=docker-compose-dev.yml
 ```
 
-The development stack exposes the Vite frontend (typically http://localhost:8080) with hot reload and also starts monitoring. Prefer the production Compose file for evaluation (HTTPS + single public entry).
+The development stack provides Vite hot reload on `http://localhost:8080`, the NestJS API on `http://localhost:3000`, and PostgreSQL on `localhost:5432`. Pass the same `COMPOSE_FILE` value to Make commands that manage this stack.
 
-### Useful commands
+### Common commands
+
 ```sh
-make logs
 make ps
+make logs
 make down
-make clean          # tear down app/monitoring volumes + certs; preserve Ollama models
-make monitor        # monitoring only
+make push
+make seed
+make users
+make backup
+make restore BACKUP_FILE=backups/file.sql.gz
+make monitor
 make monitor-down
+make clean
 ```
+
+`make seed` and `make clean` are destructive. `make restore` replaces the database contents. `make clean` removes application and monitoring volumes and local certificates while preserving the external Ollama model volume.
+
+### PWA and local certificates
+
+Nginx serves the application over HTTPS with `proxy/certs/selfsigned.crt` and `proxy/certs/selfsigned.key`. Browsers will initially trust the local certificate. In Chrome, the certificate can be imported through `chrome://certificate-manager` under local certificates and trusted certificates, and Chrome must then be restarted. Running `make clean` deletes the certificate, so it must be regenerated and imported again after the next `make up`.
 
 ## Resources
 
-- [NestJS documentation](https://docs.nestjs.com/)
 - [React documentation](https://react.dev/)
+- [Vite documentation](https://vite.dev/)
+- [NestJS documentation](https://docs.nestjs.com/)
 - [Prisma documentation](https://www.prisma.io/docs)
 - [PostgreSQL documentation](https://www.postgresql.org/docs/)
-- [Tailwind CSS](https://tailwindcss.com/docs)
-- [Prometheus](https://prometheus.io/docs/) / [Grafana](https://grafana.com/docs/)
-- [Passport 42 strategy](https://www.passportjs.org/)
-- Intra OAuth: https://api.intra.42.fr/apidoc
+- [Tailwind CSS documentation](https://tailwindcss.com/docs)
+- [Passport 42 / OAuth 2.0](https://www.passportjs.org/)
+- [Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md)
+- [Prometheus documentation](https://prometheus.io/docs/)
+- [Grafana documentation](https://grafana.com/docs/)
+- [Docker Compose documentation](https://docs.docker.com/compose/)
 
 ### AI usage
-AI assistants (Cursor / Copilot-style tools) were used to:
-- Scaffold and refactor Nest modules, DTOs, and Prisma relations
-- Draft UI layout variants and Tailwind utility class cleanup
-- Help write search/recommendation explanations and docs under `docs/`
-- Accelerate README restructuring against the subject checklist
 
-All AI-generated output was reviewed, tested, and adapted by the team before merge. Team members remain responsible for explaining every claimed module during evaluation.
+AI assistants were used during development to:
+- scaffold Nest modules, DTOs, and Prisma relations;
+- draft and refactor React UI layouts and Tailwind styles;
+- debug Docker Compose, authentication, WebSocket, and PWA issues;
+- help document the recommendation engine and benchmark findings;
+- restructure this README against the project and subject requirements.
+
+The project also implements a menu assistant: `backend/src/ai-chat/` sends catalog questions to Ollama or an OpenAI-compatible provider and exposes menu lookup tools. All AI-generated code, documentation, and configuration produced during development was reviewed and adapted by team members. The AI assistant is not used to silently replace or validate team implementation work.
 
 ## Team Information
 
 | Login | Role(s) | Responsibilities |
-|-------|---------|------------------|
-| aboussem | Tech Lead / Developer | Architecture, Docker/HTTPS, auth/security, backend core, monitoring integration |
-| patquesa | Product Owner / Developer | Product backlog, feature priorities, social/profile UX validation |
-| adruz-to | Developer | Frontend UI, design system components, profile/dashboard surfaces |
-| ancanale | Project Manager / Developer | Coordination, task tracking, restaurants/search/recommendation areas |
-| BelGarrido | Developer | Frontend features, GDPR/privacy surfaces, QA and polish |
+|---|---|---|
+| `aboussem` | Frontend Developer | Messaging UI, restaurant and dish UI, frontend integration and profile/dashboard work. |
+| `patquesa` | Security Developer | Authentication, JWT/OAuth hardening, 2FA, validation, security headers, and security-related features. |
+| `adruz-to` | Database Developer / Project Manager | Prisma schema and migrations, seed data, gastronomic data, recommendation support, and project coordination. |
+| `ancanale` | Frontend UI Developer / AI Developer | Frontend surfaces, restaurant/profile UI, AI menu chat and AI tool integration. |
+| `anagarri` | Tech Lead / Containers Developer | Technical direction, Docker/Compose infrastructure, container networking, monitoring integration, and evaluation readiness. |
 
-Roles may be shared across a 5-person team; every member contributes to both mandatory work and modules.
+Roles overlap across the team, and each member is expected to understand the work of the modules listed in their name.
 
 ## Project Management
 
-- Work organized via GitHub Issues / PRs on `transcendence2026/ft_transcendence`
-- Feature branches merged through pull requests into shared integration branches
-- Sync through Discord / intra communication for blockers and planning
-- Code review expected on non-trivial PRs; Tech Lead reviews architecture-sensitive changes
+- Git and GitHub branches and pull requests are used for feature integration.
+- GitHub Issues and pull requests organize work and expose blockers and review items.
+- Discord and intra communication are used for team coordination and informal meetings.
+- Work is divided by subsystem, but database, API, frontend, container, and security changes are reviewed through shared integration branches.
+- `anagarri` acts as technical lead for architecture and container-sensitive changes.
 
 ## Technical Stack
 
-| Layer | Choice | Why |
-|-------|--------|-----|
-| Frontend | React 19 + Vite 7 + Tailwind CSS 4 | Component model, fast DX, utility styling for responsive UI |
-| Backend | NestJS 12 (Express platform) | Structured modules, guards, validation pipes, WS gateway |
-| Database | PostgreSQL 15 + Prisma ORM | Relational integrity for social graph; typed migrations/schema |
-| Real-time | Native WebSockets (`@nestjs/websockets` + `ws`) | Chat, presence, live notifications |
-| Auth | JWT cookies, bcrypt, Passport 42, otplib 2FA | Mandatory auth + OAuth/2FA modules |
-| Edge | Nginx + TLS (self-signed locally) | HTTPS termination, static SPA, upload proxy |
-| Monitoring | Prometheus + Grafana | Metrics scraping and dashboards |
-| Deploy | Docker Compose + Makefile | Single-command reproducible stack |
+| Area | Choice | Justification |
+|---|---|---|
+| Frontend | React 19 + Vite 7 + Tailwind CSS 4 | Component-based UI, fast development, responsive styling, and PWA support. |
+| Backend | NestJS 12 + TypeScript | Clear modules, dependency injection, validation, guards, REST endpoints, and WebSocket integration. |
+| Database | PostgreSQL 15 + Prisma | Relational integrity for social, preference, restaurant, review, and message data, plus a typed Prisma client. |
+| Real-time | Native WebSockets through `@nestjs/websockets` and `ws` | Live chat, presence, and notifications with a stateful gateway. |
+| Authentication | JWT cookies, Passport 42, bcrypt, otplib | Password login, OAuth 2.0, refresh support, role guards, and TOTP 2FA. |
+| AI | Ollama or an OpenAI-compatible API | Local inference is the default; provider configuration keeps credentials on the backend. |
+| Edge | Nginx + local TLS | One public entry point, static SPA serving, API/WebSocket proxying, uploads, and HTTP/HTTPS. |
+| Deployment | Docker Compose + Make | Reproducible development and production-style environments with named volumes and private networks. |
+| Monitoring | Prometheus + Grafana + cAdvisor | API metrics, container telemetry, and operational dashboards. |
 
-Major choices favor a coherent Nest monolith with clear module boundaries over premature microservices, while still shipping multi-container isolation (db / api / proxy / monitoring).
+The team chose a modular Nest monolith with PostgreSQL rather than microservices because the features share users, social relations, recommendations, and review data. Docker network separation isolates the database and private AI service while Nginx remains the public edge.
 
 ## Database Schema
 
-PostgreSQL schema is defined in `backend/prisma/schema.prisma`.
+The PostgreSQL schema is defined in `backend/prisma/schema.prisma`, with migrations in `backend/prisma/migrations/` and demo records in `backend/prisma/seed.ts`.
 
-Core entities and relations:
-- **User** ↔ **Profile**, **Preference** (1:1)
-- **User** ↔ **Friendship**, **Block** (social graph)
-- **User** ↔ **Post** / **PostImage** / **PostLike**
-- **Restaurant** ↔ **Dish** ↔ **Review**, **Tag**
-- **User** ↔ **FavoriteRestaurant**
-- **User** ↔ **Message** (direct chat) + **ConversationArchive**
-- **User** ↔ **Notification**
+Main structures and relationships:
+- `User` has one `Profile` and one `Preference`; it owns posts, reviews, friend relations, blocks, messages, notifications, and favorite restaurants.
+- `Friendship` connects two users with `PENDING`, `ACCEPTED`, or `DECLINED` status.
+- `Post` belongs to a user and has `PostImage` and `PostLike` records.
+- `Restaurant` belongs to a cuisine and price range and contains multiple `Dish` records.
+- `Dish` belongs to a restaurant and has tags and one or more reviews.
+- `Review` connects a user to a dish and stores a 1–5 rating plus an optional comment.
+- `FavoriteRestaurant` creates a unique user/restaurant relationship.
+- `Message` stores direct text plus sender and receiver relations.
+- `ConversationArchive` stores a per-user/per-peer archive state.
+- `Notification` stores unread or read social events and optional request identifiers.
 
-Enums include `Role`, `Status` (ONLINE/OFFLINE), `Cuisine`, `FriendshipStatus`. Indexes cover search/feed paths (`cuisine+priceRange`, keyset `createdAt+id`, notification unread queries).
+Key enums are `Role` (`USER`, `ADMIN`, `MODERATOR`), `Status` (`ONLINE`, `OFFLINE`), `Cuisine`, and `FriendshipStatus`. Database indexes support cuisine/price search, keyset pagination, review aggregation, friendship lookups, unread notifications, and social relations.
 
 ## Features List
 
-| Feature | Who (primary) | Notes |
-|---------|---------------|-------|
-| Register / login / JWT cookies | aboussem | Hashed passwords, validation FE+BE |
-| 42 OAuth | aboussem | Intra OAuth 2.0 |
-| TOTP 2FA | aboussem | Setup + login challenge |
-| Profiles + avatars | adruz-to / team | Default avatar when unset |
-| Friends + online status | patquesa / team | WS presence |
-| Real-time chat | team | Persist history |
-| Notifications | team | Friends/posts events over WS |
-| Discover / restaurants / reviews | ancanale / team | Social gastronomy core |
-| Advanced search | ancanale | Filters + cursor pagination |
-| Recommendations | ancanale | Preference vectors |
-| File uploads | team | Avatars/posts with type checks |
-| GDPR export/delete | BelGarrido / team | User data tools |
-| Privacy + Terms pages | BelGarrido / team | Footer links |
-| Design system + `/components` | adruz-to | Reusable UI kit |
-| PWA installability | team | Service worker via Vite PWA |
-| Prometheus/Grafana | aboussem | Ops dashboards |
-| Docker HTTPS deploy | aboussem | `make up` |
+| Feature | Owner(s) | Functionality |
+|---|---|---|
+| Authentication | `patquesa` | Register/login, bcrypt passwords, JWT cookies, refresh, validation, and logout. |
+| 42 OAuth | `patquesa` | Passport 42 login and OAuth callback handling. |
+| TOTP 2FA | `patquesa` | Generate a QR setup, enable TOTP, and validate login challenges. |
+| Security hardening | `patquesa` | Helmet, throttling, validation pipes, JWT algorithm checks, admin/moderator guards, and block rules. |
+| Profiles and avatars | `ancanale`, `patquesa`, `aboussem` | Profile editing, default/removed avatars, privacy, and profile surfaces. |
+| Friends and presence | team | Friend requests, acceptance/rejection, removal, blocking, online status, and presence updates. |
+| Real-time chat | `aboussem`, `ancanale` | Live WebSocket conversations, persistent history, archive controls, and blocked-user handling. |
+| Notifications | team | Persistent notifications and WebSocket delivery for social events. |
+| Restaurants and dishes | `adruz-to`, `aboussem`, `ancanale` | Seeded catalog, restaurant details, favorite restaurants, dish cards, and review entry points. |
+| Advanced search | `adruz-to`, `ancanale` | Cuisine/price/rating/text filters, cursor pagination, sorting, escaped parameters, and user search. |
+| Social posts | team | Create/edit/delete posts, attach images, view feeds, and like posts. |
+| Recommendations | `adruz-to`, `ancanale`, `aboussem` | Cosine preference vectors, excluded reviewed dishes, similar-friend matching, and Bayesian cold start. |
+| AI menu assistant | `ancanale` | Ollama/OpenAI-compatible chat and menu-tool calls for the restaurant catalog. |
+| GDPR export/delete | `patquesa`, team | Account data export and account deletion flows. |
+| File uploads | team | Validated avatar and post uploads, file storage, and upload proxying. |
+| PWA | `patquesa`, team | Installable manifest, service worker, offline app shell, and update behavior. |
+| Monitoring | `anagarri`, `patquesa` | Prometheus metrics, cAdvisor container metrics, and Grafana dashboards. |
+| Docker and HTTPS | `anagarri` | Development and production Compose stacks, Nginx/TLS, private networks, Ollama, GPU support, and backups. |
 
 ## Modules
 
-Target: **≥ 14 points**. Claimed modules below are implemented in code and intended for defense.
+The implementation claims 14 mandatory points plus 8 bonus points.
 
-| Module | Type | Pts | Implementation summary | Owners |
-|--------|------|-----|------------------------|--------|
-| Framework FE + BE (React + NestJS) | Major | 2 | Full SPA + Nest modular API | team |
-| Real-time WebSockets | Major | 2 | Chat, presence, notification push | team |
-| User interaction (chat, profile, friends) | Major | 2 | Messaging + profiles + friendship graph | team |
-| Standard user management | Major | 2 | Profile edit, avatar, friends online, profile page | team |
-| Recommendation system (ML) | Major | 2 | Cosine similarity + Bayesian cold-start | ancanale |
-| Prometheus + Grafana monitoring | Major | 2 | Metrics endpoint + dashboards | aboussem |
-| ORM (Prisma) | Minor | 1 | Typed schema + relations | team |
-| Notification system | Minor | 1 | Persist + live notify on key social events | team |
-| Custom design system (≥10 components) | Minor | 1 | Shared kit + playground | adruz-to |
-| Advanced search | Minor | 1 | Filters, sort, cursor pagination | ancanale |
-| File upload & management | Minor | 1 | Images with validation/storage | team |
-| OAuth 2.0 (42) | Minor | 1 | Passport 42 login | aboussem |
-| 2FA | Minor | 1 | TOTP enable/verify | aboussem |
-| GDPR compliance | Minor | 1 | Export + delete user data | BelGarrido |
-| PWA | Minor | 1 | Installable offline-capable shell | team |
+| Module | Type | Pts | Implementation | Owner(s) |
+|---|---|---:|---|---|
+| Frontend + backend framework | Major | 2 | React/Vite SPA backed by a modular NestJS API. | team |
+| Real-time WebSockets | Major | 2 | Chat, presence, and notification gateways using the Nest/`ws` stack. | `aboussem`, `ancanale`, team |
+| User interaction | Major | 2 | Profiles, friends, blocks, chat, privacy, and social feeds. | team |
+| Standard user management | Major | 2 | Profile editing, avatars, friend management, status, roles, and account privacy. | team |
+| Recommendation system | Major | 2 | Cosine similarity, preference vectors, Bayesian averages, cold start, caching, and friend similarity. | `adruz-to`, `ancanale` |
+| Prometheus + Grafana | Major | 2 | Nest metrics endpoint, cAdvisor, Prometheus scraping, Grafana dashboards, and backup visibility. | `anagarri`, `patquesa` |
+| ORM | Minor | 1 | Prisma schema, migrations, typed client, seed script, relations, and indexes. | `adruz-to` |
+| Notification system | Minor | 1 | Persisted notifications plus WebSocket delivery and read-state endpoints. | team |
+| Custom design system | Minor | 1 | Shared React UI components and component documentation. | `ancanale`, `aboussem` |
+| Advanced search | Minor | 1 | Cursor pagination, filters, keyset ordering, raw SQL, escaped search, and user search. | `adruz-to`, `ancanale` |
+| File upload | Minor | 1 | Multer configuration, avatar/post uploads, validation, and Nginx-served storage. | team |
+| 42 OAuth 2.0 | Minor | 1 | Passport 42 strategy and callback integration. | `patquesa` |
+| TOTP 2FA | Minor | 1 | Secret generation, QR code setup, login challenge, and enable/disable endpoints. | `patquesa` |
+| GDPR compliance | Minor | 1 | PDF/JSON account export and account deletion. | `patquesa`, team |
+| PWA | Minor | 1 | Installable manifest, service worker, offline shell, and cached API strategies. | `patquesa`, team |
 
-**Claimed total: 22 points** (14 mandatory + extras as bonus buffer).
-
-Not claimed (missing or incomplete — do not defend as done):
-- Public API with API key + OpenAPI docs
-- SSR, collaborative live editing
-- i18n (3 languages) / RTL / extra-browser certification
-- Advanced roles/permissions enforcement, organizations
-- ELK, ModSecurity + Vault
-- Product analytics dashboard, blockchain
-- Any gaming module (out of scope for TasteSync)
+**Point calculation:** 6 major modules × 2 = 12 points, plus 9 minor modules × 1 = 9 points, for a **21-point claimed implementation**. The project is nevertheless grouped around the subject’s mandatory 14-point baseline and extra modules. The exact score defended during evaluation must match the modules demonstrated in the running project.
 
 ## Individual Contributions
 
-- **aboussem**: Docker/Makefile/HTTPS nginx, Nest auth (JWT, OAuth, 2FA), backend architecture, monitoring wiring, evaluation readiness.
-- **patquesa**: Product direction, social flows, friends/profile behaviour, acceptance of UX against backlog.
-- **adruz-to**: Design system components, profile/dashboard UI, visual consistency.
-- **ancanale**: Restaurants/search/recommendation domain, Prisma schema evolution for gastronomy models, project coordination.
-- **BelGarrido**: Privacy/GDPR UI and related flows, frontend polish and feature completion.
+- **aboussem:** implemented frontend messaging and the restaurant/dish-facing UI. Also contributed to application integration and frontend state/presentation. Backend work was limited compared with the frontend and data/security owners.
+- **patquesa:** owned authentication and security work: JWT and OAuth handling, TOTP, security headers, rate limiting, validation, roles, GDPR and PWA integration.
+- **adruz-to:** owned the Prisma/PostgreSQL data layer, seed content and demo catalog, recommendation support, search/backend data structures, and project coordination.
+- **ancanale:** owned frontend UI surfaces and the AI menu chat, including provider integration and tool calls used to query the menu.
+- **anagarri:** served as technical lead for Docker, Compose, Nginx, container networks, monitoring, backups, and deployment configuration.
 
-Challenges included migrating early Express/Mongo experiments to Nest/Postgres, keeping real-time auth (cookie JWT) consistent across WS proxies, and balancing seed/demo data with safe deploy defaults (`make seed` is explicit, not automatic).
+Main implementation challenges included connecting cookie-based authentication to WebSocket/Nginx routes, keeping the Prisma schema and seed data consistent, merging separate frontend/backend contributions, configuring PWA behavior around local certificates, and keeping Ollama or OpenAI-compatible providers usable behind Docker networking.

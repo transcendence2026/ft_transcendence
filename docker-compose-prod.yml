@@ -1,11 +1,11 @@
 services:
   nginx:
-    # Public entry point for HTTPS traffic and optional HTTP-to-HTTPS redirects.
+    # Public entry point for HTTPS traffic with HTTP-to-HTTPS redirects.
     build:
       context: ./frontend
     ports:
       - "${HTTPS_PORT:-8443}:443"
-      - "${HTTP_PORT:-8080}:80"   # HTTP kept available for local PWA testing (no forced redirect).
+      - "${HTTP_PORT:-8080}:80"   # Redirects HTTP traffic (301) to HTTPS (8443).
     volumes:
       # Certificates are mounted read-only so they can be replaced without rebuilding.
       - ./proxy/certs:/etc/nginx/certs:ro
@@ -47,6 +47,7 @@ services:
       context: ./backend
     environment:
       PORT: 3000
+      NODE_ENV: ${NODE_ENV:-production}
       DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@db:5432/${POSTGRES_DB:-transcendence}?schema=public}
       JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}

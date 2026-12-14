@@ -41,14 +41,22 @@ export class PostsService {
       where: authorId ? { AND: [visiblePosts, { authorId }] } : visiblePosts,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       take: limit + 1,
-      include: { author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } }, images: true },
+      include: {
+        author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+        images: true,
+        _count: { select: { comments: true, likes: true } },
+        likes: { where: { userId: viewerId }, select: { id: true } },
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const hasMore = posts.length > limit;
     const items = hasMore ? posts.slice(0, limit) : posts;
     return {
-      items: items.map((post) => ({
+      items: items.map(({ likes: viewerLikes, ...post }) => ({
         ...post,
+        commentCount: post._count.comments,
+        likeCount: post._count.likes,
+        likedByViewer: viewerLikes.length > 0,
         friendship: post.author.id === viewerId
           ? { status: 'SELF', requestId: null }
           : friendships.find((friendship) => friendship.senderId === post.author.id || friendship.receiverId === post.author.id)
@@ -57,6 +65,57 @@ export class PostsService {
               requestId: friendships.find((friendship) => friendship.senderId === post.author.id || friendship.receiverId === post.author.id)?.id,
             }
             : { status: 'NONE', requestId: null },
+      })),
+      nextCursor: hasMore ? items[items.length - 1].id : null,
+      hasMore,
+    };
+  }
+
+  async findLikedPosts(viewerId: string, cursor?: string, requestedLimit = 8) {
+    const limit = Math.min(Math.max(requestedLimit, 1), 20);
+    const acceptedFriendships = await this.prisma.friendship.findMany({
+      where: { status: 'ACCEPTED', OR: [{ senderId: viewerId }, { receiverId: viewerId }] },
+      select: { senderId: true, receiverId: true },
+    });
+    const friendIds = acceptedFriendships.map((friendship) =>
+      friendship.senderId === viewerId ? friendship.receiverId : friendship.senderId,
+    );
+    const likes = await this.prisma.postLike.findMany({
+      where: {
+        userId: viewerId,
+        post: {
+          OR: [
+            { authorId: viewerId },
+            { author: { isPrivate: false } },
+            { authorId: { in: friendIds } },
+          ],
+        },
+      },
+      ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
+      take: limit + 1,
+      include: {
+        post: {
+          include: {
+            author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+            images: true,
+            _count: { select: { comments: true, likes: true } },
+          },
+        },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    });
+    const hasMore = likes.length > limit;
+    const items = hasMore ? likes.slice(0, limit) : likes;
+
+    return {
+      items: items.map(({ post }) => ({
+        ...post,
+        commentCount: post._count.comments,
+        likeCount: post._count.likes,
+        likedByViewer: true,
+        friendship: post.author.id === viewerId
+          ? { status: 'SELF', requestId: null }
+          : { status: friendIds.includes(post.author.id) ? 'ACCEPTED' : 'NONE', requestId: null },
       })),
       nextCursor: hasMore ? items[items.length - 1].id : null,
       hasMore,
@@ -72,6 +131,42 @@ export class PostsService {
     return post;
   }
 
+  async findComments(postId: string, viewerId: string) {
+    await this.assertCanViewPost(postId, viewerId);
+    const comments = await this.prisma.postComment.findMany({
+      where: { postId },
+      include: {
+        author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    return comments.reverse();
+  }
+
+  async createComment(postId: string, authorId: string, content: string) {
+    const postAuthorId = await this.assertCanViewPost(postId, authorId);
+    const trimmedContent = content.trim();
+    if (!trimmedContent) throw new BadRequestException('A comment cannot be blank');
+    const comment = await this.prisma.postComment.create({
+      data: { postId, authorId, content: trimmedContent },
+      include: {
+        author: { select: { id: true, username: true, profile: { select: { avatarUrl: true } } } },
+      },
+    });
+    if (postAuthorId !== authorId) {
+      await this.eventEmitter.emitAsync('notification.create', {
+        senderId: authorId,
+        receiverId: postAuthorId,
+        type: 'comment',
+        message: `${comment.author.username} commented on your post.`,
+        requestId: postId,
+        resourceId: postId,
+      });
+    }
+    return comment;
+  }
+
   async create(authorId: string, dto: CreatePostDto) {
     dto.imageUrls?.forEach((url) => this.assertPostImageUrl(url));
     const post = await this.prisma.post.create({
@@ -83,7 +178,7 @@ export class PostsService {
       },
       include: { author: { select: { id: true, username: true } }, images: true },
     });
-    await this.emitMentions(authorId, dto.content);
+    await this.emitMentions(authorId, dto.content, post.id);
     await this.notifyFriendsOfPost(authorId, post.id, 'post_created', 'Your friend has created a new post.');
     return post;
   }
@@ -103,6 +198,8 @@ export class PostsService {
         receiverId: post.authorId,
         type: 'like',
         message: 'Someone liked your post.',
+        requestId: postId,
+        resourceId: postId,
       });
     }
     return { liked: true };
@@ -114,7 +211,7 @@ export class PostsService {
     return { liked: false };
   }
 
-  private async emitMentions(senderId: string, content: string) {
+  private async emitMentions(senderId: string, content: string, postId: string) {
     const usernames = [...content.matchAll(/@([a-zA-Z0-9_-]+)/g)].map((match) => match[1]);
     if (!usernames.length) return;
 
@@ -128,7 +225,9 @@ export class PostsService {
         senderId,
         receiverId: user.id,
         type: 'mention',
-        message: `You have been mentioned in a post.`,
+        message: 'You have been mentioned in a post.',
+        requestId: postId,
+        resourceId: postId,
       });
     }
   }
@@ -157,6 +256,7 @@ export class PostsService {
         type,
         message,
         requestId: postId,
+        resourceId: postId,
       });
     }
   }
@@ -176,7 +276,7 @@ export class PostsService {
       include: { author: { select: { id: true, username: true } }, images: true },
     });
     if (dto.content !== undefined) {
-      await this.emitMentions(authorId, dto.content);
+      await this.emitMentions(authorId, dto.content, post.id);
     }
     await this.notifyFriendsOfPost(authorId, post.id, 'post_updated', 'Your friend has updated a post.');
     return post;
@@ -223,6 +323,28 @@ export class PostsService {
     const post = await this.prisma.post.findUnique({ where: { id }, select: { authorId: true } });
     if (!post) throw new NotFoundException('Post not found');
     if (post.authorId !== authorId) throw new ForbiddenException('You can only edit your own posts');
+  }
+
+  private async assertCanViewPost(postId: string, viewerId: string): Promise<string> {
+    const post = await this.prisma.post.findUnique({
+      where: { id: postId },
+      select: { authorId: true, author: { select: { isPrivate: true } } },
+    });
+    if (!post) throw new NotFoundException('Post not found');
+    if (post.authorId === viewerId || !post.author.isPrivate) return post.authorId;
+
+    const friendship = await this.prisma.friendship.findFirst({
+      where: {
+        status: 'ACCEPTED',
+        OR: [
+          { senderId: viewerId, receiverId: post.authorId },
+          { senderId: post.authorId, receiverId: viewerId },
+        ],
+      },
+      select: { id: true },
+    });
+    if (!friendship) throw new ForbiddenException('You cannot view comments on this post');
+    return post.authorId;
   }
 
   private assertPostImageUrl(url: string) {

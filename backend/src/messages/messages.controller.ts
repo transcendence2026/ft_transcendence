@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, Header, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { MessagesService } from './messages.service.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
@@ -8,6 +8,7 @@ export class MessagesController {
   constructor(@Inject(MessagesService) private readonly messagesService: MessagesService) {}
 
   @Get('conversations')
+  @Header('Cache-Control', 'private, no-store')
   findConversations(@Req() req: any, @Query('archived') archived?: string) {
     return this.messagesService.findConversations(req.user.id, archived === 'true');
   }
@@ -23,6 +24,7 @@ export class MessagesController {
   }
 
   @Get(':friendId')
+  @Header('Cache-Control', 'private, no-store')
   findConversation(@Req() req: any, @Param('friendId') id: string) {
     return this.messagesService.findConversation(req.user.id, id);
   }

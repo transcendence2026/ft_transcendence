@@ -45,6 +45,7 @@ export class ReviewsService {
       await this.notifyFriends(
         authorId,
         review.id,
+        review.dish.restaurant.id,
         'review_created',
         `Your friend reviewed ${review.dish.name}.`,
       );
@@ -66,6 +67,7 @@ export class ReviewsService {
     await this.notifyFriends(
       authorId,
       review.id,
+      review.dish.restaurant.id,
       'review_updated',
       `Your friend updated their review of ${review.dish.name}.`,
     );
@@ -76,13 +78,14 @@ export class ReviewsService {
     await this.assertOwner(id, authorId);
     const review = await this.prisma.review.findUnique({
       where: { id },
-      include: { dish: { select: { name: true } } },
+      include: { dish: { select: { name: true, restaurantId: true } } },
     });
     if (!review) throw new NotFoundException('Review not found');
     const deleted = await this.prisma.review.delete({ where: { id } });
     await this.notifyFriends(
       authorId,
       id,
+      review.dish.restaurantId,
       'review_deleted',
       `Your friend deleted their review of ${review.dish.name}.`,
     );
@@ -92,6 +95,7 @@ export class ReviewsService {
   private async notifyFriends(
     authorId: string,
     reviewId: string,
+    restaurantId: string,
     type: string,
     message: string,
   ) {
@@ -113,6 +117,7 @@ export class ReviewsService {
         type,
         message,
         requestId: reviewId,
+        resourceId: restaurantId,
       });
     }
   }
