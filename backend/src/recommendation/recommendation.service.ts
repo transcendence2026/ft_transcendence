@@ -224,7 +224,7 @@ export class RecommendationService {
     );
   }
 
-  /**  */
+
   private async getFriendReviewsByDish(
     friendIds: string[],
   ): Promise<Map<string, { authorId: string; rating: number }[]>> {
