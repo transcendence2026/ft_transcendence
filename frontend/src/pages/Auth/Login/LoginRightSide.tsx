@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "../../../../context/AuthContext";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import Mail from "@/src/components/Elements/Mail";
 import Lock from "@/src/components/Elements/Lock";
@@ -56,6 +56,10 @@ export default function LoginRightSide() {
   const { login, oauth42, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  const location = useLocation();
+  const oauthNotice = (location.state as { oauthNotice?: string } | null)?.oauthNotice;
+
 
   useEffect(() => {
     const idFromUrl = searchParams.get("userId");
@@ -132,6 +136,11 @@ export default function LoginRightSide() {
         {/* IF 2FA IS NOT REQUIRED: Show email and password form */}
         {!requiresTwoFactor ? (
           <>
+		    {oauthNotice && (
+              <div className="mt-4 rounded-control border border-primary-soft/40 bg-primary-soft/10 px-4 py-3 text-sm text-text">
+                {oauthNotice}
+              </div>
+            )}
             <div className="mt-5">
               <button
                 type="button"
