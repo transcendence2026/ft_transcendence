@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service.js'; // adjust to your path
+import { PrismaService } from '../prisma/prisma.service.js';
 import { SearchQueryDto } from './dto/search-query.dto.js';
 import { UserSearchQueryDto } from './dto/user-search-query.dto.js';
 
