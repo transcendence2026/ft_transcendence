@@ -2,6 +2,7 @@ import { FormEvent, useState } from "react";
 import axios from "axios";
 import { ShieldCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
+import { Button } from "./Button";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL !== undefined
@@ -141,14 +142,14 @@ export function TwoFactorSettings() {
             </button>
           </div>
         ) : (
-          <button
+          <Button
             type="button"
             disabled={loading2Fa}
             onClick={() => void handleStart2FA()}
             className="shrink-0 self-start bg-[#ef6540] px-3 py-1.5 text-[11px] tracking-[0.5px] text-[#611300] uppercase transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {loading2Fa ? "Loading..." : "Activate"}
-          </button>
+          </Button>
         )}
       </div>
 

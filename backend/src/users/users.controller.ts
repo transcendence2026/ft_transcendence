@@ -67,6 +67,32 @@ export class UsersController {
     return this.usersService.unblockUser(req.user.id, req.params.id);
   }
 
+  @Delete('avatar')
+  async deleteAvatar(@Req() req: any) {
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedException('User not authenticated');
+    }
+
+    return this.usersService.deleteAvatar(userId);
+  }
+
+  @Patch('avatar')
+  async updateAvatar(
+    @Body('avatarUrl') avatarUrl: string,
+    @Req() req: any,
+  ) {
+    if (!avatarUrl) {
+      throw new BadRequestException('You must provide the avatarUrl property');
+    }
+
+    const userId = req.user?.id;
+    if (!userId) {
+      throw new UnauthorizedException('User not authenticated');
+    }
+
+    return this.usersService.updateAvatar(userId, avatarUrl);
+  }
 
   // PATCH /api/users/:id — admin/moderator edit (role change = admin only)
   @Patch(':id')
@@ -120,35 +146,5 @@ export class UsersController {
       throw error;
     }
   }
-
-  @Patch('avatar')
-  async updateAvatar(
-    @Body('avatarUrl') avatarUrl: string,
-    @Req() req: any,
-    ) {
-    // 1. Validate that the request includes the avatarUrl field
-    if (!avatarUrl) {
-      throw new BadRequestException('You must provide the avatarUrl property');
-    }
-
-    // 2. Get the authenticated user's ID from the JWT
-    const userId = req.user?.id;
-    if (!userId) {
-      throw new UnauthorizedException('User not authenticated');
-    }
-
-    // 3. Delegate the database update to the service
-    return this.usersService.updateAvatar(userId, avatarUrl);
-  }
-
-    @Delete('avatar')
-    async deleteAvatar(@Req() req: any) {
-        const userId = req.user?.id;
-        if (!userId) {
-            throw new UnauthorizedException('User not authenticated');
-        }
-
-        return this.usersService.deleteAvatar(userId);
-    }
 
 }
