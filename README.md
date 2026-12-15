@@ -29,7 +29,7 @@ The key features are:
 - A `.env` file based on `.env.example`.
 - Optional: NVIDIA Container Toolkit and an NVIDIA Docker runtime for GPU-accelerated Ollama.
 
-Supported versions used by the project include React 19, Vite 7, NestJS 12, TypeScript 5, Prisma 5, PostgreSQL 15, and Node.js 20. Use Docker for the evaluated environment to avoid installing every local dependency.
+Supported versions used by the project include React 19, Vite 7, NestJS 12, TypeScript 5, Prisma 5, PostgreSQL 15, and Node.js 22. Use Docker for the evaluated environment to avoid installing every local dependency.
 
 ### Configuration
 
