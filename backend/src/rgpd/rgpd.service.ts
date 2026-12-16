@@ -1,9 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MailService } from './mail.service.js';
+
 
 @Injectable()
 export class RgpdService {
-	constructor(private readonly prisma: PrismaService) {}
+	constructor(
+		private readonly prisma: PrismaService,
+		private readonly mailService: MailService,
+	) {}
 	
 	// GDPR Art. 15 & 20: Right of access and data portability.
     // Extracts user personal data, profile settings, social connections, and user-generated content
@@ -102,6 +107,8 @@ export class RgpdService {
       		throw new NotFoundException('User not found');
     	}
 
+		await this.mailService.sendGdprConfirmation(user.email, user.username, 'EXPORT');
+
 		// Standardized GDPR JSON export payload
 		return {
       		exportMetadata: {
@@ -148,10 +155,15 @@ export class RgpdService {
 			throw new NotFoundException('User not found');
 		}
 
+		const { email, username } = user;
+
 		// Database cascade deletes associated records (profile, posts, reviews, friendships, blocks)
 		await this.prisma.user.delete({
 			where: { id: userId },
 		});
+
+		await this.mailService.sendGdprConfirmation(email, username, 'DELETE');
+		
 		return {
 			message: 'Account and personal data successfully deleted in compliance with GDPR.',
 			deletedAt: new Date().toISOString(),

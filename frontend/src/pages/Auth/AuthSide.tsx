@@ -28,7 +28,7 @@ export default function AuthSide({ side }: { side: "left" | "right" }) {
       <div className="relative z-10 flex flex-1 items-center justify-center py-4">
         <figure className="relative flex h-[55vh] max-h-95 w-[min(32vw,360px)] items-center justify-center transition-transform duration-500 hover:scale-[1.02]">
           <figcaption className="absolute -left-12 top-0 z-20 rotate-3 rounded-card bg-surface-raised/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-secondary shadow-xl backdrop-blur-sm">
-            ● Norminette Approved
+            ● Transcendence
           </figcaption>
 
           <img
@@ -53,11 +53,11 @@ export default function AuthSide({ side }: { side: "left" | "right" }) {
             42 Campus · Software Development & Systems Architecture
           </p>
         </div>
-        <div className="mb-1 flex gap-1.5">
+        {/* <div className="mb-1 flex gap-1.5">
           <span className="h-1 w-7 rounded-full bg-primary-soft" />
           <span className="h-1 w-2 rounded-full bg-border" />
           <span className="h-1 w-2 rounded-full bg-border" />
-        </div>
+        </div> */}
       </footer>
     </section>
   );
