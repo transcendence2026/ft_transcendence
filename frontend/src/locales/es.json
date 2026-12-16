@@ -583,9 +583,6 @@
     "scheduledTime": "Hora programada:",
     "playVoiceNote": "Reproducir nota de voz",
     "verifiedChef": "Chef verificado",
-    "voiceNote": "Nota de voz",
-    "attachImage": "Adjuntar imagen",
-    "attachFile": "Adjuntar archivo",
     "typeMessage": "Escribe un mensaje...",
     "sendMessage": "Enviar mensaje",
     "send": "Enviar",
@@ -597,7 +594,6 @@
       "archived": "Conversación archivada",
       "archiveFailed": "No se pudo archivar la conversación.",
       "restored": "Conversación restaurada",
-      "voiceNotesSoon": "Las notas de voz estarán disponibles próximamente.",
       "confirmDishFailed": "No se pudo confirmar el plato.",
       "submitVoteFailed": "No se pudo enviar tu voto."
     }

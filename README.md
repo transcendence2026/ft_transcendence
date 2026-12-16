@@ -333,7 +333,7 @@ Key enums are `Role` (`USER`, `ADMIN`, `MODERATOR`), `Status` (`ONLINE`, `OFFLIN
 | 42 OAuth | `patquesa` | Passport 42 login and OAuth callback handling. |
 | TOTP 2FA | `patquesa` | Generate a QR setup, enable TOTP, and validate login challenges. |
 | Security hardening | `patquesa` | Helmet, throttling, validation pipes, JWT algorithm checks, admin/moderator guards, and block rules. |
-| Profiles and avatars | `ancanale`, `patquesa`, `aboussem` | Profile editing, default/removed avatars, privacy, and profile surfaces. |
+| Profiles and avatars | `ancanale`, `patquesa`, `aboussem`, `anagarri` | Profile editing, default/removed avatars, privacy, and profile surfaces. |
 | Friends and presence | team | Friend requests, acceptance/rejection, removal, blocking, online status, and presence updates. |
 | Real-time chat | `aboussem`, `ancanale` | Live WebSocket conversations, persistent history, archive controls, and blocked-user handling. |
 | Notifications | team | Persistent notifications and WebSocket delivery for social events. |
