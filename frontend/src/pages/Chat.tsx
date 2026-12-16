@@ -23,6 +23,7 @@ import { useAuth } from "@/context/AuthContext";
 import { NewChatUserList } from "../components/NewChatUserList";
 import { UserResult } from "../api/explore";
 import { useTranslation } from "react-i18next";
+import { fetchWithLanguage as fetch } from "../api/fetchWithLanguage";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_URL !== undefined

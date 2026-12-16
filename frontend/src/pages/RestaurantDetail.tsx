@@ -6,6 +6,7 @@ import { Loader } from '../components/Loader';
 import { useAuth } from "@/context/AuthContext";
 import { CUISINE_LABELS } from "../api/explore";
 import { useTranslation } from "react-i18next";
+import { fetchWithLanguage as fetch } from "../api/fetchWithLanguage";
 
 interface Dish {
 	id: string;
