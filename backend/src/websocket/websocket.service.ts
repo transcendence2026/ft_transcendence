@@ -49,7 +49,17 @@ export class PresenceService {
 		try {
     	  await this.prisma.user.update({ where: { id: userId }, data: { status: 'OFFLINE' } });
 
+		  if (this.activeSockets.has(userId)) {
+		    await this.prisma.user.update({ where: { id: userId }, data: { status: 'ONLINE' } });
+		    return;
+		  }
+
           const friendship = await this.prisma.friendship.findMany({ where: { status: 'ACCEPTED', OR: [ { senderId: userId }, { receiverId: userId } ] } })
+
+		  if (this.activeSockets.has(userId)) {
+		    await this.prisma.user.update({ where: { id: userId }, data: { status: 'ONLINE' } });
+		    return;
+		  }
 
           const friendsIds = friendship.map(user => {
           	if (user.senderId == userId)

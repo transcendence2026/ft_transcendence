@@ -23,5 +23,10 @@ export class CreateNotificationDto {
     @IsNotEmpty()
     readonly requestId?: string
 
+    @IsString()
+    @IsOptional()
+    @IsNotEmpty()
+    readonly resourceId?: string
+
     readonly postId?: string
 }

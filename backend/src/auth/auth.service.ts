@@ -76,17 +76,17 @@ export class AuthService {
 			throw new ConflictException('42 accounts must sign in using the 42 OAuth button');
 		}
 
-    // Checks if the email is already registered
-	const existingEmail = await this.prisma.user.findUnique({ where: { email } });
-	if (existingEmail) {
-    	throw new ConflictException('Email already registered');
-	}
+		// Checks if the email is already registered
+		const existingEmail = await this.prisma.user.findUnique({ where: { email } });
+		if (existingEmail) {
+			throw new ConflictException('Email already registered');
+		}
 
-	// Checks if the username is already taken
-	const existingUsername = await this.prisma.user.findUnique({ where: { username } });
-	if (existingUsername) {
-		throw new ConflictException('Username already taken');
-	}
+		// Checks if the username is already taken
+		const existingUsername = await this.prisma.user.findUnique({ where: { username } });
+		if (existingUsername) {
+			throw new ConflictException('Username already taken');
+		}
 
 		// Hashes the password using bcrypt
 		const hashedPassword = await bcrypt.hash(password, this.saltRounds);

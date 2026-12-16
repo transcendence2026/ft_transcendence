@@ -12,7 +12,7 @@ export default function Login() {
   }, [status]);
 
   useEffect(() => {
-    console.log("Messages reçus :", messages);
+    console.log("Messages received :", messages);
   }, [messages]);
 
   return (

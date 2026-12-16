@@ -8,6 +8,12 @@ import {
 } from 'react';
 import { useWebSocket } from "./WebSocketContext";
 
+type NotificationSender = {
+  id: string;
+  username: string;
+  profile?: { avatarUrl: string | null } | null;
+};
+
 type NotificationType = {
   id: string;
   type: string;
@@ -15,52 +21,131 @@ type NotificationType = {
   senderId: string;
   receiverId: string;
   requestId?: string | null;
+  resourceId?: string | null;
   read: boolean;
   createdAt: string;
+  sender?: NotificationSender | null;
   event?: string;
 }
-
-const NOTIFICATION_MESSAGES: Record<string, string> = {
-  friend_request: 'You received a new friend request.',
-  friend_accepted: 'Your friend request was accepted.',
-  message: 'You received a new message.',
-  like: 'Someone liked your post.',
-  mention: 'You were mentioned in a post.',
-};
 
 const NOTIFICATION_LABELS: Record<string, string> = {
   friend_request: 'Friend request',
   friend_accepted: 'Friend request accepted',
+  friend_rejected: 'Friend request declined',
+  friend_request_cancelled: 'Friend request cancelled',
+  friend_removed: 'Friend removed',
   message: 'Message',
   like: 'Post like',
+  comment: 'Post comment',
   mention: 'Mention',
+  post_created: 'New post',
+  post_updated: 'Post updated',
+  post_deleted: 'Post deleted',
+  review_created: 'New review',
+  review_updated: 'Review updated',
+  review_deleted: 'Review deleted',
+};
+
+const POST_TYPES = new Set(['like', 'mention', 'comment', 'post_created', 'post_updated']);
+
+const REVIEW_DETAIL: Record<string, { prefix: string; verb: string }> = {
+  review_created: { prefix: 'Your friend reviewed ', verb: 'reviewed' },
+  review_updated: { prefix: 'Your friend updated their review of ', verb: 'updated their review of' },
+  review_deleted: { prefix: 'Your friend deleted their review of ', verb: 'deleted their review of' },
 };
 
 export function getNotificationMessage(
-  notification: Pick<NotificationType, 'type' | 'message'>,
+  notification: Pick<NotificationType, 'type' | 'message' | 'sender'>,
 ): string {
-  return NOTIFICATION_MESSAGES[notification.type] ?? notification.message;
+  const name = notification.sender?.username ?? 'Someone';
+  switch (notification.type) {
+    case 'friend_request':
+      return `${name} sent you a friend request.`;
+    case 'friend_accepted':
+      return `${name} accepted your friend request.`;
+    case 'friend_rejected':
+      return `${name} declined your friend request.`;
+    case 'friend_request_cancelled':
+      return `${name} cancelled their friend request.`;
+    case 'friend_removed':
+      return `${name} removed you from their friends.`;
+    case 'message':
+      return `${name} sent you a message.`;
+    case 'like':
+      return `${name} liked your post.`;
+    case 'comment':
+      return `${name} commented on your post.`;
+    case 'mention':
+      return `${name} mentioned you in a post.`;
+    case 'post_created':
+      return `${name} published a new post.`;
+    case 'post_updated':
+      return `${name} updated a post.`;
+    case 'post_deleted':
+      return `${name} deleted a post.`;
+    case 'review_created':
+    case 'review_updated':
+    case 'review_deleted': {
+      const detail = REVIEW_DETAIL[notification.type];
+      if (notification.message.startsWith(detail.prefix)) {
+        return `${name} ${detail.verb} ${notification.message.slice(detail.prefix.length)}`;
+      }
+      return notification.message;
+    }
+    default:
+      return notification.message;
+  }
 }
 
 export function getNotificationTypeLabel(type: string): string {
   return NOTIFICATION_LABELS[type] ?? type.replaceAll('_', ' ');
 }
 
+export function getNotificationActionLabel(type: string): string {
+  if (type === 'message') return 'View conversation';
+  if (type.startsWith('review_')) return 'View restaurant';
+  if (POST_TYPES.has(type)) return 'View post';
+  return 'View profile';
+}
+
+export function navigateToNotification(
+  navigate: (to: string, options?: { state?: { notificationOpenedAt: number } }) => void,
+  notification: Pick<NotificationType, 'type' | 'senderId' | 'requestId' | 'resourceId'>,
+) {
+  navigate(getNotificationDestination(notification) ?? '/notifications', {
+    state: { notificationOpenedAt: Date.now() },
+  });
+}
+
 export function getNotificationDestination(
-  notification: Pick<NotificationType, 'type' | 'senderId'>,
+  notification: Pick<NotificationType, 'type' | 'senderId' | 'requestId' | 'resourceId'>,
 ): string | null {
-  if (notification.type === 'message') {
+  if (notification.type === 'message' && notification.senderId) {
     return `/chat?userId=${encodeURIComponent(notification.senderId)}`;
   }
+  if (notification.type.startsWith('review_')) {
+    if (notification.resourceId) {
+      return `/restaurants/${encodeURIComponent(notification.resourceId)}#reviews-title`;
+    }
+    return notification.senderId ? `/profile/${encodeURIComponent(notification.senderId)}` : null;
+  }
+  if (POST_TYPES.has(notification.type)) {
+    const postId = notification.resourceId || notification.requestId;
+    if (postId) return `/dashboard#post-${encodeURIComponent(postId)}`;
+  }
+  if (notification.senderId) return `/profile/${encodeURIComponent(notification.senderId)}`;
   return null;
 }
 
 interface NotificationContextValue {
   notification: NotificationType[]
   incomingNotification: NotificationType | null
+  pendingRequestId: string | null
   markAsRead: (notificationId: string) => Promise<void>
   markAllAsRead: () => Promise<void>
   dismissNotification: (notificationId: string) => Promise<void>
+  dismissAllNotifications: () => Promise<void>
+  respondToFriendRequest: (requestId: string, action: 'accept' | 'reject') => Promise<void>
   error: string | undefined;
 }
 
@@ -71,6 +156,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   
   const [notification, setNotification] = useState<NotificationType[]>([])
   const [incomingNotification, setIncomingNotification] = useState<NotificationType | null>(null)
+  const [pendingRequestId, setPendingRequestId] = useState<string | null>(null)
   const [error, setError ] = useState<string | undefined>(undefined)
   const processedMessages = useRef(new WeakSet<object>())
   const notificationRef = useRef(notification)
@@ -103,7 +189,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             loadedNotifications.map((item) => [item.id, item]),
           );
           current.forEach((item) => {
-            if (notificationsById.has(item.id) || !knownNotificationIds.has(item.id)) {
+            if (!knownNotificationIds.has(item.id) && !notificationsById.has(item.id)) {
               notificationsById.set(item.id, item);
             }
           });
@@ -136,11 +222,22 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
         if (lastMessage.event === 'ws:ready') continue;
 
+        if (lastMessage.event === 'notification:dismissed') {
+          const ids = new Set(
+            (lastMessage.data as { ids?: string[] } | undefined)?.ids ?? [],
+          );
+          if (ids.size > 0) {
+            setNotification((prev) => prev.filter((item) => !ids.has(item.id)));
+          }
+          continue;
+        }
+
         if (lastMessage.event === 'notification' && lastMessage.data) {
-          setIncomingNotification(lastMessage.data);
+          const incoming = lastMessage.data as NotificationType;
+          setIncomingNotification(incoming);
           setNotification((prev) => [
-            lastMessage.data!,
-            ...prev.filter((notification) => notification.id !== lastMessage.data!.id),
+            incoming,
+            ...prev.filter((item) => item.id !== incoming.id),
           ]);
         }
       } catch {
@@ -192,13 +289,54 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const dismissAllNotifications = async () => {
+    try {
+      const response = await fetch('/api/notifications', {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Unable to dismiss notifications');
+      setNotification([]);
+      setIncomingNotification(null);
+      setError(undefined);
+    } catch {
+      setError('Unable to dismiss notifications');
+    }
+  }
+
+  const respondToFriendRequest = async (requestId: string, action: 'accept' | 'reject') => {
+    setPendingRequestId(requestId);
+    try {
+      const response = await fetch(`/api/friends/requests/${requestId}/${action}`, {
+        method: 'PATCH',
+        credentials: 'include',
+      });
+      if (response.status === 404 || response.status === 409) {
+        setNotification((current) => current.filter(
+          (item) => item.requestId !== requestId || item.type !== 'friend_request',
+        ));
+        throw new Error('This friend request is no longer pending.');
+      }
+      if (!response.ok) throw new Error('Could not update the friend request.');
+      setNotification((current) => current.filter(
+        (item) => item.requestId !== requestId || item.type !== 'friend_request',
+      ));
+      setError(undefined);
+    } finally {
+      setPendingRequestId(null);
+    }
+  }
+
   return (
     <NotificationContext.Provider value={{
       notification,
       incomingNotification,
+      pendingRequestId,
       markAsRead,
       markAllAsRead,
       dismissNotification,
+      dismissAllNotifications,
+      respondToFriendRequest,
       error,
     }}>
       {children}

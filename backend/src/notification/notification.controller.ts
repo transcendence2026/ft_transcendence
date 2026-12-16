@@ -17,6 +17,11 @@ export class NotificationController {
     return this.notifications.markAllAsRead(req.user.id);
   }
 
+  @Delete()
+  dismissAll(@Req() req: any) {
+    return this.notifications.dismissAll(req.user.id);
+  }
+
   @Patch(':id/read')
   markAsRead(@Param('id') id: string, @Req() req: any) {
     return this.notifications.markAsRead(id, req.user.id);

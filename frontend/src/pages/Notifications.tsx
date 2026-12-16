@@ -1,40 +1,44 @@
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
 import { useAuth } from "../../context/AuthContext";
-import { useNotification } from "../../context/NotificationContext";
 import {
-  getNotificationDestination,
+  getNotificationActionLabel,
   getNotificationMessage,
   getNotificationTypeLabel,
+  navigateToNotification,
+  useNotification,
 } from "../../context/NotificationContext";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { X } from "lucide-react";
 
 export default function Notifications() {
   const { logout } = useAuth();
   const navigate = useNavigate();
-  const { notification, markAllAsRead, dismissNotification, error } = useNotification();
-  const [processingRequestId, setProcessingRequestId] = useState<string | null>(null);
+  const {
+    notification,
+    markAllAsRead,
+    markAsRead,
+    dismissNotification,
+    dismissAllNotifications,
+    respondToFriendRequest,
+    pendingRequestId,
+    error,
+  } = useNotification();
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const openNotification = (item: (typeof notification)[number]) => {
+    void markAsRead(item.id);
+    navigateToNotification(navigate, item);
+  };
+
   const updateFriendRequest = async (requestId: string, action: "accept" | "reject") => {
-    const item = notification.find((candidate) => candidate.requestId === requestId);
-    setProcessingRequestId(requestId);
     setActionError(null);
     try {
-      const response = await fetch(`/api/friends/requests/${requestId}/${action}`, {
-        method: "PATCH",
-        credentials: "include",
-      });
-      if (!response.ok) {
-        throw new Error(`Friend request update failed: ${response.status}`);
-      }
-      if (item) await dismissNotification(item.id);
-    } catch (error) {
-      console.error("Could not update the friend request", error);
-      if (item) await dismissNotification(item.id);
-      setActionError("Could not update the friend request.");
-    } finally {
-      setProcessingRequestId(null);
+      await respondToFriendRequest(requestId, action);
+    } catch (requestError) {
+      setActionError(
+        requestError instanceof Error ? requestError.message : "Could not update the friend request.",
+      );
     }
   };
 
@@ -52,14 +56,25 @@ export default function Notifications() {
                 Stay up to date with activity in your TasteSync space.
               </p>
             </div>
-            {notification.some((item) => !item.read) && (
-              <button
-                type="button"
-                onClick={markAllAsRead}
-                className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#fabc4d]"
-              >
-                Mark all as read
-              </button>
+            {notification.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {notification.some((item) => !item.read) && (
+                  <button
+                    type="button"
+                    onClick={() => void markAllAsRead()}
+                    className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#fabc4d]"
+                  >
+                    Mark all as read
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void dismissAllNotifications()}
+                  className="border border-red-500/30 bg-red-950/30 px-3 py-2 text-[11px] tracking-[1px] text-red-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-950/50"
+                >
+                  Delete all
+                </button>
+              </div>
             )}
           </div>
 
@@ -100,11 +115,7 @@ export default function Notifications() {
                       />
                       <button
                         type="button"
-                        onClick={() => {
-                          void dismissNotification(item.id);
-                          const destination = getNotificationDestination(item);
-                          if (destination) navigate(destination);
-                        }}
+                        onClick={() => openNotification(item)}
                         className="min-w-0 flex-1 text-left"
                       >
                         <span className="block text-sm leading-6 text-[#e6e1df]">
@@ -112,42 +123,44 @@ export default function Notifications() {
                         </span>
                         <span className="mt-1 block text-[10px] tracking-[1px] text-[#a88a83] uppercase">
                           {getNotificationTypeLabel(item.type)}
+                          {" · "}
+                          {getNotificationActionLabel(item.type)}
                         </span>
-                        </button>
+                      </button>
                       <span className="flex shrink-0 items-center gap-3">
                         {item.type === "friend_request" && item.requestId && (
-                          <>
-                            <span className="flex gap-2">
-                              <button
-                                type="button"
-                                disabled={processingRequestId === item.requestId}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  void updateFriendRequest(item.requestId!, "accept");
-                                }}
-                                className="border border-[#fabc4d]/40 px-2 py-1 text-[10px] tracking-[1px] text-[#fabc4d] uppercase disabled:opacity-50"
-                              >
-                                Accept
-                              </button>
-                              <button
-                                type="button"
-                                disabled={processingRequestId === item.requestId}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  void updateFriendRequest(item.requestId!, "reject");
-                                }}
-                                className="border border-white/10 px-2 py-1 text-[10px] tracking-[1px] text-[#a88a83] uppercase disabled:opacity-50"
-                              >
-                                Reject
-                              </button>
-                            </span>
-                          </>
+                          <span className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={pendingRequestId === item.requestId}
+                              onClick={() => void updateFriendRequest(item.requestId!, "accept")}
+                              className="border border-[#fabc4d]/40 px-2 py-1 text-[10px] tracking-[1px] text-[#fabc4d] uppercase disabled:opacity-50"
+                            >
+                              Accept
+                            </button>
+                            <button
+                              type="button"
+                              disabled={pendingRequestId === item.requestId}
+                              onClick={() => void updateFriendRequest(item.requestId!, "reject")}
+                              className="border border-white/10 px-2 py-1 text-[10px] tracking-[1px] text-[#a88a83] uppercase disabled:opacity-50"
+                            >
+                              Reject
+                            </button>
+                          </span>
                         )}
                         {!item.read && (
                           <span className="text-[10px] tracking-[1px] text-[#fabc4d] uppercase">
                             New
                           </span>
                         )}
+                        <button
+                          type="button"
+                          aria-label="Dismiss notification"
+                          onClick={() => void dismissNotification(item.id)}
+                          className="text-[#a88a83] transition-colors hover:text-[#e6e1df]"
+                        >
+                          <X aria-hidden="true" className="size-4" strokeWidth={1.5} />
+                        </button>
                       </span>
                     </div>
                   ))}

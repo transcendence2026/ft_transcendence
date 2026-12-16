@@ -79,6 +79,11 @@ export default function RestaurantDetail() {
 		return () => controller.abort();
 	}, [id, token, reviewVersion]);
 
+	useEffect(() => {
+		if (state.status !== 'ok' || window.location.hash !== '#reviews-title') return;
+		document.getElementById('reviews-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+	}, [state.status]);
+
 		useEffect(() => {
 		if (!id || !token) return;
 
@@ -293,15 +298,31 @@ function Content({
 								View all dishes
 							</button>
 						)}
-						<ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+						<ul className="mt-4 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
 							{visibleDishes.map((d) => (
-								<li key={d.id} className="border border-white/5 bg-[#1d1b1a] p-4">
-									<div className="flex items-start justify-between gap-2">
-										<h3 className="text-base text-[#e6e1df]">{d.name}</h3>
-										<span className="shrink-0 text-sm text-[#e6e1df]">{d.price.toFixed(2)} €</span>
+								<li
+									key={d.id}
+									className="group flex h-full min-h-[148px] flex-col justify-between border border-white/5 bg-[#1d1b1a] p-5 transition-colors hover:border-[#fabc4d]/40 hover:bg-[#211f1e]"
+								>
+									<div className="flex items-start justify-between gap-3">
+										<div className="min-w-0 flex-1">
+											<p className="text-[10px] font-bold tracking-[1.6px] text-[#fabc4d] uppercase">
+												Dish
+											</p>
+											<h3 className="mt-2 line-clamp-2 text-[18px] leading-snug tracking-[-0.02em] text-[#e6e1df] transition-colors group-hover:text-[#fabc4d]">
+												{d.name}
+											</h3>
+											{d.description && (
+												<p className="mt-2 line-clamp-2 text-[13px] leading-5 text-[#a88a83]">
+													{d.description}
+												</p>
+											)}
+										</div>
+										<span className="shrink-0 border border-[#fabc4d]/20 bg-[#141312] px-2 py-1 text-[12px] tracking-[1px] text-[#fabc4d]">
+											{d.price.toFixed(2)} €
+										</span>
 									</div>
-									{d.description && <p className="mt-1 text-xs text-[#a88a83]">{d.description}</p>}
-									<div className="mt-3 flex flex-wrap items-center gap-1.5">
+									<div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/5 pt-3">
 										{d.tags.map((t) => (
 											<button
 												key={t.id}
@@ -319,7 +340,7 @@ function Content({
 												</Badge>
 											</button>
 										))}
-										<span className="ml-auto text-xs text-[#fabc4d]">
+										<span className="ml-auto text-[12px] text-[#fabc4d]">
 											{d.avgRating !== null ? `★ ${d.avgRating.toFixed(1)} (${d.reviewCount})` : 'No reviews'}
 										</span>
 									</div>

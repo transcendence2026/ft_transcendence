@@ -9,6 +9,7 @@ import EyeOpen from "@/src/components/Elements/EyeOpen";
 import EyeClose from "@/src/components/Elements/EyeClose";
 import AuthErrorAlert from "@/src/components/AuthErrorAlert";
 
+
 const EMAIL_RE = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9_-]+$/;
 const PASSWORD_RE = /((?=.*\d)|(?=.*\W+))(?![.\n])(?=.*[A-Z])(?=.*[a-z]).*$/;
@@ -85,18 +86,26 @@ export default function RegisterLeftSide() {
     try {
       await register(username, email, password);
       navigate("/dashboard");
-    } catch (err) {
-      setErrorMessage(getAuthErrorMessage(err));
+        } catch (err) {
+      const message = getAuthErrorMessage(err);
+      if (message.includes("42 OAuth")) {
+        navigate("/login", {
+          state: {
+            oauthNotice:
+              "Las cuentas de 42 deben conectarse usando el botón de 42.",
+          },
+        });
+        return;
+      }
+      setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
     }
+
   };
   return (
     <section className="auth-panel">
       <div className="auth-content">
-        <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-card bg-surface-raised text-xl text-secondary shadow-sm">
-          Test
-        </div>
         <h1 className="text-3xl font-normal text-text sm:text-4xl">
           Create your account.
         </h1>
@@ -137,7 +146,7 @@ export default function RegisterLeftSide() {
                 required
                 minLength={3}
                 maxLength={20}
-                pattern="[a-zA-Z0-9_-]+"
+                //pattern="[a-zA-Z0-9_-]+"
                 title="3-20 characters: letters, numbers, underscores, hyphens"
                 className="auth-input"
               />

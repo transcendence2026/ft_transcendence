@@ -69,7 +69,7 @@ describe('FriendsService notifications', () => {
       senderId: 'rejecter-1',
       receiverId: 'requester-2',
       type: 'friend_rejected',
-      message: 'Tu solicitud de amistad ha sido rechazada.',
+      message: 'Your friend request was declined.',
       requestId: 'request-2',
     });
   });
@@ -96,12 +96,12 @@ describe('FriendsService notifications', () => {
       senderId: 'sender-1',
       receiverId: 'receiver-1',
       type: 'friend_request_cancelled',
-      message: 'Una solicitud de amistad pendiente ha sido cancelada.',
+      message: 'A pending friend request was cancelled.',
       requestId: 'request-3',
     });
   });
 
-  it('notifies the other user when a friendship is removed', async () => {
+  it('removes a friendship without notifying the other user', async () => {
     const friendship = {
       id: 'friendship-1',
       senderId: 'user-1',
@@ -117,14 +117,8 @@ describe('FriendsService notifications', () => {
     const eventEmitter = { emitAsync: asyncMock<unknown[]>().mockResolvedValue([]) };
     const service = new FriendsService(prisma as never, eventEmitter as unknown as EventEmitter2);
 
-    await service.removeFriend('user-2', 'user-1');
-
-    expect(eventEmitter.emitAsync).toHaveBeenCalledWith('notification.create', {
-      senderId: 'user-1',
-      receiverId: 'user-2',
-      type: 'friend_removed',
-      message: 'Un usuario ha eliminado tu amistad.',
-      requestId: 'friendship-1',
-    });
+    await expect(service.removeFriend('user-2', 'user-1')).resolves.toEqual(friendship);
+    expect(prisma.friendship.delete).toHaveBeenCalledWith({ where: { id: 'friendship-1' } });
+    expect(eventEmitter.emitAsync).not.toHaveBeenCalled();
   });
 });
