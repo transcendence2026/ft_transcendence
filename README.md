@@ -225,10 +225,10 @@ The project also implements a menu assistant: `backend/src/ai-chat/` sends catal
 | Login | Role(s) | Responsibilities |
 |---|---|---|
 | `aboussem` | Frontend Developer | Messaging UI, restaurant and dish UI, frontend integration and profile/dashboard work. |
-| `patquesa` | Product Owner | Security Developer | Authentication, JWT/OAuth hardening, 2FA, validation, security headers, and security-related features. |
-| `adruz-to` | Project Manager / Database Developer | Defines the product vision and feature priorities, maintains the backlog, validates completed work, and communicates project decisions. Coordinates meetings and progress tracking. Owns the Prisma schema, migrations, seed data, gastronomic data, and recommendation support. |
+| `patquesa` | Project Manager / Scrum Master / Security Developer | Organizes meetings and planning sessions, tracks progress and blockers, and coordinates communication. Owns authentication, JWT/OAuth hardening, 2FA, validation, security headers, and security-related features. |
+| `adruz-to` | Product Owner / Database Developer | Defines the product vision and feature priorities, maintains the backlog, validates completed work, and communicates project decisions. Owns the Prisma schema, migrations, seed data, gastronomic data, and recommendation support. |
 | `ancanale` | Frontend UI Developer / AI Developer | Frontend surfaces, restaurant/profile UI, AI menu chat and AI tool integration. |
-| `anagarri` | Tech Lead / Containers Developer | Technical direction, Docker/Compose infrastructure, container networking, monitoring integration, and evaluation readiness. |
+| `anagarri` | Technical Lead / Containers Developer | Defines the technical architecture and technology choices, ensures code quality and best practices, and reviews critical changes. Owns Docker/Compose infrastructure, container networking, monitoring integration, and evaluation readiness. |
 
 Roles overlap across the team, and each member is expected to understand the work of the modules listed in their name.
 
@@ -238,8 +238,9 @@ Roles overlap across the team, and each member is expected to understand the wor
 - GitHub Issues and pull requests organize work and expose blockers and review items.
 - Discord and intra communication are used for team coordination and informal meetings.
 - Work is divided by subsystem, but database, API, frontend, container, and security changes are reviewed through shared integration branches.
-- `adruz-to` acts as Product Owner and Project Manager for product priorities and team coordination.
-- `anagarri` acts as technical lead for architecture and container-sensitive changes.
+- `adruz-to` acts as Product Owner for product vision, feature priorities, backlog, and completed-work validation.
+- `patquesa` acts as Project Manager / Scrum Master for meetings, progress tracking, communication, risks, and blockers.
+- `anagarri` acts as Technical Lead for architecture, technology choices, code quality, and critical reviews.
 
 ## Technical Stack
 
