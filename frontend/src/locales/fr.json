@@ -261,6 +261,7 @@
     "useImageUrl": "Utiliser l'URL d'une image",
     "imageUrl": "URL de l'image",
     "imageUrlPlaceholder": "https://exemple.fr/image.jpg",
+    "invalidImageUrl": "Saisissez une URL d’image HTTP(S) valide.",
     "publishing": "Publication...",
     "publishPost": "Publier",
     "loadingPosts": "Chargement des publications...",

@@ -68,6 +68,15 @@ function imageUrl(url: string) {
   return url.startsWith("http") ? url : `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
+function isValidHttpImageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function PostCard({ post }: { post: FeedPost }) {
   const { t, i18n } = useTranslation();
   const [liked, setLiked] = useState(false);
@@ -336,6 +345,14 @@ function DashboardContent() {
       setPostError(t("dashboard.postRequired"));
       return;
     }
+    if (
+      imageSource === "url" &&
+      postImageUrl.trim() &&
+      !isValidHttpImageUrl(postImageUrl.trim())
+    ) {
+      setPostError(t("dashboard.invalidImageUrl"));
+      return;
+    }
 
     setPosting(true);
     setPostError(null);
@@ -417,7 +434,7 @@ function DashboardContent() {
                   {t("dashboard.sharePrompt")}
                 </Button>
               ) : (
-                <form onSubmit={handleCreatePost} className="space-y-3">
+                <form onSubmit={handleCreatePost} noValidate className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-raised text-xs font-bold text-primary-soft">{username.slice(0, 2).toUpperCase()}</div>
                     <Button
