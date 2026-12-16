@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import UploadCloud from './Elements/UploadCloud';
 import Close from './Elements/Close';
 import AlertCircle from './Elements/AlertCircle';
+import { useTranslation } from 'react-i18next';
 
 // 1. Contract / type definition
 interface ImageDropzoneProps {
@@ -13,6 +14,10 @@ interface ImageDropzoneProps {
   variant?: 'avatar' | 'post'; // Optional: changes the visual design (round or rectangular)
 }
 
+type ImageDropzoneErrorKey =
+  | 'imageDropzone.invalidFormat'
+  | 'imageDropzone.tooLarge';
+
 export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   currentImageUrl,
   onFileSelect,
@@ -21,13 +26,14 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   uploadProgress = 0,
   variant = 'post',
 }) => {
+  const { t } = useTranslation();
   // 1. State to detect when the user is dragging a file over the area (to change the border/color)
   const [isDragging, setIsDragging] = useState<boolean>(false);
   // 2. State for the preview URL (starts with the current photo if one exists)
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentImageUrl || null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   // 3. State to store the visual error message if validation fails
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<ImageDropzoneErrorKey | null>(null);
   // 4. Reference to connect clicks on the area to the hidden <input type="file" />[cite: 1]
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -38,19 +44,19 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
 
   // 2. Process and validate the file
   const processAndValidateFile = (file: File) => {
-    setErrorMessage(null);
+    setErrorKey(null);
 
     // Validate MIME type (valid images only)
     const allowedTypes = ['image/jpeg', 'image/png'];
     if (!allowedTypes.includes(file.type)) {
-      setErrorMessage('Invalid format. Only images are allowed (JPG, PNG).');
+      setErrorKey('imageDropzone.invalidFormat');
       return;
     }
 
     // Validate size (maximum 2 MB)
     const maxSizeBytes = 2 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      setErrorMessage('The image exceeds the maximum allowed weight (2 MB).');
+      setErrorKey('imageDropzone.tooLarge');
       return;
     }
 
@@ -92,7 +98,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   const handleClear = () => {
     setSelectedFile(null);
     setPreviewUrl(currentImageUrl || null);
-    setErrorMessage(null);
+    setErrorKey(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
     onFileClear?.();
     };    
@@ -124,7 +130,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               <div className="relative group">
                 <img
                   src={previewUrl}
-                  alt="Image preview"
+                  alt={t('imageDropzone.preview')}
                   className={
                     variant === 'avatar'
                       ? 'w-28 h-28 rounded-full object-cover shadow-md border-2 border-secondary mx-auto'
@@ -139,7 +145,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
                       handleClear();
                     }}
                     className="absolute -top-2 -right-2 p-1.5 bg-red-600 text-white rounded-full hover:bg-red-700 transition shadow"
-                    title="Remove image"
+                    title={t('imageDropzone.remove')}
                   >
                     <Close />
                   </button>
@@ -160,10 +166,10 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               <p className="text-sm font-medium text-text text-text-soft">
                 {selectedFile
                   ? selectedFile.name
-                  : `Drag and drop your ${variant === 'avatar' ? 'avatar' : 'image'} here, or click to explore`}
+                  : t(variant === 'avatar' ? 'imageDropzone.dropAvatar' : 'imageDropzone.dropImage')}
               </p>
               <p className="text-xs text-text text-text-soft">
-                PNG or JPG (máx. 2MB)
+                {t('imageDropzone.allowedFormats')}
               </p>
             </div>
           </div>
@@ -172,7 +178,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
           {isUploading && (
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-semibold text-text text-text-soft">
-                <span>Subiendo archivo...</span>
+                <span>{t('imageDropzone.uploading')}</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="w-full h-2 bg-gray-200 bg-gray-700 rounded-full overflow-hidden">
@@ -185,10 +191,10 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
           )}
     
           {/* Visual error feedback */}
-          {errorMessage && (
+          {errorKey && (
             <div className="flex items-center gap-2 p-3 text-xs text-red-600 bg-red-50 bg-red-950/30 rounded-lg border border-red-200 border-red-900">
               <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>{errorMessage}</span>
+              <span>{t(errorKey)}</span>
             </div>
           )}
         </div>
@@ -209,20 +215,20 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
 // │   ├── isDragging       : Boolean = False
 // │   ├── previewUrl       : String = currentImageUrl OR null
 // │   ├── selectedFile     : File = null
-// │   ├── errorMessage     : String = null
+// │   ├── errorKey         : Translation key = null
 // │   └── fileInputRef     : Reference to the hidden HTML <input type="file">
 // │
 // ├── 3. ALGORITHMS / INTERNAL FUNCTIONS
 // │   │
 // │   ├── FUNCTION processAndValidateFile(file):
-// │   │   ├── Clear errorMessage
+// │   │   ├── Clear errorKey
 // │   │   │
 // │   │   ├── IF file.type IS NOT ('image/jpeg' OR 'image/png' OR 'image/webp'):
-// │   │   │   ├── Set errorMessage = "Invalid format"
+// │   │   │   ├── Set errorKey = "imageDropzone.invalidFormat"
 // │   │   │   └── RETURN
 // │   │   │
 // │   │   ├── IF file.size > 2 MB (2 * 1024 * 1024 bytes):
-// │   │   │   ├── Set errorMessage = "Exceeds the 2 MB limit"
+// │   │   │   ├── Set errorKey = "imageDropzone.tooLarge"
 // │   │   │   └── RETURN
 // │   │   │
 // │   │   ├── Save the file in selectedFile
@@ -252,7 +258,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
 // │   └── FUNCTION handleClear():
 // │       ├── Reset selectedFile = null
 // │       ├── Restore previewUrl = currentImageUrl
-// │       ├── Clear errorMessage
+// │       ├── Clear errorKey
 // │       └── Reset the actual value of fileInputRef
 // │
 // └── 4. VISUAL STRUCTURE AND RENDERING (UI / JSX)
@@ -285,5 +291,5 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
 //     │       └── Show progress bar with width = uploadProgress%
 //     │
 //     └── ERROR NOTIFICATION:
-//         └── IF errorMessage is not null:
-//             └── Render a red visual alert with errorMessage
+//         └── IF errorKey is not null:
+//             └── Render the translated error for the active language

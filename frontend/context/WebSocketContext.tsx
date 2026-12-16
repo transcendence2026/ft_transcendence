@@ -8,6 +8,7 @@ import React, {
   type ReactNode,
 } from 'react';
 import { useAuth } from './AuthContext';
+import i18n from '../src/i18n';
 
 const WS_URL = import.meta.env.VITE_WS_URL
   ?? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.host}/ws/`;
@@ -63,6 +64,10 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
 
     socket.onopen = () => {
       reconnectAttemptRef.current = 0;
+      socket.send(JSON.stringify({
+        event: 'language:set',
+        data: { language: i18n.resolvedLanguage ?? i18n.language ?? 'en' },
+      }));
       setStatus('open');
     };
 
@@ -128,6 +133,23 @@ export function WebSocketProvider({ children }: { children: ReactNode }) {
 
     return close;
   }, [close, connect, isAuthenticated]);
+
+  useEffect(() => {
+    const updateSocketLanguage = (language: string) => {
+      const socket = socketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({
+          event: 'language:set',
+          data: { language },
+        }));
+      }
+    };
+
+    i18n.on('languageChanged', updateSocketLanguage);
+    return () => {
+      i18n.off('languageChanged', updateSocketLanguage);
+    };
+  }, []);
 
   const sendMessage = useCallback((message: string | Record<string, unknown>) => {
     const socket = socketRef.current;

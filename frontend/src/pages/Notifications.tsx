@@ -10,8 +10,10 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 export default function Notifications() {
+  const { t } = useTranslation();
   const { logout } = useAuth();
   const navigate = useNavigate();
   const {
@@ -37,7 +39,7 @@ export default function Notifications() {
       await respondToFriendRequest(requestId, action);
     } catch (requestError) {
       setActionError(
-        requestError instanceof Error ? requestError.message : "Could not update the friend request.",
+        requestError instanceof Error ? requestError.message : t("notifications.updateFriendRequestError"),
       );
     }
   };
@@ -49,11 +51,11 @@ export default function Notifications() {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-white/5 pb-5">
             <div>
               <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                NOTIFICATION CENTER
+                {t("notifications.center")}
               </p>
-              <h1 className="mt-1 text-[30px] tracking-[-0.5px] text-[#e6e1df]">Notifications</h1>
+              <h1 className="mt-1 text-[30px] tracking-[-0.5px] text-[#e6e1df]">{t("navigation.notifications")}</h1>
               <p className="mt-2 text-sm text-[#a88a83]">
-                Stay up to date with activity in your TasteSync space.
+                {t("notifications.stayUpdated")}
               </p>
             </div>
             {notification.length > 0 && (
@@ -64,7 +66,7 @@ export default function Notifications() {
                     onClick={() => void markAllAsRead()}
                     className="border border-white/10 bg-[#211f1e] px-3 py-2 text-[11px] tracking-[1px] text-[#a88a83] uppercase transition-colors hover:border-[#fabc4d]/40 hover:text-[#fabc4d]"
                   >
-                    Mark all as read
+                    {t("notifications.markAllRead")}
                   </button>
                 )}
                 <button
@@ -72,7 +74,7 @@ export default function Notifications() {
                   onClick={() => void dismissAllNotifications()}
                   className="border border-red-500/30 bg-red-950/30 px-3 py-2 text-[11px] tracking-[1px] text-red-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-950/50"
                 >
-                  Delete all
+                  {t("notifications.deleteAll")}
                 </button>
               </div>
             )}
@@ -92,11 +94,11 @@ export default function Notifications() {
             {notification.length === 0 ? (
               <div className="px-6 py-16 text-center">
                 <p className="text-[11px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-                  ALL CAUGHT UP
+                  {t("notifications.allCaughtUp")}
                 </p>
-                <h2 className="mt-2 text-xl text-[#e6e1df]">No notifications yet</h2>
+                <h2 className="mt-2 text-xl text-[#e6e1df]">{t("notifications.emptyTitle")}</h2>
                 <p className="mt-2 text-sm text-[#a88a83]">
-                  Important updates about your activity will appear here.
+                  {t("notifications.emptyDescription")}
                 </p>
               </div>
             ) : (
@@ -119,12 +121,12 @@ export default function Notifications() {
                         className="min-w-0 flex-1 text-left"
                       >
                         <span className="block text-sm leading-6 text-[#e6e1df]">
-                          {getNotificationMessage(item)}
+                          {getNotificationMessage(item, t)}
                         </span>
                         <span className="mt-1 block text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                          {getNotificationTypeLabel(item.type)}
+                          {getNotificationTypeLabel(item.type, t)}
                           {" · "}
-                          {getNotificationActionLabel(item.type)}
+                          {getNotificationActionLabel(item.type, t)}
                         </span>
                       </button>
                       <span className="flex shrink-0 items-center gap-3">
@@ -136,7 +138,7 @@ export default function Notifications() {
                               onClick={() => void updateFriendRequest(item.requestId!, "accept")}
                               className="border border-[#fabc4d]/40 px-2 py-1 text-[10px] tracking-[1px] text-[#fabc4d] uppercase disabled:opacity-50"
                             >
-                              Accept
+                              {t("notifications.accept")}
                             </button>
                             <button
                               type="button"
@@ -144,18 +146,18 @@ export default function Notifications() {
                               onClick={() => void updateFriendRequest(item.requestId!, "reject")}
                               className="border border-white/10 px-2 py-1 text-[10px] tracking-[1px] text-[#a88a83] uppercase disabled:opacity-50"
                             >
-                              Reject
+                              {t("notifications.reject")}
                             </button>
                           </span>
                         )}
                         {!item.read && (
                           <span className="text-[10px] tracking-[1px] text-[#fabc4d] uppercase">
-                            New
+                            {t("notifications.new")}
                           </span>
                         )}
                         <button
                           type="button"
-                          aria-label="Dismiss notification"
+                          aria-label={t("notifications.dismiss")}
                           onClick={() => void dismissNotification(item.id)}
                           className="text-[#a88a83] transition-colors hover:text-[#e6e1df]"
                         >

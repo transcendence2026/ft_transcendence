@@ -15,12 +15,14 @@ import { Footer } from "./components/Footer";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { WebSocketProvider } from "../context/WebSocketContext";
 import { NotificationProvider } from "../context/NotificationContext";
+import { useTranslation } from "react-i18next";
 
 // Component to protect private routes (e.g. Dashboard)
 function PrivateRoute({ children }: { children: React.ReactElement }) {
   const { token, loading } = useAuth();
+  const { t } = useTranslation();
   if (loading) {
-    return <main className="flex min-h-screen items-center justify-center bg-gray-950 text-sm text-gray-400">Loading session...</main>;
+    return <main className="flex min-h-screen items-center justify-center bg-gray-950 text-sm text-gray-400">{t("app.loadingSession")}</main>;
   }
   return token ? children : <Navigate to="/login" replace />;
 }
@@ -28,8 +30,9 @@ function PrivateRoute({ children }: { children: React.ReactElement }) {
 // Component to prevent signed-in users from viewing Login or Register again
 function PublicOnlyRoute({ children }: { children: React.ReactElement }) {
   const { token, loading } = useAuth();
+  const { t } = useTranslation();
   if (loading) {
-    return <main className="flex min-h-screen items-center justify-center bg-gray-950 text-sm text-gray-400">Loading session...</main>;
+    return <main className="flex min-h-screen items-center justify-center bg-gray-950 text-sm text-gray-400">{t("app.loadingSession")}</main>;
   }
   return token ? <Navigate to="/dashboard" replace /> : children;
 }

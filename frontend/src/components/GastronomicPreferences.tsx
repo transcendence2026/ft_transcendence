@@ -8,6 +8,7 @@ import {
 } from "../api/preferences";
 import { Button } from "./Button";
 import { Loader } from "./Loader";
+import { useTranslation } from "react-i18next";
 
 const DEFAULT_PREFERENCES: Preferences = {
   favoriteCuisines: [],
@@ -20,6 +21,7 @@ const SELECT_CLASS =
   "mt-1 w-full border border-white/10 bg-[#0f0e0d] px-3 py-2 text-sm text-[#e6e1df] outline-none focus:border-[#fabc4d]";
 
 export function GastronomicPreferences() {
+  const { t } = useTranslation();
   const [preferences, setPreferences] =
     useState<Preferences>(DEFAULT_PREFERENCES);
   const [loading, setLoading] = useState(true);
@@ -34,7 +36,7 @@ export function GastronomicPreferences() {
         if (active) setPreferences(data);
       })
       .catch(() => {
-        if (active) setError("Could not load your food preferences.");
+        if (active) setError(t("preferences.loadError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -76,8 +78,8 @@ export function GastronomicPreferences() {
       setError(
         axios.isAxiosError(saveError)
           ? (saveError.response?.data?.message ??
-              "Could not save your preferences.")
-          : "Could not save your preferences.",
+              t("preferences.saveError"))
+          : t("preferences.saveError"),
       );
     } finally {
       setSaving(false);
@@ -93,21 +95,21 @@ export function GastronomicPreferences() {
         id="gastronomic-preferences-title"
         className="font-serif text-2xl text-[#f2e5d2]"
       >
-        Food preferences
+        {t("preferences.title")}
       </h2>
       <p className="mt-1 text-sm text-[#a88a83]">
-        Update your tastes to personalize dish recommendations.
+        {t("preferences.description")}
       </p>
 
       {loading ? (
         <div className="mt-4">
-          <Loader label="Loading food preferences..." />
+          <Loader label={t("preferences.loading")} />
         </div>
       ) : (
         <>
           <fieldset className="mt-5">
             <legend className="text-sm font-medium text-[#e6e1df]">
-              Favorite cuisines
+              {t("preferences.favoriteCuisines")}
             </legend>
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {CUISINE.map((cuisine) => (
@@ -121,7 +123,7 @@ export function GastronomicPreferences() {
                     onChange={() => toggleCuisine(cuisine)}
                     className="accent-[#fabc4d]"
                   />
-                  {CUISINE_LABELS[cuisine]}
+                  {t(`cuisines.${cuisine}`, { defaultValue: CUISINE_LABELS[cuisine] })}
                 </label>
               ))}
             </div>
@@ -129,7 +131,7 @@ export function GastronomicPreferences() {
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <label className="text-sm text-[#e6e1df]">
-              Spice level
+              {t("preferences.spiceLevel")}
               <select
                 className={SELECT_CLASS}
                 value={preferences.spicyLevel}
@@ -145,7 +147,7 @@ export function GastronomicPreferences() {
               </select>
             </label>
             <label className="text-sm text-[#e6e1df]">
-              Minimum price
+              {t("preferences.minimumPrice")}
               <select
                 className={SELECT_CLASS}
                 value={preferences.preferredPriceMin}
@@ -164,7 +166,7 @@ export function GastronomicPreferences() {
               </select>
             </label>
             <label className="text-sm text-[#e6e1df]">
-              Maximum price
+              {t("preferences.maximumPrice")}
               <select
                 className={SELECT_CLASS}
                 value={preferences.preferredPriceMax}
@@ -186,7 +188,7 @@ export function GastronomicPreferences() {
 
           {preferences.preferredPriceMin > preferences.preferredPriceMax && (
             <p className="mt-3 text-sm text-red-300" role="alert">
-              Minimum price cannot be higher than maximum price.
+              {t("preferences.priceRangeError")}
             </p>
           )}
 
@@ -199,11 +201,11 @@ export function GastronomicPreferences() {
                 preferences.preferredPriceMin > preferences.preferredPriceMax
               }
             >
-              {saving ? "Saving..." : "Save preferences"}
+              {saving ? t("profile.saving") : t("preferences.save")}
             </Button>
             {saved && (
               <span className="text-sm text-emerald-300" role="status">
-                Preferences saved.
+                {t("preferences.saved")}
               </span>
             )}
           </div>

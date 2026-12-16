@@ -12,6 +12,8 @@ import { TwoFactorSettings } from "../components/TwoFactorSettings";
 import { useAuth } from "../../context/AuthContext";
 import { useWebSocket } from "@/context/WebSocketContext";
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 const AiChatWidget = lazy(() =>
   import("../components/AiChatWidget").then((module) => ({
@@ -53,13 +55,13 @@ const placeholderPosts: FeedPost[] = [
 ];
 type CreatedPost = Omit<FeedPost, "friendship">;
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string, t: TFunction) {
   const minutes = Math.floor((Date.now() - new Date(value).getTime()) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) return t("dashboard.justNow");
+  if (minutes < 60) return t("dashboard.minutesAgo", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (hours < 24) return t("dashboard.hoursAgo", { count: hours });
+  return new Date(value).toLocaleDateString(locale, { month: "short", day: "numeric" });
 }
 
 function imageUrl(url: string) {
@@ -67,6 +69,7 @@ function imageUrl(url: string) {
 }
 
 export function PostCard({ post }: { post: FeedPost }) {
+  const { t, i18n } = useTranslation();
   const [liked, setLiked] = useState(false);
   const [friendshipStatus, setFriendshipStatus] = useState(post.friendship?.status ?? "NONE");
   const [friendshipLoading, setFriendshipLoading] = useState(false);
@@ -104,7 +107,7 @@ export function PostCard({ post }: { post: FeedPost }) {
               {/*<Badge tone="muted">{isPlaceholder ? "welcome" : post.title.split(" ")[0]}</Badge>*/}
             </div>
             <p className="mt-1 text-xs text-[#a88a83]">
-              @{post.author.username} <span className="px-1">·</span> {formatDate(post.createdAt)}
+              @{post.author.username} <span className="px-1">·</span> {formatDate(post.createdAt, i18n.resolvedLanguage ?? "en", t)}
             </p>
           </div>
         </div>
@@ -116,15 +119,15 @@ export function PostCard({ post }: { post: FeedPost }) {
             onClick={() => void addFriend()}
             className="px-2 py-1 text-xs text-[#ffb4a1]"
           >
-            {friendshipLoading ? "..." : "+ Friend"}
+            {friendshipLoading ? "..." : t("dashboard.addFriend")}
           </Button>
         )}
-        {friendshipStatus === "PENDING" && <Badge tone="muted">Request sent</Badge>}
-        {friendshipStatus === "ACCEPTED" && <Badge tone="success">Friends</Badge>}
+        {friendshipStatus === "PENDING" && <Badge tone="muted">{t("dashboard.requestSent")}</Badge>}
+        {friendshipStatus === "ACCEPTED" && <Badge tone="success">{t("dashboard.friends")}</Badge>}
       </div>
       <div className="mt-5">
-        <h2 className="text-xl text-[#e6e1df]">{post.title}</h2>
-        <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#a88a83]">{post.content}</p>
+        <h2 className="text-xl text-[#e6e1df]">{isPlaceholder ? t("dashboard.placeholderTitle") : post.title}</h2>
+        <p className="mt-2 whitespace-pre-line text-sm leading-7 text-[#a88a83]">{isPlaceholder ? t("dashboard.placeholderContent") : post.content}</p>
       </div>
       {post.images.length > 0 && (
         <div className={`mt-5 grid gap-2 ${post.images.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
@@ -132,7 +135,7 @@ export function PostCard({ post }: { post: FeedPost }) {
             <img
               key={image.id}
               src={imageUrl(image.url)}
-              alt={`Dish shared by ${post.author.username}`}
+              alt={t("dashboard.dishSharedBy", { name: post.author.username })}
               className="aspect-[4/3] w-full object-cover"
             />
           ))}
@@ -152,7 +155,7 @@ export function PostCard({ post }: { post: FeedPost }) {
           □ 0
         </Button>
         <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-[#a88a83]">
-          ↗ Share
+          ↗ {t("dashboard.share")}
         </Button>
       </div>
     </article>
@@ -160,6 +163,7 @@ export function PostCard({ post }: { post: FeedPost }) {
 }
 
 function DashboardContent() {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -217,7 +221,7 @@ function DashboardContent() {
           setPosts(placeholderPosts);
           setUsingPlaceholder(true);
           setHasMore(false);
-          setError("The live feed is currently unavailable.");
+          setError(t("dashboard.feedUnavailable"));
         }
       })
       .finally(() => {
@@ -269,7 +273,7 @@ function DashboardContent() {
         if (cancelled) return;
         if (status >= 400 || !data?.id) {
           ensuredPostId.current = `missing:${targetPostId}`;
-          setError("That post is no longer available.");
+          setError(t("dashboard.postUnavailable"));
           return;
         }
         const post: FeedPost = {
@@ -287,7 +291,7 @@ function DashboardContent() {
       .catch(() => {
         if (cancelled) return;
         ensuredPostId.current = `missing:${targetPostId}`;
-        setError("That post is no longer available.");
+        setError(t("dashboard.postUnavailable"));
       });
 
     return () => {
@@ -315,7 +319,7 @@ function DashboardContent() {
             setCursor(data.nextCursor);
             setHasMore(data.hasMore);
           })
-          .catch(() => setError("Could not load more posts."))
+          .catch(() => setError(t("dashboard.loadMoreError")))
           .finally(() => setLoadingMore(false));
       },
       { rootMargin: "320px" }
@@ -329,7 +333,7 @@ function DashboardContent() {
     const title = postTitle.trim();
     const content = postContent.trim();
     if (!title || !content) {
-      setPostError("Add a title and something to share.");
+      setPostError(t("dashboard.postRequired"));
       return;
     }
 
@@ -376,7 +380,7 @@ function DashboardContent() {
       setPostImageKey((key) => key + 1);
       setShowPostComposer(false);
     } catch (requestError: any) {
-      setPostError(requestError.response?.data?.message || "Your post could not be published.");
+      setPostError(requestError.response?.data?.message || t("dashboard.publishError"));
     } finally {
       setPosting(false);
     }
@@ -387,13 +391,13 @@ function DashboardContent() {
         <main className="grid flex-1 grid-cols-12 bg-[#0f0e0d]">
           {/* CENTER COLUMN (8 cols): CULINARY FEED */}
           <section className="col-span-12 flex flex-col border-r border-white/5 bg-[#141312] p-6 lg:col-span-8">
-            <div className="mb-6 flex items-end justify-between border-b border-white/5 pb-5">
+            <div className="sticky top-[64px] z-20 -mx-6 mb-6 flex items-end justify-between border-b border-white/5 bg-[#141312]/95 px-6 pb-5 backdrop-blur-md sm:top-[80px]">
               <div>
                 <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                  GASTRONOMIC COMMUNITY
+                  {t("dashboard.community")}
                 </p>
                 <h1 className="mt-1 text-[28px] tracking-[-0.5px] text-[#e6e1df]">
-                  Welcome back, {username}
+                  {t("dashboard.welcome", { username })}
                 </h1>
               </div>
             </div>
@@ -410,7 +414,7 @@ function DashboardContent() {
                   }}
                   className="w-full justify-start border border-border px-4 py-3 text-sm text-muted"
                 >
-                  Share something with the community...
+                  {t("dashboard.sharePrompt")}
                 </Button>
               ) : (
                 <form onSubmit={handleCreatePost} className="space-y-3">
@@ -435,7 +439,7 @@ function DashboardContent() {
                       disabled={posting}
                       className="px-2 py-1 text-xs text-muted"
                     >
-                      Cancel
+                      {t("common.cancel")}
                     </Button>
                   </div>
                   <input
@@ -443,16 +447,16 @@ function DashboardContent() {
                     value={postTitle}
                     onChange={(event) => setPostTitle(event.target.value)}
                     maxLength={200}
-                    placeholder="Post title"
-                    aria-label="Post title"
+                    placeholder={t("dashboard.postTitle")}
+                    aria-label={t("dashboard.postTitle")}
                     className="w-full rounded border border-border bg-background px-4 py-2 text-sm text-text-strong placeholder-muted focus:border-primary focus:outline-none"
                   />
                   <textarea
                     value={postContent}
                     onChange={(event) => setPostContent(event.target.value)}
                     maxLength={10000}
-                    placeholder="Share something with the community..."
-                    aria-label="Post content"
+                    placeholder={t("dashboard.sharePrompt")}
+                    aria-label={t("dashboard.postContent")}
                     rows={3}
                     className="w-full resize-y rounded border border-border bg-background px-4 py-3 text-sm text-text placeholder-muted focus:border-primary focus:outline-none"
                   />
@@ -467,7 +471,7 @@ function DashboardContent() {
                         }}
                         className="px-3 py-1.5 text-xs"
                       >
-                        Upload image
+                        {t("dashboard.uploadImage")}
                       </Button>
                       <Button
                         type="button"
@@ -480,7 +484,7 @@ function DashboardContent() {
                         }}
                         className="px-3 py-1.5 text-xs"
                       >
-                        Use image URL
+                        {t("dashboard.useImageUrl")}
                       </Button>
                     </div>
                     {imageSource === "upload" ? (
@@ -502,8 +506,8 @@ function DashboardContent() {
                           setPostImageUrl(event.target.value);
                           setPostImage(null);
                         }}
-                        placeholder="https://example.com/image.jpg"
-                        aria-label="Image URL"
+                        placeholder={t("dashboard.imageUrlPlaceholder")}
+                        aria-label={t("dashboard.imageUrl")}
                         className="w-full rounded border border-border bg-surface px-4 py-2 text-sm text-text-strong placeholder-muted focus:border-primary focus:outline-none"
                       />
                     )}
@@ -511,7 +515,7 @@ function DashboardContent() {
                   <div className="flex items-center justify-between gap-3">
                     {postError ? <p role="alert" className="text-xs text-red-400">{postError}</p> : <span />}
                     <Button type="submit" disabled={posting} className="shrink-0 px-4 py-2 text-xs">
-                      {posting ? "Publishing..." : "Publish post"}
+                      {posting ? t("dashboard.publishing") : t("dashboard.publishPost")}
                     </Button>
                   </div>
                 </form>
@@ -521,7 +525,7 @@ function DashboardContent() {
             {/* List of posts */}
             <div className="space-y-5 pb-8">
               {loading ? (
-                <Loader label="Loading posts..." />
+                <Loader label={t("dashboard.loadingPosts")} />
               ) : (
                 posts.map((post) => (
                   <SocialPostCard
@@ -542,7 +546,7 @@ function DashboardContent() {
 
               {!loading && !usingPlaceholder && (
                 <div ref={sentinelRef} className="min-h-20">
-                  {loadingMore && <Loader label="Loading more posts..." />}
+                  {loadingMore && <Loader label={t("dashboard.loadingMorePosts")} />}
                 </div>
               )}
             </div>
