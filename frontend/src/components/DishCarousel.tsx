@@ -10,8 +10,10 @@ import {
 	type DishRecommendation,
 } from "../api/explore";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => void }) {
+	const { t } = useTranslation();
 	const [dishes, setDishes] = useState<DishRecommendation[]>([]);
 	const [selectedTag, setSelectedTag] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -52,18 +54,18 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 			<div className="flex items-end justify-between gap-4">
 				<div>
 					<p className="text-[10px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-						{topRated ? 'TOP RATED' : 'TasteSync RECOMMENDATIONS'}
+						{topRated ? t('recommendations.topRated') : t('recommendations.eyebrow')}
 					</p>
 					<h2 id="recommendations-title" className="mt-1 text-[20px] text-[#e6e1df]">
-						{topRated ? 'Popular dishes' : 'Top picks for you'}
+						{topRated ? t('recommendations.popularDishes') : t('recommendations.topPicks')}
 					</h2>
 				</div>
 				{dishes.length > 1 && (
 					<div className="flex gap-2">
-						<Button type="button" variant="ghost" aria-label="Previous" onClick={() => scroll(-1)}>
+						<Button type="button" variant="ghost" aria-label={t('common.previous')} onClick={() => scroll(-1)}>
 							<ChevronLeft aria-hidden="true" className="size-4" />
 						</Button>
-						<Button type="button" variant="ghost" aria-label="Next" onClick={() => scroll(1)}>
+						<Button type="button" variant="ghost" aria-label={t('common.next')} onClick={() => scroll(1)}>
 							<ChevronRight aria-hidden="true" className="size-4" />
 						</Button>
 					</div>
@@ -72,24 +74,24 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 
 			<div className="mt-4">
 				{loading ? (
-					<Loader label="Putting together recommendations for dishes and restaurants..." />
+					<Loader label={t('recommendations.loading')} />
 				) : error ? (
 					<div className="flex items-center gap-3 text-sm text-[#ffb4a1]">
-						<span>The recommendations could not be loaded.</span>
+						<span>{t('recommendations.loadError')}</span>
 						<Button type="button" variant="secondary" onClick={() => setAttempt((n) => n + 1)}>
-							Please try again
+							{t('search.tryAgain')}
 						</Button>
 					</div>
 				) : dishes.length === 0 ? (
 					<p className="text-sm text-[#a88a83]">
-						There are no recommendations available for your profile yet.
+						{t('recommendations.empty')}
 					</p>
 				) : (
 					// tabIndex makes the track focusable so arrow keys scroll it
 					<ul
 						ref={trackRef}
 						tabIndex={0}
-						aria-label="List of recommended dishes"
+						aria-label={t('recommendations.list')}
 						className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
 					>
 						{visibleDishes.map((dish) => (
@@ -100,7 +102,7 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 								<div className="flex items-start justify-between gap-3">
 									<div className="min-w-0 flex-1">
 										<p className="text-[10px] font-bold tracking-[1.6px] text-[#fabc4d] uppercase">
-											{CUISINE_LABELS[dish.restaurant.cuisine] ?? dish.restaurant.cuisine}
+											{t(`cuisines.${dish.restaurant.cuisine}`, { defaultValue: CUISINE_LABELS[dish.restaurant.cuisine] ?? dish.restaurant.cuisine })}
 										</p>
 										<h3 className="mt-2 line-clamp-2 text-[18px] leading-snug tracking-[-0.02em] text-[#e6e1df] transition-colors group-hover:text-[#fabc4d]">
 											{dish.name}
@@ -123,7 +125,7 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 										<button
 											key={tag}
 											type="button"
-											aria-label={`Filter by ${tag}`}
+											aria-label={t('recommendations.filterBy', { tag })}
 											aria-pressed={selectedTag === tag}
 											onClick={() => {
 												setSelectedTag((currentTag) => (currentTag === tag ? null : tag));
@@ -137,7 +139,7 @@ export function DishCarousel({ onTagClick }: { onTagClick?: (tag: string) => voi
 									<span className="ml-auto text-[11px] text-[#fabc4d]">
 										{dish.source === 'top-rated'
 											? `★ ${(dish.score * 5).toFixed(1)}`
-											: `${Math.round(dish.score * 100)}% match`}
+											: t('recommendations.match', { percent: Math.round(dish.score * 100) })}
 									</span>
 								</div>
 							</li>

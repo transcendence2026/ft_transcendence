@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import type { UserResult } from "../api/explore";
+import { useTranslation } from "react-i18next";
 
 const API_BASE_URL =
 	import.meta.env.VITE_API_URL !== undefined
@@ -12,9 +13,9 @@ const API_BASE_URL =
 
 const FRIEND_LABELS: Record<UserResult["friendshipStatus"], string | null> = {
 	NONE: null,
-	PENDING_SENT: "Request sent",
-	PENDING_RECEIVED: "Sent you a request",
-	ACCEPTED: "Friends",
+	PENDING_SENT: "users.requestSent",
+	PENDING_RECEIVED: "users.sentRequest",
+	ACCEPTED: "users.friends",
 };
 
 function profileImage(url?: string | null) {
@@ -23,6 +24,7 @@ function profileImage(url?: string | null) {
 }
 
 export function UserCard({ user }: { user: UserResult }) {
+	const { t } = useTranslation();
 	const { id, username, firstName, lastName, bio, isPrivate, friendshipStatus, avatarUrl } = user;
 	const fullName = [firstName, lastName].filter(Boolean).join(" ");
 	const friendLabel = FRIEND_LABELS[friendshipStatus];
@@ -35,7 +37,7 @@ export function UserCard({ user }: { user: UserResult }) {
 				<Avatar name={username} src={profileImage(avatarUrl)} size="sm" />
 				<div className="min-w-0 flex-1">
 					<p className="text-[10px] font-bold tracking-[1.6px] text-[#fabc4d] uppercase">
-						{isPrivate ? "Private profile" : "Foodie"}
+						{t(isPrivate ? "users.privateProfile" : "users.foodie")}
 					</p>
 					<h3 className="mt-2 truncate text-[18px] leading-snug tracking-[-0.02em] text-[#e6e1df] transition-colors group-hover:text-[#fabc4d]">
 						<Link
@@ -50,15 +52,15 @@ export function UserCard({ user }: { user: UserResult }) {
 			</div>
 
 			<p className={`mt-4 line-clamp-2 text-[13px] leading-5 ${trimmedBio ? 'text-[#a88a83]' : 'text-[#a88a83]/50 italic'}`}>
-				{trimmedBio || 'No bio yet'}
+				{trimmedBio || t('users.noBio')}
 			</p>
 
 			<div className="mt-auto flex items-center justify-between gap-3 border-t border-white/5 pt-3 mt-5">
 				<div className="flex min-w-0 flex-wrap gap-2">
-					{friendLabel ? <Badge tone="muted">{friendLabel}</Badge> : <span className="text-[11px] text-[#a88a83]">Discover profile</span>}
+					{friendLabel ? <Badge tone="muted">{t(friendLabel)}</Badge> : <span className="text-[11px] text-[#a88a83]">{t('users.discoverProfile')}</span>}
 				</div>
 				<span className="shrink-0 text-[10px] tracking-[1px] text-[#a88a83] uppercase transition-colors group-hover:text-[#fabc4d]">
-					View →
+					{t('restaurant.view')} →
 				</span>
 			</div>
 		</article>

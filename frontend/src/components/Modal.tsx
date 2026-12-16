@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 
 export interface ModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ export interface ModalProps {
 }
 
 export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footerActions }) => {
+  const { t } = useTranslation();
   // Disable body scrolling while the modal is open
   useEffect(() => {
 	if (isOpen) {
@@ -44,7 +46,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
 		  </h2>
 		  <button 
 			onClick={onClose}
-			aria-label="Close modal" 
+			aria-label={t('common.closeModal')}
 			className="text-muted hover:text-text transition-colors p-1 rounded-control focus:outline-none focus:ring-2 focus:ring-primary/50"
 		  >
 			<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
