@@ -6,6 +6,7 @@ import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { LocalizedHttpExceptionFilter } from './common/localized-http-exception.filter.js';
 
 class CompatibleWsAdapter extends WsAdapter {
   bindClientConnect(server: { on: (event: string, callback: Function) => unknown }, callback: Function) {
@@ -30,6 +31,7 @@ async function bootstrap() {
       transform: true,
     }),
   );
+  app.useGlobalFilters(new LocalizedHttpExceptionFilter());
   //Parsing incoming cookies
   app.use(cookieParser());
   // Allow requests and cookies only from the authorized frontend origin

@@ -2,6 +2,7 @@
   "common": {
     "switchToSpanish": "Cambiar a español",
     "switchToEnglish": "Cambiar a inglés",
+    "switchToFrench": "Cambiar a francés",
     "switchLanguage": "Cambiar idioma",
     "terms": "Términos",
     "privacy": "Privacidad",
@@ -194,7 +195,8 @@
       "passwordComplexity": "La contraseña debe incluir al menos una mayúscula, una minúscula y un número o símbolo.",
       "createAccountFailed": "No se pudo crear la cuenta.",
       "emailRegistered": "Esta dirección de correo electrónico ya está registrada.",
-      "usernameTaken": "Este nombre de usuario ya está en uso."
+      "usernameTaken": "Este nombre de usuario ya está en uso.",
+      "oauthMustUseButton": "Las cuentas de 42 deben iniciar sesión con el botón de 42."
     }
   },
   "discover": {
@@ -259,6 +261,7 @@
     "uploadImage": "Subir imagen",
     "useImageUrl": "Usar URL de imagen",
     "imageUrl": "URL de la imagen",
+    "imageUrlPlaceholder": "https://example.com/imagen.jpg",
     "publishing": "Publicando...",
     "publishPost": "Publicar",
     "loadingPosts": "Cargando publicaciones...",

@@ -96,8 +96,7 @@ export default function RegisterLeftSide() {
       if (message.includes("42 OAuth")) {
         navigate("/login", {
           state: {
-            oauthNotice:
-              "Las cuentas de 42 deben conectarse usando el botón de 42.",
+            oauthNotice: true,
           },
         });
         return;

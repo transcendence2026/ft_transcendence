@@ -5,6 +5,7 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
+import { fetchWithLanguage as fetch } from '../api/fetchWithLanguage';
 import type { TFunction } from 'i18next';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '';
