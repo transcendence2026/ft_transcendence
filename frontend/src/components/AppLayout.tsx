@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   X,
-  Bookmark,
   ChefHat,
   Compass,
   LogOut,
@@ -41,8 +40,6 @@ const NAV_ITEMS = [
 interface AppLayoutProps {
   children: ReactNode;
   sidebarFooter?: ReactNode;
-  isSaved?: boolean;
-  onToggleSaved?: () => void;
   fullHeight?: boolean;
 }
 
@@ -54,8 +51,6 @@ function getAvatarSrc(url?: string | null): string | null {
 export default function AppLayout({
   children,
   sidebarFooter,
-  isSaved = false,
-  onToggleSaved,
   fullHeight = false,
 }: AppLayoutProps) {
   const { user, logout } = useAuth();
@@ -266,19 +261,6 @@ export default function AppLayout({
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <div className="relative flex items-center gap-1 border-r border-white/5 pr-2 sm:gap-2 sm:pr-4">
               <LanguageSwitcher />
-              <button
-                type="button"
-                aria-label={t("notifications.savedItems")}
-                aria-pressed={isSaved}
-                onClick={onToggleSaved ?? (() => navigate("/dashboard"))}
-                className="flex size-9 items-center justify-center hover:bg-white/5"
-              >
-                <Bookmark
-                  aria-hidden="true"
-                  className={`h-4 w-4 ${isSaved ? "fill-[#fabc4d] text-[#fabc4d]" : ""}`}
-                  strokeWidth={1.5}
-                />
-              </button>
               <button
                 type="button"
                 onClick={() => setIsNotificationOpen((current) => !current)}

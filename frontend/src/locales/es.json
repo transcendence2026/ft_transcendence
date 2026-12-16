@@ -35,7 +35,6 @@
   "notifications": {
     "newNotification": "Nueva notificación",
     "closeNotification": "Cerrar notificación",
-    "savedItems": "Elementos guardados",
     "preview": "Vista previa de notificaciones",
     "center": "CENTRO DE NOTIFICACIONES",
     "markAllRead": "Marcar todo como leído",
@@ -599,9 +598,7 @@
       "restored": "Conversación restaurada",
       "voiceNotesSoon": "Las notas de voz estarán disponibles próximamente.",
       "confirmDishFailed": "No se pudo confirmar el plato.",
-      "submitVoteFailed": "No se pudo enviar tu voto.",
-      "removedSaved": "Eliminado de los elementos guardados",
-      "saved": "Guardado"
+      "submitVoteFailed": "No se pudo enviar tu voto."
     }
   },
   "playground": {
