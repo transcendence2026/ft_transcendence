@@ -257,7 +257,6 @@ export default function EpicureSalonWorkspace() {
   const [newChatQuery, setNewChatQuery] = useState("");
   const [showThreadInfo, setShowThreadInfo] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [isSaved, setIsSaved] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -823,14 +822,7 @@ const handleSelectUser = async (selected: UserResult) => {
   };
 
   return (
-    <AppLayout
-      fullHeight
-      isSaved={isSaved}
-      onToggleSaved={() => {
-        setIsSaved((current) => !current);
-        setNotice(isSaved ? "chat.notices.removedSaved" : "chat.notices.saved");
-      }}
-    >
+    <AppLayout fullHeight>
         {notice && (
           <div
             role="status"
