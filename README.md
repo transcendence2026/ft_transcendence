@@ -327,68 +327,31 @@ Key enums are `Role` (`USER`, `ADMIN`, `MODERATOR`), `Status` (`ONLINE`, `OFFLIN
 
 ## Features List
 
-| Feature | Functionality |
-|---|---|
-| Authentication | Register/login, bcrypt passwords, JWT cookies, refresh, validation, and logout. |
-| 42 OAuth | Passport 42 login and OAuth callback handling. |
-| TOTP 2FA | Generate a QR setup, enable TOTP, and validate login challenges. |
-| Security hardening | Helmet, throttling, validation pipes, JWT algorithm checks, admin/moderator guards, and block rules. |
-| Profiles and avatars | Profile editing, default/removed avatars, privacy, and profile surfaces. |
-| Friends and presence | Friend requests, acceptance/rejection, removal, blocking, online status, and presence updates. |
-| Real-time chat | Live WebSocket conversations, persistent history, archive controls, and blocked-user handling. |
-| Notifications | Persistent notifications and WebSocket delivery for social events. |
-| Restaurants and dishes | Seeded catalog, restaurant details, favorite restaurants, dish cards, and review entry points. |
-| Advanced search | Cuisine/price/rating/text filters, cursor pagination, sorting, escaped parameters, and user search. |
-| Social posts | Create/edit/delete posts, attach images, view feeds, and like posts. |
-| Recommendations | Cosine preference vectors, excluded reviewed dishes, similar-friend matching, and Bayesian cold start. |
-| AI menu assistant | Ollama/OpenAI-compatible chat and menu-tool calls for the restaurant catalog. |
-| GDPR export/delete | Account data export and account deletion flows. |
-| File uploads | Validated avatar and post uploads, file storage, and upload proxying. |
-| PWA | Installable manifest, service worker, offline app shell, and update behavior. |
-| Monitoring | Prometheus metrics, cAdvisor container metrics, and Grafana dashboards. |
-| Docker and HTTPS | Development and production multi-stage Compose stacks, Nginx/TLS, private networks, Ollama, GPU support, and backups. |
-| Feature | Functionality |
-|---|---|
-| Authentication | Register/login, bcrypt passwords, JWT cookies, refresh, validation, and logout. |
-| 42 OAuth | Passport 42 login and OAuth callback handling. |
-| TOTP 2FA | Generate a QR setup, enable TOTP, and validate login challenges. |
-| Security hardening | Helmet, throttling, validation pipes, JWT algorithm checks, admin/moderator guards, and block rules. |
-| Profiles and avatars | Profile editing, default/removed avatars, privacy, and profile surfaces. |
-| Friends and presence | Friend requests, acceptance/rejection, removal, blocking, online status, and presence updates. |
-| Real-time chat | Live WebSocket conversations, persistent history, archive controls, and blocked-user handling. |
-| Notifications | Persistent notifications and WebSocket delivery for social events. |
-| Restaurants and dishes | Seeded catalog, restaurant details, favorite restaurants, dish cards, and review entry points. |
-| Advanced search | Cuisine/price/rating/text filters, cursor pagination, sorting, escaped parameters, and user search. |
-| Social posts | Create/edit/delete posts, attach images, view feeds, and like posts. |
-| Recommendations | Cosine preference vectors, excluded reviewed dishes, similar-friend matching, and Bayesian cold start. |
-| AI menu assistant | Ollama/OpenAI-compatible chat and menu-tool calls for the restaurant catalog. |
-| GDPR export/delete | Account data export and account deletion flows. |
-| File uploads | Validated avatar and post uploads, file storage, and upload proxying. |
-| PWA | Installable manifest, service worker, offline app shell, and update behavior. |
-| Monitoring | Prometheus metrics, cAdvisor container metrics, and Grafana dashboards. |
-| Docker and HTTPS | Development and production multi-stage Compose stacks, Nginx/TLS, private networks, Ollama, GPU support, and backups. |
+| Feature | Owner(s) | Functionality |
+|---|---|---|
+| Authentication | `patquesa` | Register/login, bcrypt passwords, JWT cookies, refresh, validation, and logout. |
+| 42 OAuth | `patquesa` | Passport 42 login and OAuth callback handling. |
+| TOTP 2FA | `patquesa` | Generate a QR setup, enable TOTP, and validate login challenges. |
+| Security hardening | `patquesa` | Helmet, throttling, validation pipes, JWT algorithm checks, admin/moderator guards, and block rules. |
+| Profiles and avatars | `ancanale`, `patquesa`, `aboussem` | Profile editing, default/removed avatars, privacy, and profile surfaces. |
+| Friends and presence | team | Friend requests, acceptance/rejection, removal, blocking, online status, and presence updates. |
+| Real-time chat | `aboussem`, `ancanale` | Live WebSocket conversations, persistent history, archive controls, and blocked-user handling. |
+| Notifications | team | Persistent notifications and WebSocket delivery for social events. |
+| Restaurants and dishes | `adruz-to`, `aboussem`, `ancanale` | Seeded catalog, restaurant details, favorite restaurants, dish cards, and review entry points. |
+| Advanced search | `adruz-to`, `ancanale` | Cuisine/price/rating/text filters, cursor pagination, sorting, escaped parameters, and user search. |
+| Social posts | team | Create/edit/delete posts, attach images, view feeds, and like posts. |
+| Recommendations | `adruz-to`, `ancanale`, `aboussem` | Cosine preference vectors, excluded reviewed dishes, similar-friend matching, and Bayesian cold start. |
+| AI menu assistant | `ancanale` | Ollama/OpenAI-compatible chat and menu-tool calls for the restaurant catalog. |
+| GDPR export/delete | `patquesa`, team | Account data export and account deletion flows. |
+| File uploads | team | Validated avatar and post uploads, file storage, and upload proxying. |
+| PWA | `patquesa`, team | Installable manifest, service worker, offline app shell, and update behavior. |
+| Monitoring | `anagarri`, `patquesa` | Prometheus metrics, cAdvisor container metrics, and Grafana dashboards. |
+| Docker and HTTPS | `anagarri` | Development and production multi-stage Compose stacks, Nginx/TLS, private networks, Ollama, GPU support, and backups. |
 
 ## Modules
 
 The implementation covers 14 mandatory points and additional bonus points.
 
-| Module | Type | Pts | Implementation |
-|---|---|---:|---|
-| Frontend + backend framework | Major | 2 | React/Vite SPA backed by a modular NestJS API. |
-| Real-time WebSockets | Major | 2 | Chat, presence, and notification gateways using the Nest/`ws` stack. |
-| User interaction | Major | 2 | Profiles, friends, blocks, chat, privacy, and social feeds. |
-| Standard user management | Major | 2 | Profile editing, avatars, friend management, status, roles, and account privacy. |
-| Recommendation system | Major | 2 | Cosine similarity, preference vectors, Bayesian averages, cold start, caching, and friend similarity. |
-| Prometheus + Grafana | Major | 2 | Nest metrics endpoint, cAdvisor, Prometheus scraping, Grafana dashboards, and backup visibility. |
-| ORM | Minor | 1 | Prisma schema, migrations, typed client, seed script, relations, and indexes. |
-| Notification system | Minor | 1 | Persisted notifications plus WebSocket delivery and read-state endpoints. |
-| Custom design system | Minor | 1 | Shared React UI components and component documentation. |
-| Advanced search | Minor | 1 | Cursor pagination, filters, keyset ordering, raw SQL, escaped search, and user search. |
-| File upload | Minor | 1 | Multer configuration, avatar/post uploads, validation, and Nginx-served storage. |
-| 42 OAuth 2.0 | Minor | 1 | Passport 42 strategy and callback integration. |
-| TOTP 2FA | Minor | 1 | Secret generation, QR code setup, login challenge, and enable/disable endpoints. |
-| GDPR compliance | Minor | 1 | PDF/JSON account export and account deletion. |
-| PWA | Minor | 1 | Installable manifest, service worker, offline shell, and cached API strategies. |
 | Module | Type | Pts | Implementation |
 |---|---|---:|---|
 | Frontend + backend framework | Major | 2 | React/Vite SPA backed by a modular NestJS API. |
