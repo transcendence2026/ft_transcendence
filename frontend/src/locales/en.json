@@ -35,7 +35,6 @@
   "notifications": {
     "newNotification": "New notification",
     "closeNotification": "Close notification",
-    "savedItems": "Saved items",
     "preview": "Notification preview",
     "center": "NOTIFICATION CENTER",
     "markAllRead": "Mark all as read",
@@ -262,6 +261,7 @@
     "useImageUrl": "Use image URL",
     "imageUrl": "Image URL",
     "imageUrlPlaceholder": "https://example.com/image.jpg",
+    "invalidImageUrl": "Enter a valid HTTP(S) image URL.",
     "publishing": "Publishing...",
     "publishPost": "Publish post",
     "loadingPosts": "Loading posts...",
@@ -599,9 +599,7 @@
       "restored": "Conversation restored",
       "voiceNotesSoon": "Voice notes will be available soon.",
       "confirmDishFailed": "Could not confirm the dish.",
-      "submitVoteFailed": "Could not submit your vote.",
-      "removedSaved": "Removed from saved items",
-      "saved": "Saved"
+      "submitVoteFailed": "Could not submit your vote."
     }
   },
   "playground": {

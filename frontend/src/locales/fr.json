@@ -35,7 +35,6 @@
   "notifications": {
     "newNotification": "Nouvelle notification",
     "closeNotification": "Fermer la notification",
-    "savedItems": "Éléments enregistrés",
     "preview": "Aperçu des notifications",
     "center": "CENTRE DE NOTIFICATIONS",
     "markAllRead": "Tout marquer comme lu",
@@ -262,6 +261,7 @@
     "useImageUrl": "Utiliser l'URL d'une image",
     "imageUrl": "URL de l'image",
     "imageUrlPlaceholder": "https://exemple.fr/image.jpg",
+    "invalidImageUrl": "Saisissez une URL d’image HTTP(S) valide.",
     "publishing": "Publication...",
     "publishPost": "Publier",
     "loadingPosts": "Chargement des publications...",
@@ -599,9 +599,7 @@
       "restored": "Conversation restaurée",
       "voiceNotesSoon": "Les messages vocaux seront bientôt disponibles.",
       "confirmDishFailed": "Impossible de confirmer le plat.",
-      "submitVoteFailed": "Impossible d'envoyer votre vote.",
-      "removedSaved": "Retiré des éléments enregistrés",
-      "saved": "Enregistré"
+      "submitVoteFailed": "Impossible d'envoyer votre vote."
     }
   },
   "playground": {

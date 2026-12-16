@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   X,
-  Bookmark,
   ChefHat,
   Compass,
   LogOut,
@@ -41,8 +40,6 @@ const NAV_ITEMS = [
 interface AppLayoutProps {
   children: ReactNode;
   sidebarFooter?: ReactNode;
-  isSaved?: boolean;
-  onToggleSaved?: () => void;
   fullHeight?: boolean;
 }
 
@@ -54,8 +51,6 @@ function getAvatarSrc(url?: string | null): string | null {
 export default function AppLayout({
   children,
   sidebarFooter,
-  isSaved = false,
-  onToggleSaved,
   fullHeight = false,
 }: AppLayoutProps) {
   const { user, logout } = useAuth();
