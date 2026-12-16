@@ -141,8 +141,9 @@ import { cn } from '../utils/cn';
 
 ## Localization
 
-The frontend uses `i18next` and `react-i18next`. Add UI copy to both
-`frontend/src/locales/en.json` and `frontend/src/locales/es.json`, then use
+The frontend uses `i18next` and `react-i18next`. Add UI copy to
+`frontend/src/locales/en.json`, `frontend/src/locales/es.json`, and
+`frontend/src/locales/fr.json`, then use
 `useTranslation()` in components instead of hard-coding user-facing strings:
 
 ```tsx
@@ -151,9 +152,9 @@ const { t } = useTranslation();
 <Button>{t('common.cancel')}</Button>
 ```
 
-Keep user-generated content unchanged. The shared `LanguageSwitcher` toggles
-English and Spanish, saves the selection in local storage, and updates the
-document language.
+Keep user-generated content unchanged. The shared `LanguageSwitcher` cycles
+through English, Spanish, and French, saves the selection in local storage, and
+updates the document language.
 
 ## Playground
 

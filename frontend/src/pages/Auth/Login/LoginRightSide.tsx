@@ -62,7 +62,7 @@ export default function LoginRightSide() {
   const [searchParams] = useSearchParams();
 
   const location = useLocation();
-  const oauthNotice = (location.state as { oauthNotice?: string } | null)?.oauthNotice;
+  const oauthNotice = (location.state as { oauthNotice?: boolean } | null)?.oauthNotice;
 
 
   useEffect(() => {
@@ -145,7 +145,7 @@ export default function LoginRightSide() {
           <>
 		    {oauthNotice && (
               <div className="mt-4 rounded-control border border-primary-soft/40 bg-primary-soft/10 px-4 py-3 text-sm text-text">
-                {oauthNotice}
+                {t("auth.errors.oauthMustUseButton")}
               </div>
             )}
             <div className="mt-5">

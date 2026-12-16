@@ -506,7 +506,7 @@ function DashboardContent() {
                           setPostImageUrl(event.target.value);
                           setPostImage(null);
                         }}
-                        placeholder="https://example.com/image.jpg"
+                        placeholder={t("dashboard.imageUrlPlaceholder")}
                         aria-label={t("dashboard.imageUrl")}
                         className="w-full rounded border border-border bg-surface px-4 py-2 text-sm text-text-strong placeholder-muted focus:border-primary focus:outline-none"
                       />

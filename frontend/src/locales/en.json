@@ -2,6 +2,7 @@
   "common": {
     "switchToSpanish": "Switch to Spanish",
     "switchToEnglish": "Switch to English",
+    "switchToFrench": "Switch to French",
     "switchLanguage": "Switch language",
     "terms": "Terms",
     "privacy": "Privacy",
@@ -194,7 +195,8 @@
       "passwordComplexity": "Password must contain at least one uppercase letter, one lowercase letter, and one number or symbol.",
       "createAccountFailed": "Could not create the account.",
       "emailRegistered": "This email address is already registered.",
-      "usernameTaken": "This username is already taken."
+      "usernameTaken": "This username is already taken.",
+      "oauthMustUseButton": "42 accounts must sign in using the 42 button."
     }
   },
   "discover": {
@@ -259,6 +261,7 @@
     "uploadImage": "Upload image",
     "useImageUrl": "Use image URL",
     "imageUrl": "Image URL",
+    "imageUrlPlaceholder": "https://example.com/image.jpg",
     "publishing": "Publishing...",
     "publishPost": "Publish post",
     "loadingPosts": "Loading posts...",
