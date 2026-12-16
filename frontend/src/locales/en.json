@@ -2,6 +2,7 @@
   "common": {
     "switchToSpanish": "Switch to Spanish",
     "switchToEnglish": "Switch to English",
+    "switchToFrench": "Switch to French",
     "switchLanguage": "Switch language",
     "terms": "Terms",
     "privacy": "Privacy",
@@ -34,7 +35,6 @@
   "notifications": {
     "newNotification": "New notification",
     "closeNotification": "Close notification",
-    "savedItems": "Saved items",
     "preview": "Notification preview",
     "center": "NOTIFICATION CENTER",
     "markAllRead": "Mark all as read",
@@ -194,7 +194,8 @@
       "passwordComplexity": "Password must contain at least one uppercase letter, one lowercase letter, and one number or symbol.",
       "createAccountFailed": "Could not create the account.",
       "emailRegistered": "This email address is already registered.",
-      "usernameTaken": "This username is already taken."
+      "usernameTaken": "This username is already taken.",
+      "oauthMustUseButton": "42 accounts must sign in using the 42 button."
     }
   },
   "discover": {
@@ -259,6 +260,8 @@
     "uploadImage": "Upload image",
     "useImageUrl": "Use image URL",
     "imageUrl": "Image URL",
+    "imageUrlPlaceholder": "https://example.com/image.jpg",
+    "invalidImageUrl": "Enter a valid HTTP(S) image URL.",
     "publishing": "Publishing...",
     "publishPost": "Publish post",
     "loadingPosts": "Loading posts...",
@@ -596,9 +599,7 @@
       "restored": "Conversation restored",
       "voiceNotesSoon": "Voice notes will be available soon.",
       "confirmDishFailed": "Could not confirm the dish.",
-      "submitVoteFailed": "Could not submit your vote.",
-      "removedSaved": "Removed from saved items",
-      "saved": "Saved"
+      "submitVoteFailed": "Could not submit your vote."
     }
   },
   "playground": {

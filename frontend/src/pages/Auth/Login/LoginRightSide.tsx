@@ -62,7 +62,7 @@ export default function LoginRightSide() {
   const [searchParams] = useSearchParams();
 
   const location = useLocation();
-  const oauthNotice = (location.state as { oauthNotice?: string } | null)?.oauthNotice;
+  const oauthNotice = (location.state as { oauthNotice?: boolean } | null)?.oauthNotice;
 
 
   useEffect(() => {
@@ -108,6 +108,11 @@ export default function LoginRightSide() {
   // Step 2: Send userId and code to the verification endpoint (100% HttpOnly cookies, no localStorage)
   const handleVerify2Fa = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!/^\d{6}$/.test(code)) {
+      setErrorMessage(t("auth.errors.invalidTwoFactor"));
+      return;
+    }
+
     setErrorMessage(null);
     setIsSubmitting(true);
     try {
@@ -145,7 +150,7 @@ export default function LoginRightSide() {
           <>
 		    {oauthNotice && (
               <div className="mt-4 rounded-control border border-primary-soft/40 bg-primary-soft/10 px-4 py-3 text-sm text-text">
-                {oauthNotice}
+                {t("auth.errors.oauthMustUseButton")}
               </div>
             )}
             <div className="mt-5">
@@ -169,7 +174,7 @@ export default function LoginRightSide() {
               <hr className="flex-1 border-border" />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3.5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
               {errorMessage && <AuthErrorAlert message={errorMessage} />}
               <label className="auth-label">
                 <span className="mb-1 block">{t("auth.email")}</span>
@@ -227,7 +232,7 @@ export default function LoginRightSide() {
           </>
         ) : (
           /* IF 2FA IS REQUIRED: Show only the 6-digit code input */
-          <form onSubmit={handleVerify2Fa} className="mt-6 space-y-4">
+          <form onSubmit={handleVerify2Fa} noValidate className="mt-6 space-y-4">
             {errorMessage && <AuthErrorAlert message={errorMessage} />}
             <label className="auth-label">
               <span className="mb-1 block">{t("auth.securityCode")}</span>

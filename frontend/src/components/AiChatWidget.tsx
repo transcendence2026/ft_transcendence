@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { fetchWithLanguage as fetch } from "../api/fetchWithLanguage";
 import type { TFunction } from "i18next";
 
 type ChatRole = "user" | "assistant";

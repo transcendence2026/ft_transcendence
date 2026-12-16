@@ -14,6 +14,7 @@ import { useWebSocket } from "@/context/WebSocketContext";
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { Heart, MessageCircle, Share2 } from "lucide-react";
 
 const AiChatWidget = lazy(() =>
   import("../components/AiChatWidget").then((module) => ({
@@ -66,6 +67,15 @@ function formatDate(value: string, locale: string, t: TFunction) {
 
 function imageUrl(url: string) {
   return url.startsWith("http") ? url : `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+
+function isValidHttpImageUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export function PostCard({ post }: { post: FeedPost }) {
@@ -149,13 +159,20 @@ export function PostCard({ post }: { post: FeedPost }) {
           onClick={() => setLiked((value) => !value)}
           className={`px-0 py-0 text-xs ${liked ? "text-[#ffb4a1]" : "text-[#a88a83]"}`}
         >
-          {liked ? "♥" : "♡"} {liked ? 1 : 0}
+          <Heart
+            size={14}
+            aria-hidden="true"
+            className={liked ? "fill-current" : ""}
+          />
+          {liked ? 1 : 0}
         </Button>
         <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-[#a88a83]">
-          □ 0
+          <MessageCircle size={14} aria-hidden="true" />
+          0
         </Button>
         <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-[#a88a83]">
-          ↗ {t("dashboard.share")}
+          <Share2 size={14} aria-hidden="true" />
+          {t("dashboard.share")}
         </Button>
       </div>
     </article>
@@ -336,6 +353,14 @@ function DashboardContent() {
       setPostError(t("dashboard.postRequired"));
       return;
     }
+    if (
+      imageSource === "url" &&
+      postImageUrl.trim() &&
+      !isValidHttpImageUrl(postImageUrl.trim())
+    ) {
+      setPostError(t("dashboard.invalidImageUrl"));
+      return;
+    }
 
     setPosting(true);
     setPostError(null);
@@ -417,7 +442,7 @@ function DashboardContent() {
                   {t("dashboard.sharePrompt")}
                 </Button>
               ) : (
-                <form onSubmit={handleCreatePost} className="space-y-3">
+                <form onSubmit={handleCreatePost} noValidate className="space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-raised text-xs font-bold text-primary-soft">{username.slice(0, 2).toUpperCase()}</div>
                     <Button
@@ -506,7 +531,7 @@ function DashboardContent() {
                           setPostImageUrl(event.target.value);
                           setPostImage(null);
                         }}
-                        placeholder="https://example.com/image.jpg"
+                        placeholder={t("dashboard.imageUrlPlaceholder")}
                         aria-label={t("dashboard.imageUrl")}
                         className="w-full rounded border border-border bg-surface px-4 py-2 text-sm text-text-strong placeholder-muted focus:border-primary focus:outline-none"
                       />
