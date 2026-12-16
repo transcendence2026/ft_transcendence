@@ -5,6 +5,7 @@ import { Badge } from "../components/Badge";
 import { Loader } from '../components/Loader';
 import { useAuth } from "@/context/AuthContext";
 import { CUISINE_LABELS } from "../api/explore";
+import { useTranslation } from "react-i18next";
 
 interface Dish {
 	id: string;
@@ -43,6 +44,7 @@ type State =
 	| { status: 'ok'; data: Restaurant };
 
 export default function RestaurantDetail() {
+	const { t } = useTranslation();
 	const { id } = useParams<{ id: string }>();
 	const { token, logout } = useAuth();
 	const [state, setState] = useState<State>({ status: 'loading' });
@@ -182,20 +184,20 @@ export default function RestaurantDetail() {
 						to="/discover"
 						className="text-xs text-[#a88a83] hover:text-[#fabc4d] focus-visible:outline focus-visible:outline-1 focus-visible:outline-[#fabc4d]"
 					>
-						← Explore again
+						{t('restaurant.backToDiscover')}
 					</Link>
 
-					{state.status === 'loading' && <Loader label="Loading restaurant..." />}
+					{state.status === 'loading' && <Loader label={t('restaurant.loading')} />}
 
 					{state.status === 'notFound' && (
 						<p role="alert" className="border border-white/5 bg-[#1d1b1a] p-6 text-center text-sm text-[#a88a83]">
-							This restaurant doesn't exist.
+							{t('restaurant.notFound')}
 						</p>
 					)}
 
 					{state.status === 'error' && (
 						<p role="alert" className="border border-[#ef6540]/30 bg-[#ef6540]/15 px-4 py-3 text-sm text-[#ffb4a1]">
-							The restaurant could not be loaded ({state.message}).
+							{t('restaurant.loadError', { message: state.message })}
 						</p>
 					)}
 
@@ -251,6 +253,7 @@ function Content({
 	onReviewCommentChange: (value: string) => void;
 	onSubmitReview: (event: FormEvent<HTMLFormElement>) => void;
 }) {
+	const { t: translate } = useTranslation();
 	const [selectedTag, setSelectedTag] = useState<string | null>(null);
 
 	const visibleDishes = selectedTag
@@ -263,7 +266,7 @@ function Content({
 		<article className="flex flex-col gap-6">
 			<header className="border-b border-white/5 pb-5">
 				<p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-					{CUISINE_LABELS[r.cuisine] ?? r.cuisine}
+					{translate(`cuisines.${r.cuisine}`, { defaultValue: CUISINE_LABELS[r.cuisine] ?? r.cuisine })}
 				</p>
 				<h1 className="mt-1 text-[28px] tracking-[-0.5px] text-[#e6e1df]">{r.name}</h1>
 				<button
@@ -273,20 +276,20 @@ function Content({
 					aria-pressed={isFavorite}
 					className="mt-4 inline-flex items-center gap-2 border border-[#fabc4d]/40 px-4 py-2 text-sm text-[#fabc4d] hover:bg-[#fabc4d]/10 disabled:opacity-50"
 				>
-					{isFavorite ? '★ Remove from favorites' : '☆ Add to favourites'}
+					{isFavorite ? translate('restaurant.removeFavorite') : translate('restaurant.addFavorite')}
 				</button>
 				<p className="mt-2 text-sm text-[#a88a83]">
 					<span className="text-[#fabc4d]">{'€'.repeat(r.priceRange)}</span> ·{' '}
 					{r.avgRating !== null
-						? `★ ${r.avgRating.toFixed(1)} (${r.reviewCount} ${r.reviewCount === 1 ? 'review' : 'reviews'})`
-						: 'No reviews yet'}
+						? `★ ${r.avgRating.toFixed(1)} (${translate(r.reviewCount === 1 ? 'restaurant.reviewCountOne' : 'restaurant.reviewCountOther', { count: r.reviewCount })})`
+						: translate('restaurant.noReviews')}
 				</p>
 			</header>
 
 			<section aria-labelledby="dishes-title" className="border border-white/5 bg-[#211f1e] p-5">
-				<h2 id="dishes-title" className="text-[20px] text-[#e6e1df]">Dishes</h2>
+				<h2 id="dishes-title" className="text-[20px] text-[#e6e1df]">{translate('restaurant.dishes')}</h2>
 				{r.dishes.length === 0 ? (
-					<p className="mt-3 text-sm text-[#a88a83]">This restaurant doesn't have any dishes on the menu yet.</p>
+					<p className="mt-3 text-sm text-[#a88a83]">{translate('restaurant.noDishes')}</p>
 				) : (
 					<>
 						{selectedTag && (
@@ -295,7 +298,7 @@ function Content({
 								onClick={() => setSelectedTag(null)}
 								className="mt-3 text-xs text-[#fabc4d] hover:underline"
 							>
-								View all dishes
+								{translate('restaurant.viewAllDishes')}
 							</button>
 						)}
 						<ul className="mt-4 grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2">
@@ -307,7 +310,7 @@ function Content({
 									<div className="flex items-start justify-between gap-3">
 										<div className="min-w-0 flex-1">
 											<p className="text-[10px] font-bold tracking-[1.6px] text-[#fabc4d] uppercase">
-												Dish
+												{translate('restaurant.dish')}
 											</p>
 											<h3 className="mt-2 line-clamp-2 text-[18px] leading-snug tracking-[-0.02em] text-[#e6e1df] transition-colors group-hover:text-[#fabc4d]">
 												{d.name}
@@ -341,7 +344,7 @@ function Content({
 											</button>
 										))}
 										<span className="ml-auto text-[12px] text-[#fabc4d]">
-											{d.avgRating !== null ? `★ ${d.avgRating.toFixed(1)} (${d.reviewCount})` : 'No reviews'}
+											{d.avgRating !== null ? `★ ${d.avgRating.toFixed(1)} (${d.reviewCount})` : translate('restaurant.noReviews')}
 										</span>
 									</div>
 								</li>
@@ -352,18 +355,18 @@ function Content({
 			</section>
 
 			<section className="border border-white/5 bg-[#211f1e] p-5">
-				<h2 className="text-[20px] text-[#e6e1df]">Write a review</h2>
+				<h2 className="text-[20px] text-[#e6e1df]">{translate('restaurant.writeReview')}</h2>
 
 				<form onSubmit={onSubmitReview} className="mt-4 flex flex-col gap-4">
 					<label className="flex flex-col gap-1 text-sm text-[#a88a83]">
-						Dish
+						{translate('restaurant.dish')}
 						<select
 							value={reviewDishId}
 							onChange={(event) => onReviewDishChange(event.target.value)}
 							required
 							className="border border-white/10 bg-[#1d1b1a] px-3 py-2 text-[#e6e1df]"
 						>
-							<option value="">Choose a dish</option>
+							<option value="">{translate('restaurant.chooseDish')}</option>
 								{r.dishes.map((dish) => (
 									<option key={dish.id} value={dish.id}>
 										{dish.name}
@@ -373,7 +376,7 @@ function Content({
 					</label>
 
 					<label className="flex flex-col gap-1 text-sm text-[#a88a83]">
-						Ranking
+						{translate('restaurant.rating')}
 						<select
 							value={reviewRating}
 							onChange={(event) => onReviewRatingChange(Number(event.target.value))}
@@ -388,13 +391,13 @@ function Content({
 					</label>
 
 					<label className="flex flex-col gap-1 text-sm text-[#a88a83]">
-						Comment
+						{translate('restaurant.comment')}
 						<textarea
 							value={reviewComment}
 							onChange={(event) => onReviewCommentChange(event.target.value)}
 							maxLength={2000}
 							rows={4}
-							placeholder="Share your thoughts about this dish"
+							placeholder={translate('restaurant.reviewPlaceholder')}
 							className="resize-y border border-white/10 bg-[#1d1b1a] px-3 py-2 text-[#e6e1df]"
 						></textarea>
 					</label>
@@ -410,15 +413,15 @@ function Content({
 						disabled={reviewSubmitting || !r.dishes.length}
 						className="inline-flex w-fit border border-[#fabc4d]/40 px-4 py-2 text-sm text-[#fabc4d] hover:bg-[#fabc4d]/10 disabled:opacity-50"
 					>
-						{reviewSubmitting ? 'Submitting...' : 'Submit review'}
+						{reviewSubmitting ? translate('restaurant.submittingReview') : translate('restaurant.submitReview')}
 					</button>
 				</form>
 			</section>
 
 			<section aria-labelledby="reviews-title" className="border border-white/5 bg-[#211f1e] p-5">
-				<h2 id="reviews-title" className="text-[20px] text-[#e6e1df]">Recent reviews</h2>
+				<h2 id="reviews-title" className="text-[20px] text-[#e6e1df]">{translate('restaurant.recentReviews')}</h2>
 				{r.recentReviews.length === 0 ? (
-					<p className="mt-3 text-sm text-[#a88a83]">There are no reviews yet.</p>
+					<p className="mt-3 text-sm text-[#a88a83]">{translate('restaurant.noRecentReviews')}</p>
 				) : (
 					<ul className="mt-4 flex flex-col gap-3">
 						{r.recentReviews.map((rev) => (
@@ -428,7 +431,7 @@ function Content({
 										{rev.author.username}
 									</Link>{' '}
 									<span className="text-[#a88a83]">
-										about {rev.dishName} · <span className="text-[#fabc4d]">★ {rev.rating}</span>
+										{translate('restaurant.reviewAbout', { dish: rev.dishName })} · <span className="text-[#fabc4d]">★ {rev.rating}</span>
 									</span>
 								</p>
 								{rev.comment && <p className="mt-1 text-sm text-[#e6e1df]">{rev.comment}</p>}

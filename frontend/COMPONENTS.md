@@ -139,6 +139,22 @@ import { cn } from '../utils/cn';
 <div className={cn('rounded-card bg-surface', isActive && 'ring-2 ring-primary', className)} />
 ```
 
+## Localization
+
+The frontend uses `i18next` and `react-i18next`. Add UI copy to both
+`frontend/src/locales/en.json` and `frontend/src/locales/es.json`, then use
+`useTranslation()` in components instead of hard-coding user-facing strings:
+
+```tsx
+const { t } = useTranslation();
+
+<Button>{t('common.cancel')}</Button>
+```
+
+Keep user-generated content unchanged. The shared `LanguageSwitcher` toggles
+English and Spanish, saves the selection in local storage, and updates the
+document language.
+
 ## Playground
 
 The interactive component smoke test is available at:

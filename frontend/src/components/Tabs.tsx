@@ -1,11 +1,14 @@
+import { useTranslation } from 'react-i18next';
+
 interface Tab { id: string; label: string; }
 
 export function Tabs({ tabs, activeTab, onChange }: { tabs: Tab[]; activeTab: string; onChange: (tab: string) => void }) {
+  const { t } = useTranslation();
   return (
     <div
       className="flex flex-wrap gap-x-4 gap-y-2 border-b border-border sm:gap-x-6"
       role="tablist"
-      aria-label="Profile sections"
+      aria-label={t('profile.sections')}
     >
       {tabs.map((tab) => (
         <button

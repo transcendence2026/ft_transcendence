@@ -8,6 +8,9 @@ import Arrow from "@/src/components/Elements/Arrow";
 import EyeOpen from "@/src/components/Elements/EyeOpen";
 import EyeClose from "@/src/components/Elements/EyeClose";
 import AuthErrorAlert from "@/src/components/AuthErrorAlert";
+import { LanguageSwitcher } from "@/src/components/LanguageSwitcher";
+import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 
 const EMAIL_RE = /^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/;
@@ -18,32 +21,33 @@ function validateRegisterForm(
   username: string,
   email: string,
   password: string,
+  t: TFunction,
 ): string | null {
   if (username.length < 3 || username.length > 20) {
-    return "Username must be between 3 and 20 characters.";
+    return t("auth.errors.usernameLength");
   }
   if (!USERNAME_RE.test(username)) {
-    return "Username can only contain letters, numbers, underscores, and hyphens.";
+    return t("auth.errors.usernameCharacters");
   }
   if (email.length > 254 || !EMAIL_RE.test(email)) {
-    return "Invalid email address format.";
+    return t("auth.errors.invalidEmail");
   }
   if (password.length < 8 || password.length > 64) {
-    return "Password must be between 8 and 64 characters.";
+    return t("auth.errors.passwordLength");
   }
   if (!PASSWORD_RE.test(password)) {
-    return "Password must contain at least one uppercase letter, one lowercase letter, and one number or symbol.";
+    return t("auth.errors.passwordComplexity");
   }
   return null;
 }
 
-function getAuthErrorMessage(error: unknown): string {
+function getAuthErrorMessage(error: unknown, t: TFunction): string {
   if (!axios.isAxiosError(error)) {
-    return "Could not create the account.";
+    return t("auth.errors.createAccountFailed");
   }
 
   if (!error.response) {
-    return "Unable to reach the server. Make sure the backend is running.";
+    return t("auth.errors.connection");
   }
 
   const message = error.response.data?.message;
@@ -52,18 +56,19 @@ function getAuthErrorMessage(error: unknown): string {
   }
   if (typeof message === "string" && message.length > 0) {
     if (message === "Email already registered") {
-      return "This email address is already registered.";
+      return t("auth.errors.emailRegistered");
     }
     if (message === "Username already taken") {
-      return "This username is already taken.";
+      return t("auth.errors.usernameTaken");
     }
     return message;
   }
 
-  return `The server rejected the request (${error.response.status}).`;
+  return t("auth.errors.serverRejected", { status: error.response.status });
 }
 
 export default function RegisterLeftSide() {
+  const { t } = useTranslation();
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,7 +81,7 @@ export default function RegisterLeftSide() {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const clientError = validateRegisterForm(username, email, password);
+    const clientError = validateRegisterForm(username, email, password, t);
     if (clientError) {
       setErrorMessage(clientError);
       return;
@@ -87,7 +92,7 @@ export default function RegisterLeftSide() {
       await register(username, email, password);
       navigate("/dashboard");
         } catch (err) {
-      const message = getAuthErrorMessage(err);
+      const message = getAuthErrorMessage(err, t);
       if (message.includes("42 OAuth")) {
         navigate("/login", {
           state: {
@@ -105,13 +110,15 @@ export default function RegisterLeftSide() {
   };
   return (
     <section className="auth-panel">
+      <div className="flex justify-end">
+        <LanguageSwitcher />
+      </div>
       <div className="auth-content">
         <h1 className="text-3xl font-normal text-text sm:text-4xl">
-          Create your account.
+          {t("auth.createAccountTitle")}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          Join your team, manage your projects, and connect with your
-          teammates.
+          {t("auth.registerDescription")}
         </p>
 
         <div className="mt-5">
@@ -123,43 +130,43 @@ export default function RegisterLeftSide() {
             <span className="flex h-5 w-5 items-center justify-center rounded-control bg-primary-soft text-xs font-bold text-background">
               42
             </span>
-            Continue with 42
+            {t("auth.continueWith42")}
           </button>
         </div>
 
         <div className="my-5 flex items-center gap-4 text-center font-sans text-[10px] font-semibold uppercase tracking-widest text-muted">
           <hr className="flex-1 border-border" />
-          or sign up with email
+          {t("auth.orSignUpWithEmail")}
           <hr className="flex-1 border-border" />
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {errorMessage && <AuthErrorAlert message={errorMessage} />}
           <label className="auth-label">
-            <span className="mb-1 block">Username</span>
+            <span className="mb-1 block">{t("auth.username")}</span>
             <div className="auth-input-shell">
               <input
                 type="text"
-                placeholder="Choose a username"
+                placeholder={t("auth.usernamePlaceholder")}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
                 minLength={3}
                 maxLength={20}
                 //pattern="[a-zA-Z0-9_-]+"
-                title="3-20 characters: letters, numbers, underscores, hyphens"
+                title={t("auth.usernameTitle")}
                 className="auth-input"
               />
             </div>
           </label>
 
           <label className="auth-label">
-            <span className="mb-1 block">Email address</span>
+            <span className="mb-1 block">{t("auth.email")}</span>
             <div className="auth-input-shell">
               <Mail />
               <input
                 type="email"
-                placeholder="user@domain.com"
+                placeholder={t("auth.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -170,7 +177,7 @@ export default function RegisterLeftSide() {
           </label>
 
           <label className="auth-label">
-            <span className="mb-1 block">Password</span>
+            <span className="mb-1 block">{t("auth.password")}</span>
             <div className="auth-input-shell">
               <Lock />
               <input
@@ -181,7 +188,7 @@ export default function RegisterLeftSide() {
                 required
                 minLength={8}
                 maxLength={64}
-                title="Min 8 chars with upper, lower, and a number or symbol"
+                title={t("auth.passwordTitle")}
                 className="auth-input tracking-widest placeholder:tracking-normal"
               />
               <button
@@ -199,7 +206,7 @@ export default function RegisterLeftSide() {
             disabled={isSubmitting}
             className="auth-button mt-2"
           >
-            {isSubmitting ? "Creating account..." : "Create account"}
+            {isSubmitting ? t("auth.creatingAccount") : t("auth.createAccount")}
             <Arrow />
           </button>
         </form>
@@ -208,17 +215,17 @@ export default function RegisterLeftSide() {
           to="/login"
           className="auth-outline-button mt-4"
         >
-          Already have an account? Log in
+          {t("auth.haveAccount")} <span>{t("auth.login")}</span>
         </Link>
       </div>
 
       <footer className="mt-auto flex items-center justify-center gap-4 pt-4 font-sans text-[11px] text-muted">
         <Link to="/terms" className="hover:text-text-soft">
-          Terms of service
+          {t("auth.termsOfService")}
         </Link>
         <span className="h-1 w-1 rounded-full bg-border" />
         <Link to="/privacy" className="hover:text-text-soft">
-          Privacy Policy
+          {t("auth.privacyPolicy")}
         </Link>
       </footer>
     </section>

@@ -4,6 +4,8 @@ import { Avatar } from './Avatar';
 //import { Badge } from './Badge';
 import { Button } from './Button';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '';
 
@@ -31,13 +33,13 @@ function imageUrl(url: string) {
   return url.startsWith('http') ? url : `${API_BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
 }
 
-function formatDate(value: string) {
+function formatDate(value: string, locale: string, t: TFunction) {
   const minutes = Math.floor((Date.now() - new Date(value).getTime()) / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) return t('dashboard.justNow');
+  if (minutes < 60) return t('dashboard.minutesAgo', { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  if (hours < 24) return t('dashboard.hoursAgo', { count: hours });
+  return new Date(value).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
 }
 
 interface SocialPostCardProps {
@@ -67,6 +69,7 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [shareStatus, setShareStatus] = useState<string | null>(null);
   const { user } = useAuth();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const isPlaceholder = post.id.startsWith('placeholder-');
   const isAuthor = Boolean(user?.id && user.id === post.author.id);
@@ -118,7 +121,7 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
     const title = editTitle.trim();
     const content = editContent.trim();
     if (!title || !content) {
-      setActionError('The title and content cannot be empty.');
+      setActionError(t('social.emptyPost'));
       return;
     }
 
@@ -133,7 +136,7 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
       });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.message || 'Failed to update the post');
+        throw new Error(data?.message || t('social.updateFailed'));
       }
       const updated = await response.json();
       onPostUpdated?.({
@@ -146,7 +149,7 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
       });
       setIsEditing(false);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Failed to update the post');
+      setActionError(error instanceof Error ? error.message : t('social.updateFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -162,11 +165,11 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
       });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.message || 'Failed to delete the post');
+        throw new Error(data?.message || t('social.deleteFailed'));
       }
       onPostDeleted?.(post.id);
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'Failed to delete the post');
+      setActionError(error instanceof Error ? error.message : t('social.deleteFailed'));
       setShowDeleteConfirm(false);
     } finally {
       setIsDeleting(false);
@@ -190,13 +193,13 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
       });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.message || 'Failed to load comments');
+        throw new Error(data?.message || t('social.loadCommentsFailed'));
       }
       const loadedComments: PostComment[] = await response.json();
       setComments(loadedComments);
       setCommentsLoaded(true);
     } catch (error) {
-      setCommentError(error instanceof Error ? error.message : 'Failed to load comments');
+      setCommentError(error instanceof Error ? error.message : t('social.loadCommentsFailed'));
     } finally {
       setCommentsLoading(false);
     }
@@ -206,7 +209,7 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
     event.preventDefault();
     const content = commentDraft.trim();
     if (!content) {
-      setCommentError('Write a comment before posting.');
+      setCommentError(t('social.commentRequired'));
       return;
     }
 
@@ -221,14 +224,14 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
       });
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error(data?.message || 'Failed to post comment');
+        throw new Error(data?.message || t('social.postCommentFailed'));
       }
       const createdComment: PostComment = await response.json();
       setComments((current) => [...current, createdComment]);
       setCommentCount((count) => count + 1);
       setCommentDraft('');
     } catch (error) {
-      setCommentError(error instanceof Error ? error.message : 'Failed to post comment');
+      setCommentError(error instanceof Error ? error.message : t('social.postCommentFailed'));
     } finally {
       setCommentSubmitting(false);
     }
@@ -243,16 +246,16 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
       if (navigator.share) {
         try {
           await navigator.share({ title: post.title, text: post.content, url: url.toString() });
-          setShareStatus('Post shared.');
+          setShareStatus(t('social.postShared'));
           return;
         } catch (error) {
           if (error instanceof DOMException && error.name === 'AbortError') return;
         }
       }
       await navigator.clipboard.writeText(url.toString());
-      setShareStatus('Post link copied.');
+      setShareStatus(t('social.postLinkCopied'));
     } catch {
-      setActionError('Could not share the post or copy its link.');
+      setActionError(t('social.shareFailed'));
     }
   };
 
@@ -266,13 +269,13 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
               <button type="button" className="truncate text-left text-sm font-semibold text-text-strong hover:text-primary-soft" onClick={() => navigate(`/profile/${post.author.id}`)}>{post.author.username}</button>
               {/* <Badge tone="muted">{isPlaceholder ? 'welcome' : post.title.split(' ')[0]}</Badge> */}
             </div>
-            <p className="mt-1 text-xs text-muted">@{post.author.username} <span className="px-1">·</span> {formatDate(post.createdAt)}</p>
+            <p className="mt-1 text-xs text-muted">@{post.author.username} <span className="px-1">·</span> {formatDate(post.createdAt, i18n.resolvedLanguage ?? 'en', t)}</p>
           </div>
         </div>
         {isAuthor && !isPlaceholder && (
           <div className="flex shrink-0 gap-2">
-            <Button type="button" variant="ghost" onClick={startEditing} className="px-2 py-1 text-xs text-muted hover:text-primary-soft">Edit</Button>
-            <Button type="button" variant="ghost" onClick={() => setShowDeleteConfirm(true)} className="px-2 py-1 text-xs text-muted hover:text-red-400">Delete</Button>
+            <Button type="button" variant="ghost" onClick={startEditing} className="px-2 py-1 text-xs text-muted hover:text-primary-soft">{t('social.edit')}</Button>
+            <Button type="button" variant="ghost" onClick={() => setShowDeleteConfirm(true)} className="px-2 py-1 text-xs text-muted hover:text-red-400">{t('social.delete')}</Button>
           </div>
         )}
       </div>
@@ -282,7 +285,7 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
             value={editTitle}
             onChange={(event) => setEditTitle(event.target.value)}
             maxLength={200}
-            aria-label="Post title"
+            aria-label={t('dashboard.postTitle')}
             className="w-full rounded border border-border bg-surface-raised px-3 py-2 text-sm font-semibold text-text-strong focus:border-primary focus:outline-none"
           />
           <textarea
@@ -290,13 +293,13 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
             onChange={(event) => setEditContent(event.target.value)}
             maxLength={10000}
             rows={4}
-            aria-label="Post content"
+            aria-label={t('dashboard.postContent')}
             className="w-full resize-y rounded border border-border bg-surface-raised px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
           />
           {actionError && <p role="alert" className="text-xs text-red-400">{actionError}</p>}
           <div className="flex gap-2">
-            <Button type="button" onClick={() => void savePost()} disabled={isSaving} className="px-3 py-1.5 text-xs">{isSaving ? 'Saving...' : 'Save'}</Button>
-            <Button type="button" variant="ghost" onClick={cancelEditing} disabled={isSaving} className="border border-border px-3 py-1.5 text-xs text-muted">Cancel</Button>
+            <Button type="button" onClick={() => void savePost()} disabled={isSaving} className="px-3 py-1.5 text-xs">{isSaving ? t('social.saving') : t('social.save')}</Button>
+            <Button type="button" variant="ghost" onClick={cancelEditing} disabled={isSaving} className="border border-border px-3 py-1.5 text-xs text-muted">{t('common.cancel')}</Button>
           </div>
         </div>
       ) : (
@@ -304,15 +307,15 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
       )}
       {showDeleteConfirm && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded border border-red-500/30 bg-red-500/5 px-3 py-2">
-          <p className="text-xs text-text">Delete this post permanently?</p>
+          <p className="text-xs text-text">{t('social.deleteConfirm')}</p>
           <div className="flex gap-2">
-            <Button type="button" variant="danger" onClick={() => void deletePost()} disabled={isDeleting} className="px-3 py-1.5 text-xs">{isDeleting ? 'Deleting...' : 'Delete'}</Button>
-            <Button type="button" variant="ghost" onClick={() => { setShowDeleteConfirm(false); setActionError(null); }} disabled={isDeleting} className="border border-border px-3 py-1.5 text-xs text-muted">Cancel</Button>
+            <Button type="button" variant="danger" onClick={() => void deletePost()} disabled={isDeleting} className="px-3 py-1.5 text-xs">{isDeleting ? t('social.deleting') : t('social.delete')}</Button>
+            <Button type="button" variant="ghost" onClick={() => { setShowDeleteConfirm(false); setActionError(null); }} disabled={isDeleting} className="border border-border px-3 py-1.5 text-xs text-muted">{t('common.cancel')}</Button>
           </div>
         </div>
       )}
       {!isEditing && actionError && <p role="alert" className="mt-3 text-xs text-red-400">{actionError}</p>}
-      {post.images.length > 0 && <div className={`post-gallery mt-5 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{post.images.slice(0, 4).map((image) => <img key={image.id} src={imageUrl(image.url)} alt={`Dish shared by ${post.author.username}`} className="aspect-[4/3] w-full rounded object-cover" />)}</div>}
+      {post.images.length > 0 && <div className={`post-gallery mt-5 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{post.images.slice(0, 4).map((image) => <img key={image.id} src={imageUrl(image.url)} alt={t('dashboard.dishSharedBy', { name: post.author.username })} className="aspect-[4/3] w-full rounded object-cover" />)}</div>}
       <div className="post-actions mt-5 flex items-center gap-5 border-t border-border pt-4 text-xs text-muted">
         <Button type="button" variant="ghost" aria-pressed={liked} onClick={handleLike} className={`px-0 py-0 text-xs ${liked ? 'text-primary-soft' : 'text-muted'}`}>
           {liked ? '♥' : '♡'} {likeCount}
@@ -327,13 +330,13 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
         >
           □ {commentCount}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => void sharePost()} disabled={isPlaceholder} className="px-0 py-0 text-xs text-muted">↗ Share</Button>
+        <Button type="button" variant="ghost" onClick={() => void sharePost()} disabled={isPlaceholder} className="px-0 py-0 text-xs text-muted">↗ {t('dashboard.share')}</Button>
       </div>
       {shareStatus && <p role="status" className="mt-2 text-xs text-muted">{shareStatus}</p>}
       {commentsOpen && (
-        <section aria-label={`Comments on ${post.title}`} className="mt-4 border-t border-border pt-4">
+        <section aria-label={t('social.commentsOn', { title: post.title })} className="mt-4 border-t border-border pt-4">
           {commentsLoading ? (
-            <p className="text-sm text-muted">Loading comments...</p>
+            <p className="text-sm text-muted">{t('social.loadingComments')}</p>
           ) : comments.length ? (
             <ul className="space-y-3">
               {comments.map((comment) => (
@@ -350,7 +353,7 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">No comments yet. Start the conversation.</p>
+            <p className="text-sm text-muted">{t('social.noComments')}</p>
           )}
           {commentError && <p role="alert" className="mt-3 text-xs text-red-400">{commentError}</p>}
           <form onSubmit={(event) => void submitComment(event)} className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -359,12 +362,12 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
               onChange={(event) => setCommentDraft(event.target.value)}
               maxLength={2000}
               rows={2}
-              aria-label="Write a comment"
-              placeholder="Write a comment..."
+              aria-label={t('social.writeComment')}
+              placeholder={t('social.writeComment')}
               className="min-w-0 flex-1 resize-y rounded border border-border bg-surface-raised px-3 py-2 text-sm text-text focus:border-primary focus:outline-none"
             />
             <Button type="submit" disabled={commentSubmitting || !commentDraft.trim()} className="self-end px-3 py-2 text-xs">
-              {commentSubmitting ? 'Posting...' : 'Comment'}
+              {commentSubmitting ? t('social.posting') : t('social.comment')}
             </Button>
           </form>
         </section>
