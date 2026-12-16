@@ -98,7 +98,7 @@ export class WebsocketGateway {
 
     this.presenceService.removeClient(client.userId, client);
 
-    this.logger.log('Le client a fermé la page ou perdu la connexion.');
+    this.logger.log('The client has closed the page or lost the connection.');
   }
 
   broadcastToRoom(roomName: string, message: string) {

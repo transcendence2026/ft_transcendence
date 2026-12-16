@@ -18,6 +18,8 @@ The key features are:
 - GDPR-style account export and deletion tools;
 - Prometheus, Grafana, and cAdvisor monitoring with pre-provisioned dashboards;
 - multi-stage Docker Compose deployment with HTTP/HTTPS Nginx edge proxy, PWA support, and automated PostgreSQL backups.
+- Prometheus, Grafana, and cAdvisor monitoring with pre-provisioned dashboards;
+- multi-stage Docker Compose deployment with HTTP/HTTPS Nginx edge proxy, PWA support, and automated PostgreSQL backups.
 
 ## Instructions
 
@@ -27,8 +29,11 @@ The key features are:
 - `make`.
 - OpenSSL for generating the local self-signed TLS certificates.
 - A `.env` file based on `.env.example` (and optionally `monitoring/.env` based on `monitoring/.env.example`).
+- OpenSSL for generating the local self-signed TLS certificates.
+- A `.env` file based on `.env.example` (and optionally `monitoring/.env` based on `monitoring/.env.example`).
 - Optional: NVIDIA Container Toolkit and an NVIDIA Docker runtime for GPU-accelerated Ollama.
 
+Containerized versions used by the project include React 19, Vite 7, Tailwind CSS 4, NestJS 12, TypeScript 5, Prisma 5, PostgreSQL 15, Node.js 22 (`node:22-alpine`), and Nginx (`nginx:alpine`). Use Docker for the evaluated environment to avoid installing every local dependency.
 Containerized versions used by the project include React 19, Vite 7, Tailwind CSS 4, NestJS 12, TypeScript 5, Prisma 5, PostgreSQL 15, Node.js 22 (`node:22-alpine`), and Nginx (`nginx:alpine`). Use Docker for the evaluated environment to avoid installing every local dependency.
 
 ### Configuration
@@ -40,7 +45,9 @@ cp .env.example .env
 ```
 
 At minimum, set unique `JWT_SECRET` and `JWT_REFRESH_SECRET` values and replace development database credentials outside local evaluation. OAuth requires `FORTY_TWO_CLIENT_ID`, `FORTY_TWO_CLIENT_SECRET`, and `FORTY_TWO_REDIRECT_URI`. Frontend build/runtime URLs use `FRONTEND_URL`, `BACKEND_URL`, and `VITE_API_URL`, and optional published ports can be overridden via `HTTPS_PORT` (default `8443`) and `HTTP_PORT` (default `8080`). The AI settings are `AI_PROVIDER_URL`, `AI_MODEL`, `AI_API_KEY` (optional), and `OLLAMA_KEEP_ALIVE`.
+At minimum, set unique `JWT_SECRET` and `JWT_REFRESH_SECRET` values and replace development database credentials outside local evaluation. OAuth requires `FORTY_TWO_CLIENT_ID`, `FORTY_TWO_CLIENT_SECRET`, and `FORTY_TWO_REDIRECT_URI`. Frontend build/runtime URLs use `FRONTEND_URL`, `BACKEND_URL`, and `VITE_API_URL`, and optional published ports can be overridden via `HTTPS_PORT` (default `8443`) and `HTTP_PORT` (default `8080`). The AI settings are `AI_PROVIDER_URL`, `AI_MODEL`, `AI_API_KEY` (optional), and `OLLAMA_KEEP_ALIVE`.
 
+Example AI defaults from `.env.example`:
 Example AI defaults from `.env.example`:
 
 ```text
@@ -50,6 +57,7 @@ AI_API_KEY=
 OLLAMA_KEEP_ALIVE=5m
 ```
 
+Development database defaults are defined in `.env.example` and the Compose files. For monitoring, you can also copy `monitoring/.env.example` to `monitoring/.env` to customize `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` (both default to `admin`). Never commit real secrets or OAuth credentials.
 Development database defaults are defined in `.env.example` and the Compose files. For monitoring, you can also copy `monitoring/.env.example` to `monitoring/.env` to customize `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` (both default to `admin`). Never commit real secrets or OAuth credentials.
 
 ### Run the production-style stack
@@ -64,7 +72,14 @@ The default `docker-compose-prod.yml` stack starts PostgreSQL (`db`), NestJS (`b
 3. waits for the shared Docker network `ft_transcendence_shared` and starts the monitoring stack;
 4. waits for `backend` to report `healthy` (after running `npm run db:push` and `npm run start:prod`);
 5. runs the Prisma seed script (`prisma/seed.ts`).
+The default `docker-compose-prod.yml` stack starts PostgreSQL (`db`), NestJS (`backend`), Nginx (`nginx`), Ollama (`ollama`), automated daily PostgreSQL backups (`backup`), and the monitoring stack (`monitoring/docker-compose.yml`: Prometheus, Grafana, and cAdvisor). Specifically, `make up` executes `app wait-network monitor wait-backend seed`:
+1. generates self-signed TLS certificates in `proxy/certs/` if missing and ensures the external `ft_transcendence_ollama_models` volume exists;
+2. builds and starts the application containers (`docker-compose-prod.yml`, plus `docker-compose-gpu.yml` when an NVIDIA runtime is detected);
+3. waits for the shared Docker network `ft_transcendence_shared` and starts the monitoring stack;
+4. waits for `backend` to report `healthy` (after running `npm run db:push` and `npm run start:prod`);
+5. runs the Prisma seed script (`prisma/seed.ts`).
 
+**Warning:** `make up` (and `make seed`) seeds the database. The seed script clears and recreates demo users, posts, messages, restaurants, dishes, reviews, and related records. Do not run it against data that must be preserved.
 **Warning:** `make up` (and `make seed`) seeds the database. The seed script clears and recreates demo users, posts, messages, restaurants, dishes, reviews, and related records. Do not run it against data that must be preserved.
 
 Default URLs:
@@ -73,7 +88,13 @@ Default URLs:
 - Grafana: `http://localhost:9000`
 - Prometheus: `http://localhost:9090`
 - cAdvisor: `http://localhost:8081`
+- Application over HTTPS: `https://localhost:8443`
+- Application over HTTP (redirects `301` to HTTPS on `8443`): `http://localhost:8080`
+- Grafana: `http://localhost:9000`
+- Prometheus: `http://localhost:9090`
+- cAdvisor: `http://localhost:8081`
 
+The Makefile automatically enables `docker-compose-gpu.yml` when `nvidia-smi` and the Docker `nvidia` runtime are detected. Otherwise Ollama runs on CPU.
 The Makefile automatically enables `docker-compose-gpu.yml` when `nvidia-smi` and the Docker `nvidia` runtime are detected. Otherwise Ollama runs on CPU.
 
 ### Run the development stack
@@ -82,10 +103,10 @@ The Makefile automatically enables `docker-compose-gpu.yml` when `nvidia-smi` an
 make up COMPOSE_FILE=docker-compose-dev.yml
 ```
 
-The development stack sets `target: build` in both `backend/Dockerfile` and `frontend/Dockerfile` so containers stop at the `build` stage, mount local source directories as volumes, and run with live reload without Nginx:
-- Frontend (Vite dev server): `http://localhost:8080` (mapped to container port `5173`)
-- Backend (NestJS watch mode): `http://localhost:3000`
-- PostgreSQL: `localhost:5432`
+The development stack sets `target: build` in both `backend/Dockerfile` and `frontend/Dockerfile` so containers stop at the `build` stage, mount local source directories as volumes, and run with live reload behind the development Nginx:
+- Application (Vite dev server, backend and WebSockets): `https://localhost:8443`
+- HTTP entry point: `http://localhost:8080` (redirects to HTTPS)
+- Backend (NestJS watch mode) and PostgreSQL: private inside Docker
 - Monitoring stack: still started by `make up` and connected to `backend` over `ft_transcendence_shared`.
 
 Pass the same `COMPOSE_FILE=docker-compose-dev.yml` value to Make commands (`ps`, `logs`, `down`, `restart`, `push`, `seed`, `backup`, `restore`, `clean`) when managing the development stack.
@@ -97,9 +118,14 @@ make help
 make build
 make up
 make app
+make help
+make build
+make up
+make app
 make ps
 make logs
 make down
+make restart
 make restart
 make push
 make seed
@@ -109,9 +135,27 @@ make restore BACKUP_FILE=backups/file.sql.gz
 make monitor
 make monitor-down
 make monitor-logs
+make monitor-logs
 make clean
 ```
 
+`make seed` and `make clean` are destructive. `make restore` replaces the database contents. `make clean` stops both application and monitoring stacks and removes their volumes and orphan containers while preserving the external Ollama model volume (`ft_transcendence_ollama_models`) and existing `proxy/certs/` TLS certificates.
+
+### Multi-stage deployment architecture (Backend, Frontend, and Nginx)
+
+Both `backend/Dockerfile` and `frontend/Dockerfile` use Docker multi-stage builds so development/build tools are separated from production runtime images:
+
+- **Frontend + Nginx (`frontend/Dockerfile` + `frontend/nginx.conf`):**
+  - *Stage 1 (`node:22-alpine AS build`):* installs dependencies (`npm ci`) and builds the static React/Vite/PWA bundle into `/app/dist`.
+  - *Stage 2 (`nginx:alpine`):* discards Node.js and source files, copies `/app/dist` into `/usr/share/nginx/html`, and loads `nginx.conf`. In `docker-compose-prod.yml`, Nginx is the **only service publishing public ports** (`8080:80` and `8443:443`), terminating TLS, serving the SPA and `/uploads/` (mounted read-only from the shared `uploads_data` volume), and proxying `/api/` and `/ws/` to `backend:3000` over `proxy-net`.
+- **Backend (`backend/Dockerfile`):**
+  - *Stage 1 (`node:22-alpine AS build`):* installs `openssl`, dependencies (`npm ci`), generates Prisma Client types (`npx prisma generate`), and compiles NestJS TypeScript into `/app/dist` (`npm run build`).
+  - *Stage 2 (`node:22-alpine`):* starts from a clean image without `src/` or `tsconfig*.json`, installs `openssl`, dependencies, and Prisma Client, and copies only `/app/dist` from Stage 1. In `docker-compose-prod.yml`, port `3000` is only `expose`d internally (not published to the host), and the startup command runs `npm run db:push && npm run start:prod`.
+- **Network isolation (`docker-compose-prod.yml`):**
+  - `proxy-net`: connects `nginx` and `backend`.
+  - `backend-net` (`internal: true`): connects `backend`, `db`, and `backup` with no external access.
+  - `ai-net`: connects `backend` and `ollama`.
+  - `shared` (`ft_transcendence_shared`): connects `backend` to the monitoring stack (`prometheus`, `grafana`, `cadvisor`).
 `make seed` and `make clean` are destructive. `make restore` replaces the database contents. `make clean` stops both application and monitoring stacks and removes their volumes and orphan containers while preserving the external Ollama model volume (`ft_transcendence_ollama_models`) and existing `proxy/certs/` TLS certificates.
 
 ### Multi-stage deployment architecture (Backend, Frontend, and Nginx)
@@ -184,7 +228,7 @@ make monitor-down  # Stop and remove monitoring containers
      ```sh
      docker compose -f docker-compose-prod.yml exec backend wget -qO- http://localhost:3000/metrics
      ```
-   - In **development (`docker-compose-dev.yml`)**, port `3000` is published, so you can visit `http://localhost:3000/metrics` directly.
+   - In **development (`docker-compose-dev.yml`)**, `/metrics` is available through the private backend service and can be inspected with `docker compose -f docker-compose-dev.yml exec backend wget -qO- http://localhost:3000/metrics`.
 
 ### How to access cAdvisor
 
@@ -207,6 +251,7 @@ make monitor-down  # Stop and remove monitoring containers
 - [Prometheus documentation](https://prometheus.io/docs/)
 - [Grafana documentation](https://grafana.com/docs/)
 - [cAdvisor documentation](https://github.com/google/cadvisor)
+- [cAdvisor documentation](https://github.com/google/cadvisor)
 - [Docker Compose documentation](https://docs.docker.com/compose/)
 
 ### AI usage
@@ -215,6 +260,7 @@ AI assistants were used during development to:
 - scaffold Nest modules, DTOs, and Prisma relations;
 - draft and refactor React UI layouts and Tailwind styles;
 - debug Docker Compose, authentication, WebSocket, and PWA issues;
+- help document the recommendation engine, benchmark findings, and infrastructure;
 - help document the recommendation engine, benchmark findings, and infrastructure;
 - restructure this README against the project and subject requirements.
 
@@ -225,10 +271,10 @@ The project also implements a menu assistant: `backend/src/ai-chat/` sends catal
 | Login | Role(s) | Responsibilities |
 |---|---|---|
 | `aboussem` | Frontend Developer | Messaging UI, restaurant and dish UI, frontend integration and profile/dashboard work. |
-| `patquesa` | Security Developer | Authentication, JWT/OAuth hardening, 2FA, validation, security headers, and security-related features. |
-| `adruz-to` | Database Developer / Project Manager | Prisma schema and migrations, seed data, gastronomic data, recommendation support, and project coordination. |
+| `patquesa` | Project Manager / Scrum Master / Security Developer | Organizes meetings and planning sessions, tracks progress and blockers, and coordinates communication. Owns authentication, JWT/OAuth hardening, 2FA, validation, security headers, and security-related features. |
+| `adruz-to` | Product Owner / Database Developer | Defines the product vision and feature priorities, maintains the backlog, validates completed work, and communicates project decisions. Owns the Prisma schema, migrations, seed data, gastronomic data, and recommendation support. |
 | `ancanale` | Frontend UI Developer / AI Developer | Frontend surfaces, restaurant/profile UI, AI menu chat and AI tool integration. |
-| `anagarri` | Tech Lead / Containers Developer | Technical direction, Docker/Compose infrastructure, container networking, monitoring integration, and evaluation readiness. |
+| `anagarri` | Technical Lead / Containers Developer | Defines the technical architecture and technology choices, ensures code quality and best practices, and reviews critical changes. Owns Docker/Compose infrastructure, container networking, monitoring integration, and evaluation readiness. |
 
 Roles overlap across the team, and each member is expected to understand the work of the modules listed in their name.
 
@@ -238,7 +284,9 @@ Roles overlap across the team, and each member is expected to understand the wor
 - GitHub Issues and pull requests organize work and expose blockers and review items.
 - Discord and intra communication are used for team coordination and informal meetings.
 - Work is divided by subsystem, but database, API, frontend, container, and security changes are reviewed through shared integration branches.
-- `anagarri` acts as technical lead for architecture and container-sensitive changes.
+- `adruz-to` acts as Product Owner for product vision, feature priorities, backlog, and completed-work validation.
+- `patquesa` acts as Project Manager / Scrum Master for meetings, progress tracking, communication, risks, and blockers.
+- `anagarri` acts as Technical Lead for architecture, technology choices, code quality, and critical reviews.
 
 ## Technical Stack
 
@@ -247,10 +295,13 @@ Roles overlap across the team, and each member is expected to understand the wor
 | Frontend | React 19 + Vite 7 + Tailwind CSS 4 | Component-based UI, fast development, responsive styling, and PWA support. |
 | Backend | NestJS 12 + TypeScript | Clear modules, dependency injection, validation, guards, REST endpoints, and WebSocket integration. |
 | Database | PostgreSQL 15 + Prisma 5 | Relational integrity for social, preference, restaurant, review, and message data, plus a typed Prisma client. |
+| Database | PostgreSQL 15 + Prisma 5 | Relational integrity for social, preference, restaurant, review, and message data, plus a typed Prisma client. |
 | Real-time | Native WebSockets through `@nestjs/websockets` and `ws` | Live chat, presence, and notifications with a stateful gateway. |
 | Authentication | JWT cookies, Passport 42, bcrypt, otplib | Password login, OAuth 2.0, refresh support, role guards, and TOTP 2FA. |
 | AI | Ollama or an OpenAI-compatible API | Local inference is the default; provider configuration keeps credentials on the backend. |
 | Edge | Nginx + local TLS | One public entry point, static SPA serving, API/WebSocket proxying, uploads, and HTTP/HTTPS. |
+| Deployment | Docker Compose (multi-stage) + Make | Reproducible development (`target: build`) and production-style environments with named volumes and private networks. |
+| Monitoring | Prometheus + Grafana + cAdvisor | API metrics (`/metrics`), container telemetry, and pre-provisioned operational dashboards. |
 | Deployment | Docker Compose (multi-stage) + Make | Reproducible development (`target: build`) and production-style environments with named volumes and private networks. |
 | Monitoring | Prometheus + Grafana + cAdvisor | API metrics (`/metrics`), container telemetry, and pre-provisioned operational dashboards. |
 
@@ -276,30 +327,30 @@ Key enums are `Role` (`USER`, `ADMIN`, `MODERATOR`), `Status` (`ONLINE`, `OFFLIN
 
 ## Features List
 
-| Feature | Functionality |
-|---|---|
-| Authentication | Register/login, bcrypt passwords, JWT cookies, refresh, validation, and logout. |
-| 42 OAuth | Passport 42 login and OAuth callback handling. |
-| TOTP 2FA | Generate a QR setup, enable TOTP, and validate login challenges. |
-| Security hardening | Helmet, throttling, validation pipes, JWT algorithm checks, admin/moderator guards, and block rules. |
-| Profiles and avatars | Profile editing, default/removed avatars, privacy, and profile surfaces. |
-| Friends and presence | Friend requests, acceptance/rejection, removal, blocking, online status, and presence updates. |
-| Real-time chat | Live WebSocket conversations, persistent history, archive controls, and blocked-user handling. |
-| Notifications | Persistent notifications and WebSocket delivery for social events. |
-| Restaurants and dishes | Seeded catalog, restaurant details, favorite restaurants, dish cards, and review entry points. |
-| Advanced search | Cuisine/price/rating/text filters, cursor pagination, sorting, escaped parameters, and user search. |
-| Social posts | Create/edit/delete posts, attach images, view feeds, and like posts. |
-| Recommendations | Cosine preference vectors, excluded reviewed dishes, similar-friend matching, and Bayesian cold start. |
-| AI menu assistant | Ollama/OpenAI-compatible chat and menu-tool calls for the restaurant catalog. |
-| GDPR export/delete | Account data export and account deletion flows. |
-| File uploads | Validated avatar and post uploads, file storage, and upload proxying. |
-| PWA | Installable manifest, service worker, offline app shell, and update behavior. |
-| Monitoring | Prometheus metrics, cAdvisor container metrics, and Grafana dashboards. |
-| Docker and HTTPS | Development and production multi-stage Compose stacks, Nginx/TLS, private networks, Ollama, GPU support, and backups. |
+| Feature | Owner(s) | Functionality |
+|---|---|---|
+| Authentication | `patquesa` | Register/login, bcrypt passwords, JWT cookies, refresh, validation, and logout. |
+| 42 OAuth | `patquesa` | Passport 42 login and OAuth callback handling. |
+| TOTP 2FA | `patquesa` | Generate a QR setup, enable TOTP, and validate login challenges. |
+| Security hardening | `patquesa` | Helmet, throttling, validation pipes, JWT algorithm checks, admin/moderator guards, and block rules. |
+| Profiles and avatars | `ancanale`, `patquesa`, `aboussem`, `anagarri` | Profile editing, default/removed avatars, privacy, and profile surfaces. |
+| Friends and presence | team | Friend requests, acceptance/rejection, removal, blocking, online status, and presence updates. |
+| Real-time chat | `aboussem`, `ancanale` | Live WebSocket conversations, persistent history, archive controls, and blocked-user handling. |
+| Notifications | team | Persistent notifications and WebSocket delivery for social events. |
+| Restaurants and dishes | `adruz-to`, `aboussem`, `ancanale` | Seeded catalog, restaurant details, favorite restaurants, dish cards, and review entry points. |
+| Advanced search | `adruz-to`, `ancanale` | Cuisine/price/rating/text filters, cursor pagination, sorting, escaped parameters, and user search. |
+| Social posts | team | Create/edit/delete posts, attach images, view feeds, and like posts. |
+| Recommendations | `adruz-to`, `ancanale`, `aboussem` | Cosine preference vectors, excluded reviewed dishes, similar-friend matching, and Bayesian cold start. |
+| AI menu assistant | `ancanale` | Ollama/OpenAI-compatible chat and menu-tool calls for the restaurant catalog. |
+| GDPR export/delete | `patquesa`, team | Account data export and account deletion flows. |
+| File uploads | team | Validated avatar and post uploads, file storage, and upload proxying. |
+| PWA | `patquesa`, team | Installable manifest, service worker, offline app shell, and update behavior. |
+| Monitoring | `anagarri`, `patquesa` | Prometheus metrics, cAdvisor container metrics, and Grafana dashboards. |
+| Docker and HTTPS | `anagarri` | Development and production multi-stage Compose stacks, Nginx/TLS, private networks, Ollama, GPU support, and backups. |
 
 ## Modules
 
-The implementation claims 14 mandatory points plus 7 bonus points (21 points total).
+The implementation covers 14 mandatory points and additional bonus points.
 
 | Module | Type | Pts | Implementation |
 |---|---|---:|---|

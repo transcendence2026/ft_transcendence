@@ -261,6 +261,7 @@
     "useImageUrl": "Utiliser l'URL d'une image",
     "imageUrl": "URL de l'image",
     "imageUrlPlaceholder": "https://exemple.fr/image.jpg",
+    "invalidImageUrl": "Saisissez une URL d’image HTTP(S) valide.",
     "publishing": "Publication...",
     "publishPost": "Publier",
     "loadingPosts": "Chargement des publications...",
@@ -582,9 +583,6 @@
     "scheduledTime": "Heure prévue :",
     "playVoiceNote": "Lire le message vocal",
     "verifiedChef": "Chef vérifié",
-    "voiceNote": "Message vocal",
-    "attachImage": "Joindre une image",
-    "attachFile": "Joindre un fichier",
     "typeMessage": "Écrivez un message...",
     "sendMessage": "Envoyer le message",
     "send": "Envoyer",
@@ -596,7 +594,6 @@
       "archived": "Conversation archivée",
       "archiveFailed": "Impossible d'archiver la conversation.",
       "restored": "Conversation restaurée",
-      "voiceNotesSoon": "Les messages vocaux seront bientôt disponibles.",
       "confirmDishFailed": "Impossible de confirmer le plat.",
       "submitVoteFailed": "Impossible d'envoyer votre vote."
     }

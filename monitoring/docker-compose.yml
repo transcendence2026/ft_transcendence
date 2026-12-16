@@ -32,6 +32,8 @@ services:
     configs:
       - source: prometheus_cfg
         target: /etc/prometheus/prometheus.yml
+      - source: alert_rules
+        target: /etc/prometheus/alert-rules.yml
     volumes:
     - prometheus_data:/prometheus
     ports:
@@ -57,6 +59,8 @@ configs:
     content: |
         global:
             scrape_interval: 15s
+        rule_files:
+            - /etc/prometheus/alert-rules.yml
         scrape_configs:
             - job_name: 'cadvisor'
               scrape_interval: 5s
@@ -67,7 +71,48 @@ configs:
               static_configs:
                 - targets: ['backend:3000']
               scrape_interval: 5s
+  alert_rules:
+    content: |
+      groups:
+        - name: backend-alerts
+          rules:
+            - alert: BackendDown
+              expr: up{job="backend"} == 0
+              for: 1m
+              labels:
+                severity: critical
+              annotations:
+                summary: "Prometheus cannot scrape the backend"
+                description: "The backend target has been unreachable for more than one minute."
 
+            - alert: HighHttp5xxRate
+              expr: |
+                (
+                  sum(rate(http_requests_total{job="backend", status_code=~"5.."}[5m]))
+                  /
+                  sum(rate(http_requests_total{job="backend"}[5m]))
+                ) > 0.05
+                and
+                sum(rate(http_requests_total{job="backend"}[5m])) > 0.1
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "High HTTP 5xx error rate"
+                description: "More than 5% of backend requests have failed for 5 minutes."
+
+            - alert: HighHttpLatency
+              expr: |
+                histogram_quantile(
+                  0.95,
+                  sum by (le) (rate(http_request_duration_seconds_bucket{job="backend"}[5m]))
+                ) > 1
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "High backend latency"
+                description: "The 95th percentile of HTTP latency is above 1 second."
 networks:
   monitoring-net:
       external: true

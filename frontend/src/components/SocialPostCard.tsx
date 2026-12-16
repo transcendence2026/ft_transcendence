@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { fetchWithLanguage as fetch } from '../api/fetchWithLanguage';
 import type { TFunction } from 'i18next';
+import { Heart, MessageCircle, Share2 } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '';
 
@@ -316,10 +317,10 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
         </div>
       )}
       {!isEditing && actionError && <p role="alert" className="mt-3 text-xs text-red-400">{actionError}</p>}
-      {post.images.length > 0 && <div className={`post-gallery mt-5 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{post.images.slice(0, 4).map((image) => <img key={image.id} src={imageUrl(image.url)} alt={t('dashboard.dishSharedBy', { name: post.author.username })} className="aspect-[4/3] w-full rounded object-cover" />)}</div>}
+      {post.images.length > 0 && <div className={`post-gallery mt-5 grid gap-2 ${post.images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{post.images.slice(0, 4).map((image) => <img key={image.id} src={imageUrl(image.url)} alt={t('dashboard.dishSharedBy', { name: post.author.username })} className="aspect-[4/3] w-1/2 rounded object-cover" />)}</div>}
       <div className="post-actions mt-5 flex items-center gap-5 border-t border-border pt-4 text-xs text-muted">
         <Button type="button" variant="ghost" aria-pressed={liked} onClick={handleLike} className={`px-0 py-0 text-xs ${liked ? 'text-primary-soft' : 'text-muted'}`}>
-          {liked ? '♥' : '♡'} {likeCount}
+          <Heart size={14} aria-hidden="true" className={liked ? "fill-current" : ""} /> {likeCount}
         </Button>
         <Button
           type="button"
@@ -329,9 +330,9 @@ export function SocialPostCard({ post, highlighted = false, onPostUpdated, onPos
           disabled={isPlaceholder}
           className="px-0 py-0 text-xs text-muted"
         >
-          □ {commentCount}
+          <MessageCircle size={14} aria-hidden="true" /> {commentCount}
         </Button>
-        <Button type="button" variant="ghost" onClick={() => void sharePost()} disabled={isPlaceholder} className="px-0 py-0 text-xs text-muted">↗ {t('dashboard.share')}</Button>
+        <Button type="button" variant="ghost" onClick={() => void sharePost()} disabled={isPlaceholder} className="px-0 py-0 text-xs text-muted"><Share2 size={14} aria-hidden="true" /> {t('dashboard.share')}</Button>
       </div>
       {shareStatus && <p role="status" className="mt-2 text-xs text-muted">{shareStatus}</p>}
       {commentsOpen && (

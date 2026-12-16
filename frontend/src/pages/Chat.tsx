@@ -1,14 +1,11 @@
-import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Archive,
   ArrowLeft,
   BadgeCheck,
-  Image,
   Info,
   MessageCircle,
-  Mic,
-  Paperclip,
   Play,
   Plus,
   Search,
@@ -257,8 +254,6 @@ export default function EpicureSalonWorkspace() {
   const [newChatQuery, setNewChatQuery] = useState("");
   const [showThreadInfo, setShowThreadInfo] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const imageInputRef = useRef<HTMLInputElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
@@ -766,17 +761,6 @@ const handleSelectUser = async (selected: UserResult) => {
     } finally {
       setIsArchiving(false);
     }
-  };
-
-  const handleAttachment = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    setDraft((current) => `${current}${current ? " " : ""}[File: ${file.name}]`);
-    event.target.value = "";
-  };
-
-  const handleVoiceNote = () => {
-    setNotice("chat.notices.voiceNotesSoon");
   };
 
   const handleConfirmDish = async (dishId: string) => {
@@ -1497,45 +1481,7 @@ const handleSelectUser = async (selected: UserResult) => {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          aria-label={t("chat.voiceNote")}
-                          onClick={handleVoiceNote}
-                          className="hover:opacity-80"
-                        >
-                          <Mic aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={t("chat.attachImage")}
-                          onClick={() => imageInputRef.current?.click()}
-                          className="hover:opacity-80"
-                        >
-                          <Image aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={t("chat.attachFile")}
-                          onClick={() => fileInputRef.current?.click()}
-                          className="hover:opacity-80"
-                        >
-                          <Paperclip aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
-                        </button>
-                      </div>
                     </div>
-                    <input
-                      ref={imageInputRef}
-                      type="file"
-                      className="hidden"
-                      onChange={handleAttachment}
-                    />
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      className="hidden"
-                      onChange={handleAttachment}
-                    />
 
                     <textarea
                       rows={2}
