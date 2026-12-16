@@ -14,6 +14,7 @@ import { useWebSocket } from "@/context/WebSocketContext";
 import AppLayout, { SidebarAccount } from "../components/AppLayout";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { Heart, MessageCircle, Share2 } from "lucide-react";
 
 const AiChatWidget = lazy(() =>
   import("../components/AiChatWidget").then((module) => ({
@@ -149,13 +150,20 @@ export function PostCard({ post }: { post: FeedPost }) {
           onClick={() => setLiked((value) => !value)}
           className={`px-0 py-0 text-xs ${liked ? "text-[#ffb4a1]" : "text-[#a88a83]"}`}
         >
-          {liked ? "♥" : "♡"} {liked ? 1 : 0}
+          <Heart
+            size={14}
+            aria-hidden="true"
+            className={liked ? "fill-current" : ""}
+          />
+          {liked ? 1 : 0}
         </Button>
         <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-[#a88a83]">
-          □ 0
+          <MessageCircle size={14} aria-hidden="true" />
+          0
         </Button>
         <Button type="button" variant="ghost" className="px-0 py-0 text-xs text-[#a88a83]">
-          ↗ {t("dashboard.share")}
+          <Share2 size={14} aria-hidden="true" />
+          {t("dashboard.share")}
         </Button>
       </div>
     </article>

@@ -268,19 +268,6 @@ export default function AppLayout({
               <LanguageSwitcher />
               <button
                 type="button"
-                aria-label={t("notifications.savedItems")}
-                aria-pressed={isSaved}
-                onClick={onToggleSaved ?? (() => navigate("/dashboard"))}
-                className="flex size-9 items-center justify-center hover:bg-white/5"
-              >
-                <Bookmark
-                  aria-hidden="true"
-                  className={`h-4 w-4 ${isSaved ? "fill-[#fabc4d] text-[#fabc4d]" : ""}`}
-                  strokeWidth={1.5}
-                />
-              </button>
-              <button
-                type="button"
                 onClick={() => setIsNotificationOpen((current) => !current)}
                 aria-label={t("navigation.notifications")}
                 aria-expanded={isNotificationOpen}
