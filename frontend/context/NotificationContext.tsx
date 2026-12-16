@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import type { TFunction } from 'i18next';
 import { useWebSocket } from "./WebSocketContext";
 
 type NotificationSender = {
@@ -28,84 +29,66 @@ type NotificationType = {
   event?: string;
 }
 
-const NOTIFICATION_LABELS: Record<string, string> = {
-  friend_request: 'Friend request',
-  friend_accepted: 'Friend request accepted',
-  friend_rejected: 'Friend request declined',
-  friend_request_cancelled: 'Friend request cancelled',
-  friend_removed: 'Friend removed',
-  message: 'Message',
-  like: 'Post like',
-  comment: 'Post comment',
-  mention: 'Mention',
-  post_created: 'New post',
-  post_updated: 'Post updated',
-  post_deleted: 'Post deleted',
-  review_created: 'New review',
-  review_updated: 'Review updated',
-  review_deleted: 'Review deleted',
+const NOTIFICATION_MESSAGE_KEYS: Record<string, string> = {
+  friend_request: 'friendRequest',
+  friend_accepted: 'friendAccepted',
+  friend_rejected: 'friendRejected',
+  friend_request_cancelled: 'friendRequestCancelled',
+  friend_removed: 'friendRemoved',
+  message: 'message',
+  like: 'like',
+  comment: 'comment',
+  mention: 'mention',
+  post_created: 'postCreated',
+  post_updated: 'postUpdated',
+  post_deleted: 'postDeleted',
 };
 
 const POST_TYPES = new Set(['like', 'mention', 'comment', 'post_created', 'post_updated']);
 
-const REVIEW_DETAIL: Record<string, { prefix: string; verb: string }> = {
-  review_created: { prefix: 'Your friend reviewed ', verb: 'reviewed' },
-  review_updated: { prefix: 'Your friend updated their review of ', verb: 'updated their review of' },
-  review_deleted: { prefix: 'Your friend deleted their review of ', verb: 'deleted their review of' },
+const REVIEW_MESSAGE_KEYS: Record<string, string> = {
+  review_created: 'reviewCreated',
+  review_updated: 'reviewUpdated',
+  review_deleted: 'reviewDeleted',
+};
+
+const REVIEW_PREFIXES: Record<string, string> = {
+  review_created: 'Your friend reviewed ',
+  review_updated: 'Your friend updated their review of ',
+  review_deleted: 'Your friend deleted their review of ',
 };
 
 export function getNotificationMessage(
   notification: Pick<NotificationType, 'type' | 'message' | 'sender'>,
+  t: TFunction,
 ): string {
   const name = notification.sender?.username ?? 'Someone';
-  switch (notification.type) {
-    case 'friend_request':
-      return `${name} sent you a friend request.`;
-    case 'friend_accepted':
-      return `${name} accepted your friend request.`;
-    case 'friend_rejected':
-      return `${name} declined your friend request.`;
-    case 'friend_request_cancelled':
-      return `${name} cancelled their friend request.`;
-    case 'friend_removed':
-      return `${name} removed you from their friends.`;
-    case 'message':
-      return `${name} sent you a message.`;
-    case 'like':
-      return `${name} liked your post.`;
-    case 'comment':
-      return `${name} commented on your post.`;
-    case 'mention':
-      return `${name} mentioned you in a post.`;
-    case 'post_created':
-      return `${name} published a new post.`;
-    case 'post_updated':
-      return `${name} updated a post.`;
-    case 'post_deleted':
-      return `${name} deleted a post.`;
-    case 'review_created':
-    case 'review_updated':
-    case 'review_deleted': {
-      const detail = REVIEW_DETAIL[notification.type];
-      if (notification.message.startsWith(detail.prefix)) {
-        return `${name} ${detail.verb} ${notification.message.slice(detail.prefix.length)}`;
-      }
-      return notification.message;
-    }
-    default:
-      return notification.message;
+  const messageKey = NOTIFICATION_MESSAGE_KEYS[notification.type];
+  if (messageKey) {
+    return t(`notifications.messages.${messageKey}`, { name });
   }
+
+  const reviewMessageKey = REVIEW_MESSAGE_KEYS[notification.type];
+  if (reviewMessageKey) {
+    const prefix = REVIEW_PREFIXES[notification.type];
+    const restaurant = notification.message.startsWith(prefix)
+      ? notification.message.slice(prefix.length)
+      : notification.message;
+    return t(`notifications.messages.${reviewMessageKey}`, { name, restaurant });
+  }
+
+  return notification.message;
 }
 
-export function getNotificationTypeLabel(type: string): string {
-  return NOTIFICATION_LABELS[type] ?? type.replaceAll('_', ' ');
+export function getNotificationTypeLabel(type: string, t: TFunction): string {
+  return t(`notifications.types.${type}`, { defaultValue: type.replaceAll('_', ' ') });
 }
 
-export function getNotificationActionLabel(type: string): string {
-  if (type === 'message') return 'View conversation';
-  if (type.startsWith('review_')) return 'View restaurant';
-  if (POST_TYPES.has(type)) return 'View post';
-  return 'View profile';
+export function getNotificationActionLabel(type: string, t: TFunction): string {
+  if (type === 'message') return t('notifications.viewConversation');
+  if (type.startsWith('review_')) return t('notifications.viewRestaurant');
+  if (POST_TYPES.has(type)) return t('notifications.viewPost');
+  return t('notifications.viewProfile');
 }
 
 export function navigateToNotification(

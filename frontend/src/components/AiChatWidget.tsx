@@ -1,5 +1,8 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { Bot, LoaderCircle, MessageCircle, Send, Sparkles, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { fetchWithLanguage as fetch } from "../api/fetchWithLanguage";
+import type { TFunction } from "i18next";
 
 type ChatRole = "user" | "assistant";
 
@@ -17,10 +20,10 @@ interface AiChatRequest {
   showPlanning: boolean;
 }
 
-const suggestedQuestions = [
-  "What is the cheapest dish?",
-  "Which dishes are rated highest?",
-  "What is the most popular dish?",
+const suggestedQuestionKeys = [
+  "ai.suggestions.cheapestDish",
+  "ai.suggestions.highestRated",
+  "ai.suggestions.mostPopular",
 ];
 
 const CHAT_REQUEST_TIMEOUT_MS = 300_000;
@@ -35,7 +38,7 @@ function isAiChatResponse(value: unknown): value is { reply: string } {
   );
 }
 
-async function postAiChat(request: AiChatRequest): Promise<Response> {
+async function postAiChat(request: AiChatRequest, t: TFunction): Promise<Response> {
   const options: RequestInit = {
     method: "POST",
     credentials: "include",
@@ -51,22 +54,23 @@ async function postAiChat(request: AiChatRequest): Promise<Response> {
     credentials: "include",
   });
   if (refreshResponse.status === 401) {
-    throw new Error("Your session has expired. Please sign in again.");
+    throw new Error(t("ai.errors.sessionExpired"));
   }
   if (!refreshResponse.ok) {
     throw new Error(
-      `Could not refresh your session (HTTP ${refreshResponse.status}).`,
+      t("ai.errors.refreshFailed", { status: refreshResponse.status }),
     );
   }
 
   response = await fetch("/api/ai/chat", options);
   if (response.status === 401) {
-    throw new Error("Your session has expired. Please sign in again.");
+    throw new Error(t("ai.errors.sessionExpired"));
   }
   return response;
 }
 
 export function AiChatWidget() {
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -110,17 +114,17 @@ export function AiChatWidget() {
         })),
         showPlanning,
       };
-      const response = await postAiChat(request);
+      const response = await postAiChat(request, t);
       if (!response.ok) {
         if (response.status === 504) {
-          throw new Error("The AI assistant took too long to respond. Please try again.");
+          throw new Error(t("ai.errors.timeout"));
         }
-        throw new Error(`The AI service responded with status ${response.status}.`);
+        throw new Error(t("ai.errors.serviceStatus", { status: response.status }));
       }
 
       const result: unknown = await response.json();
       if (!isAiChatResponse(result) || !result.reply.trim()) {
-        throw new Error("The AI service response was not in the expected format.");
+        throw new Error(t("ai.errors.invalidResponse"));
       }
 
       setMessages((current) => [
@@ -133,12 +137,12 @@ export function AiChatWidget() {
       ]);
     } catch (sendError) {
       if (sendError instanceof Error && sendError.name === "TimeoutError") {
-        setError("The AI assistant took too long to respond. Please try again.");
+        setError(t("ai.errors.timeout"));
       } else {
         setError(
           sendError instanceof Error
             ? sendError.message
-            : "Could not connect to the AI assistant.",
+            : t("ai.errors.connection"),
         );
       }
     } finally {
@@ -156,7 +160,7 @@ export function AiChatWidget() {
       {isOpen && (
         <section
           role="dialog"
-          aria-label="Culinary assistant"
+          aria-label={t("ai.title")}
           className="flex h-[min(560px,calc(100dvh-7rem))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden border border-white/10 bg-[#171615] shadow-2xl shadow-black/50"
         >
           <header className="flex items-center justify-between border-b border-white/10 bg-[#211f1e] px-4 py-3">
@@ -165,15 +169,15 @@ export function AiChatWidget() {
                 <Bot aria-hidden="true" className="size-5" strokeWidth={1.5} />
               </span>
               <div>
-                <h2 className="text-sm font-semibold text-[#e6e1df]">Culinary assistant</h2>
+                <h2 className="text-sm font-semibold text-[#e6e1df]">{t("ai.title")}</h2>
                 <p className="text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                  Ask about dishes and ratings
+                  {t("ai.subtitle")}
                 </p>
               </div>
             </div>
             <button
               type="button"
-              aria-label="Close chat"
+              aria-label={t("ai.close")}
               onClick={() => setIsOpen(false)}
               className="flex size-8 items-center justify-center text-[#a88a83] transition-colors hover:text-[#e6e1df]"
             >
@@ -189,21 +193,21 @@ export function AiChatWidget() {
               <div className="flex h-full flex-col justify-center">
                 <div className="mb-4 text-center">
                   <Sparkles aria-hidden="true" className="mx-auto mb-2 size-6 text-[#fabc4d]" />
-                  <p className="text-sm text-[#e6e1df]">What would you like to discover?</p>
+                  <p className="text-sm text-[#e6e1df]">{t("ai.emptyTitle")}</p>
                   <p className="mt-1 text-xs leading-relaxed text-[#a88a83]">
-                    Ask about dishes in the database.
+                    {t("ai.emptyDescription")}
                   </p>
                 </div>
                 <div className="space-y-2">
-                  {suggestedQuestions.map((question) => (
+                  {suggestedQuestionKeys.map((questionKey) => (
                     <button
-                      key={question}
+                      key={questionKey}
                       type="button"
                       disabled={isSending}
-                      onClick={() => void sendMessage(question)}
+                      onClick={() => void sendMessage(t(questionKey))}
                       className="w-full border border-white/10 bg-[#211f1e] px-3 py-2 text-left text-xs text-[#e6e1df] transition-colors hover:border-[#fabc4d]/40 hover:text-[#fabc4d] disabled:opacity-50"
                     >
-                      {question}
+                      {t(questionKey)}
                     </button>
                   ))}
                 </div>
@@ -229,7 +233,7 @@ export function AiChatWidget() {
             {isSending && (
               <div className="flex items-center gap-2 text-xs text-[#a88a83]">
                 <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-                Preparing a response...
+                {t("ai.preparing")}
               </div>
             )}
             {error && (
@@ -248,10 +252,10 @@ export function AiChatWidget() {
                 onChange={(event) => setShowPlanning(event.target.checked)}
                 className="accent-[#fabc4d]"
               />
-              Show planning text
+              {t("ai.showPlanning")}
             </label>
             <label htmlFor="ai-chat-message" className="sr-only">
-              Enter your question
+              {t("ai.enterQuestion")}
             </label>
             <div className="flex items-end gap-2 border border-white/10 bg-[#0f0e0d] p-2 focus-within:border-[#fabc4d]/50">
               <textarea
@@ -267,12 +271,12 @@ export function AiChatWidget() {
                     event.currentTarget.form?.requestSubmit();
                   }
                 }}
-                placeholder="Ask something about the menu..."
+                placeholder={t("ai.placeholder")}
                 className="max-h-24 min-h-8 flex-1 resize-y bg-transparent px-1 py-1 text-sm text-[#e6e1df] outline-none placeholder:text-[#756762]"
               />
               <button
                 type="submit"
-                aria-label="Send question"
+                aria-label={t("ai.sendQuestion")}
                 disabled={isSending || !draft.trim()}
                 className="flex size-8 shrink-0 items-center justify-center bg-[#fabc4d] text-[#211f1e] transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
               >
@@ -280,7 +284,7 @@ export function AiChatWidget() {
               </button>
             </div>
             <p className="mt-2 text-[10px] text-[#756762]">
-              Enter to send · Shift+Enter for a new line
+              {t("ai.keyboardHint")}
             </p>
           </form>
         </section>
@@ -288,7 +292,7 @@ export function AiChatWidget() {
 
       <button
         type="button"
-        aria-label={isOpen ? "Close culinary assistant" : "Open culinary assistant"}
+        aria-label={t(isOpen ? "ai.close" : "ai.open")}
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
         className="flex size-14 items-center justify-center rounded-full border border-[#fabc4d]/50 bg-[#fabc4d] text-[#211f1e] shadow-lg shadow-black/40 transition-transform hover:scale-105"

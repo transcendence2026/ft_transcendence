@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { Button } from './Button';
+import { useTranslation } from 'react-i18next';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '';
 
 export const RgpdSettings: React.FC = () => {
+  const { t } = useTranslation();
   const [isExporting, setIsExporting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -33,9 +35,9 @@ export const RgpdSettings: React.FC = () => {
       link.remove();
       window.URL.revokeObjectURL(downloadUrl);
 
-      setMessage('Data export downloaded successfully.');
+      setMessage(t('privacySettings.exportSuccess'));
     } catch {
-      setError('Could not export your data. Please try again.');
+      setError(t('privacySettings.exportError'));
     } finally {
       setIsExporting(false);
     }
@@ -54,7 +56,7 @@ export const RgpdSettings: React.FC = () => {
 
       window.location.href = '/login';
     } catch {
-      setError('Could not delete account. Please try again.');
+      setError(t('privacySettings.deleteError'));
       setIsDeleting(false);
       setShowModal(false);
     }
@@ -67,22 +69,22 @@ export const RgpdSettings: React.FC = () => {
 
       {/* Data portability and access */}
       <section className="rounded-control border border-border bg-surface p-6">
-        <h3 className="font-serif text-xl text-text">Data Portability</h3>
+        <h3 className="font-serif text-xl text-text">{t('privacySettings.portability')}</h3>
         <p className="mt-2 text-sm text-muted">
-          Download a complete JSON file containing your profile info, dish reviews, favorite restaurants, and social activity stored in TasteSync.
+          {t('privacySettings.portabilityDescription')}
         </p>
         <div className="mt-5">
           <Button type="button" onClick={() => void handleExportData()} disabled={isExporting}>
-            {isExporting ? 'Generating file...' : 'Export my data (.json)'}
+            {isExporting ? t('privacySettings.generating') : t('privacySettings.exportData')}
           </Button>
         </div>
       </section>
 
       {/* Account deletion */}
       <section className="rounded-control border border-red-900/40 bg-surface p-6">
-        <h3 className="font-serif text-xl text-red-400">Danger Zone: Delete Account</h3>
+        <h3 className="font-serif text-xl text-red-400">{t('privacySettings.dangerZone')}</h3>
         <p className="mt-2 text-sm text-muted">
-          Permanently delete your account and all associated personal data according to GDPR. This action cannot be undone.
+          {t('privacySettings.deleteDescription')}
         </p>
         <div className="mt-5">
           <Button
@@ -91,7 +93,7 @@ export const RgpdSettings: React.FC = () => {
             className="border border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
             onClick={() => setShowModal(true)}
           >
-            Delete account permanently
+            {t('privacySettings.deletePermanently')}
           </Button>
         </div>
       </section>
@@ -100,13 +102,13 @@ export const RgpdSettings: React.FC = () => {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-control border border-border bg-surface p-6 shadow-xl">
-            <h4 className="font-serif text-xl text-red-400">Delete Account?</h4>
+            <h4 className="font-serif text-xl text-red-400">{t('privacySettings.confirmDelete')}</h4>
             <p className="mt-3 text-sm text-text-soft leading-relaxed">
-              Are you sure? This will permanently delete your user profile, friendships, posts, and ratings. Your session will end immediately.
+              {t('privacySettings.confirmDeleteDescription')}
             </p>
             <div className="mt-6 flex justify-end gap-3">
               <Button type="button" variant="ghost" onClick={() => setShowModal(false)} disabled={isDeleting}>
-                Cancel
+                {t('common.cancel')}
               </Button>
               <Button
                 type="button"
@@ -114,7 +116,7 @@ export const RgpdSettings: React.FC = () => {
                 onClick={() => void handleDeleteAccount()}
                 disabled={isDeleting}
               >
-                {isDeleting ? 'Deleting...' : 'Yes, delete everything'}
+                {isDeleting ? t('privacySettings.deleting') : t('privacySettings.deleteEverything')}
               </Button>
             </div>
           </div>
