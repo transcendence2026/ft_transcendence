@@ -1,5 +1,6 @@
 import { useUserSearch } from "../hooks/useUserSearch";
 import type { UserResult } from "../api/explore";
+import { useTranslation } from "react-i18next";
 
 export function NewChatUserList({
 	query,
@@ -8,23 +9,24 @@ export function NewChatUserList({
 	query: string;
 	onSelect: (user: UserResult) => void;
 }) {
+	const { t } = useTranslation();
 	const { results, loading, loadingMore, error, hasMore, loadMore, retry } =
 		useUserSearch(query);
 
 	return (
 		<div className="mt-3 max-h-52 overflow-y-auto">
 			{loading && results.length === 0 ? (
-				<p className="px-2 py-4 text-center text-[12px] text-[#a88a83]">Searching...</p>
+				<p className="px-2 py-4 text-center text-[12px] text-[#a88a83]">{t('search.searching')}</p>
 			) : error ? (
 				<div className="px-2 py-4 text-center text-[12px] text-[#a88a83]">
 					<p>{error}</p>
 					<button type="button" onClick={retry} className="mt-1 text-[#fabc4d] underline">
-						Try again
+						{t('search.tryAgain')}
 					</button>
 				</div>
 			) : results.length === 0 ? (
 				<p className="px-2 py-4 text-center text-[12px] leading-relaxed text-[#a88a83]">
-					No users were found.
+					{t('search.noUsersFound')}
 				</p>
 			) : (
 				<>
@@ -43,7 +45,7 @@ export function NewChatUserList({
 									@{user.username}
 								</span>
 								<span className="block text-[10px] tracking-[0.8px] text-[#a88a83] uppercase">
-									{user.friendshipStatus === "ACCEPTED" ? "Friend" : "User"}
+									{t(user.friendshipStatus === "ACCEPTED" ? "users.friend" : "users.user")}
 								</span>
 							</span>
 						</button>
@@ -55,7 +57,7 @@ export function NewChatUserList({
 							onClick={() => void loadMore()}
 							className="w-full px-2 py-2 text-center text-[11px] text-[#fabc4d] hover:underline disabled:opacity-50"
 						>
-							{loadingMore ? "Loading..." : "Load more"}
+							{loadingMore ? t('search.loading') : t('search.loadMore')}
 						</button>
 					)}
 				</>

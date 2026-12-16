@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Badge } from "./Badge";
 import { CUISINE_LABELS } from "../api/explore";
+import { useTranslation } from "react-i18next";
 
 export type RestaurantCardData = {
 	id: string;
@@ -12,8 +13,9 @@ export type RestaurantCardData = {
 };
 
 export function RestaurantCard({ restaurant }: { restaurant: RestaurantCardData }) {
+	const { t } = useTranslation();
 	const { id, name, cuisine, priceRange, avgRating, reviewCount } = restaurant;
-	const cuisineLabel = CUISINE_LABELS[cuisine] ?? cuisine;
+	const cuisineLabel = t(`cuisines.${cuisine}`, { defaultValue: CUISINE_LABELS[cuisine] ?? cuisine });
 	const priceLabel = "€".repeat(Math.max(1, Math.min(priceRange, 4)));
 	const hasRating = avgRating !== undefined;
 
@@ -34,7 +36,7 @@ export function RestaurantCard({ restaurant }: { restaurant: RestaurantCardData 
 					</h3>
 				</div>
 				<span
-					aria-label={`Price range ${priceRange} out of 4`}
+					aria-label={t("restaurant.priceRange", { count: priceRange })}
 					className="shrink-0 border border-[#fabc4d]/20 bg-[#141312] px-2 py-1 text-[12px] tracking-[1px] text-[#fabc4d]"
 				>
 					{priceLabel}
@@ -44,20 +46,20 @@ export function RestaurantCard({ restaurant }: { restaurant: RestaurantCardData 
 			<div className="mt-5 flex items-center justify-between gap-3 border-t border-white/5 pt-3">
 				{hasRating ? (
 					avgRating === null ? (
-						<Badge tone="muted">No reviews</Badge>
+						<Badge tone="muted">{t("restaurant.noReviews")}</Badge>
 					) : (
 						<div className="flex min-w-0 items-baseline gap-2">
 							<span className="text-[14px] text-[#fabc4d]">★ {avgRating.toFixed(1)}</span>
 							<span className="truncate text-[11px] text-[#a88a83]">
-								{reviewCount ?? 0} {(reviewCount ?? 0) === 1 ? "review" : "reviews"}
+								{reviewCount ?? 0} {t((reviewCount ?? 0) === 1 ? "restaurant.reviewCountOne" : "restaurant.reviewCountOther", { count: reviewCount ?? 0 })}
 							</span>
 						</div>
 					)
 				) : (
-					<span className="text-[11px] text-[#a88a83]">Saved place</span>
+					<span className="text-[11px] text-[#a88a83]">{t("restaurant.savedPlace")}</span>
 				)}
 				<span className="shrink-0 text-[10px] tracking-[1px] text-[#a88a83] uppercase transition-colors group-hover:text-[#fabc4d]">
-					View →
+					{t("restaurant.view")} →
 				</span>
 			</div>
 		</article>

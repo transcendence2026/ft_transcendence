@@ -17,6 +17,7 @@ import { TwoFactorSettings } from '../components/TwoFactorSettings';
 import AppLayout from '../components/AppLayout';
 import { GastronomicPreferences } from '../components/GastronomicPreferences';
 import { CUISINE_LABELS } from '../api/explore';
+import { useTranslation } from 'react-i18next';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL !== undefined
   ? import.meta.env.VITE_API_URL
@@ -139,6 +140,7 @@ function getFriendshipUpdate(
 }
 
 function ProfileContent() {
+  const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const { user, loading: authLoading, refreshUser } = useAuth();
   const { messages } = useWebSocket();
@@ -255,7 +257,7 @@ function ProfileContent() {
     }).catch((loadError) => {
       if (active) {
         console.error('Could not load profile:', loadError);
-        setError('We could not load this profile.');
+        setError(t('profile.loadError'));
       }
     });
 
@@ -272,7 +274,7 @@ function ProfileContent() {
     setProfilePostsLoading(true);
     void axios.get<SocialPostsResponse>(`${API_BASE_URL}/api/social/feed?authorId=${profileId}&limit=8`)
       .then(({ data }) => { setProfilePosts(data.items); setProfilePostsCursor(data.nextCursor); setProfilePostsHasMore(data.hasMore); })
-      .catch(() => setError('We could not load this user\'s posts.'))
+      .catch(() => setError(t('profile.postsLoadError')))
       .finally(() => setProfilePostsLoading(false));
   }, [activeTab, profileId, isLockedPrivateProfile]);
 
@@ -285,7 +287,7 @@ function ProfileContent() {
         setLikedPostsCursor(data.nextCursor);
         setLikedPostsHasMore(data.hasMore);
       })
-      .catch(() => setError('We could not load your liked posts.'))
+      .catch(() => setError(t('profile.likedPostsLoadError')))
       .finally(() => setLikedPostsLoading(false));
   }, [activeTab, isOwnProfile, profileId]);
 
@@ -303,7 +305,7 @@ function ProfileContent() {
           setLikedPostsCursor(data.nextCursor);
           setLikedPostsHasMore(data.hasMore);
         })
-        .catch(() => setError('More liked posts could not be loaded.'))
+        .catch(() => setError(t('profile.moreLikedPostsLoadError')))
         .finally(() => setLikedPostsLoading(false));
     }, { rootMargin: '320px' });
     observer.observe(sentinel);
@@ -318,7 +320,7 @@ function ProfileContent() {
       setProfilePostsLoading(true);
       void axios.get<SocialPostsResponse>(`${API_BASE_URL}/api/social/feed?authorId=${profileId}&limit=8&cursor=${encodeURIComponent(profilePostsCursor)}`)
         .then(({ data }) => { setProfilePosts((current) => [...current, ...data.items]); setProfilePostsCursor(data.nextCursor); setProfilePostsHasMore(data.hasMore); })
-        .catch(() => setError('More posts could not be loaded.'))
+        .catch(() => setError(t('profile.morePostsLoadError')))
         .finally(() => setProfilePostsLoading(false));
     }, { rootMargin: '320px' });
     observer.observe(sentinel);
@@ -343,17 +345,17 @@ function ProfileContent() {
           setAvatarPreview(null);
           setIsAvatarDropzoneVisible(false);
         } catch {
-          setError('Profile was saved, but the avatar could not be uploaded. Please try again.');
+          setError(t('profile.avatarUploadAfterSaveError'));
           return;
         }
       }
 
       setIsEditing(false);
-      setMessage(pendingAvatar ? 'Profile and avatar updated.' : 'Profile updated.');
+      setMessage(t(pendingAvatar ? 'profile.profileAndAvatarUpdated' : 'profile.profileUpdated'));
     } catch (saveError) {
       setError(axios.isAxiosError(saveError)
-        ? saveError.response?.data?.message ?? 'Profile could not be updated.'
-        : 'Profile could not be updated.');
+        ? saveError.response?.data?.message ?? t('profile.profileUpdateError')
+        : t('profile.profileUpdateError'));
     } finally {
       setIsSavingProfile(false);
     }
@@ -381,7 +383,7 @@ function ProfileContent() {
         await refreshUser();
         setAvatarPreview(null);
         setIsAvatarDropzoneVisible(false);
-        setMessage('Avatar removed.');
+        setMessage(t('profile.avatarRemoved'));
         setError(null);
         } catch (deleteError) {
             const responseMessage = axios.isAxiosError(deleteError)
@@ -389,7 +391,7 @@ function ProfileContent() {
               : undefined;
             setError(typeof responseMessage === 'string'
               ? responseMessage
-              : 'Avatar could not be removed.');
+              : t('profile.avatarRemoveError'));
         }
     };
 
@@ -397,7 +399,7 @@ function ProfileContent() {
     if (!profileId) return;
     await axios.post(`${API_BASE_URL}/api/friends/requests/${profileId}`);
     setFriendship({ status: 'OUTGOING_PENDING', requestId: null });
-    setMessage('Friend request sent.');
+    setMessage(t('profile.friendRequestSent'));
   };
 
   const respondToFriendRequest = async (action: 'accept' | 'reject', requestId = friendship?.requestId) => {
@@ -409,11 +411,11 @@ function ProfileContent() {
   const cancelFriendRequest = async (requestId: string) => {
     await axios.delete(`${API_BASE_URL}/api/friends/requests/${requestId}`);
     setOutgoingRequests((current) => current.filter((request) => request.id !== requestId));
-    setMessage('Friend request cancelled.');
+    setMessage(t('profile.friendRequestCancelled'));
   };
 
   const removeFriend = async (friend: FriendSummary) => {
-    if (!window.confirm(`Remove ${friend.username} from your friends?`)) return;
+    if (!window.confirm(t('profile.confirmRemoveFriend', { username: friend.username }))) return;
 
     setRemovingFriendId(friend.id);
     setError(null);
@@ -421,9 +423,9 @@ function ProfileContent() {
     try {
       await axios.delete(`${API_BASE_URL}/api/friends/${friend.id}`);
       setFriends((current) => current.filter((item) => item.id !== friend.id));
-      setMessage(`${friend.username} was removed from your friends.`);
+      setMessage(t('profile.friendRemoved', { username: friend.username }));
     } catch {
-      setError('Could not remove this friend. Please try again.');
+      setError(t('profile.removeFriendError'));
     } finally {
       setRemovingFriendId(null);
     }
@@ -442,9 +444,9 @@ function ProfileContent() {
       link.remove();
       URL.revokeObjectURL(url);
       setError(null);
-      setMessage('Your gastronomic journal is ready.');
+      setMessage(t('profile.journalReady'));
     } catch {
-      setError('The gastronomic journal could not be exported.');
+      setError(t('profile.journalExportError'));
     } finally {
       setIsExportingJournal(false);
     }
@@ -456,28 +458,28 @@ function ProfileContent() {
       const nextState = !isPrivate;
       await axios.patch(`${API_BASE_URL}/api/auth/privacy`, { isPrivate: nextState });
       setIsPrivate(nextState);
-      setMessage(`Profile set to ${nextState ? 'private' : 'public'}.`);
+      setMessage(t(nextState ? 'profile.setPrivate' : 'profile.setPublic'));
       setError(null);
     } catch {
-      setError('Could not update privacy setting.');
+      setError(t('profile.privacyUpdateError'));
     }
   };
 
   // Block other user
   const blockUser = async () => {
     if (!profileId || !profile) return;
-    if (!window.confirm(`Are you sure you want to block ${profile?.username}?`)) return;
+    if (!window.confirm(t('profile.confirmBlockUser', { username: profile.username }))) return;
     try {
       await axios.post(
 		`${API_BASE_URL}/api/users/block/${profileId}`,
 		{},
 		{ withCredentials: true }
 	  );
-      setMessage(`User ${profile?.username} blocked.`);
+      setMessage(t('profile.userBlocked', { username: profile.username }));
       navigate('/dashboard'); // Redirect away from the blocked profile
     } catch (err) {
 		console.error('Error blocking user:', err);
-      	setError('Could not block user.');
+      setError(t('profile.blockUserError'));
     }
   };
 
@@ -490,17 +492,17 @@ function ProfileContent() {
       );
       setBlockedUsers((current) => current.filter((item) => item.user.id !== targetId));
       setProfile((current) => current && current.id === targetId ? { ...current, isBlocked: false } : current); 
-	  setMessage('User unblocked successfully.');
+	  setMessage(t('profile.userUnblocked'));
     } catch (err) {
       console.error('Error unblocking user:', err);
-      setError('Could not unblock user.');
+      setError(t('profile.unblockUserError'));
     }
   };
-  if (authLoading) return <main className="flex min-h-screen items-center justify-center bg-background font-sans text-sm text-muted">Loading session...</main>;
+  if (authLoading) return <main className="flex min-h-screen items-center justify-center bg-background font-sans text-sm text-muted">{t('app.loadingSession')}</main>;
   if (error && !profile) return <main className="min-h-screen bg-background p-8 text-text"><p>{error}</p></main>;
-  if (!profile) return <main className="min-h-screen bg-background p-8 text-muted">Loading profile...</main>;
+  if (!profile) return <main className="min-h-screen bg-background p-8 text-muted">{t('profile.loading')}</main>;
   const presence = profile?.status === 'ONLINE' ? 'online' : profile?.status === 'INGAME' ? 'ingame' : 'offline';
-  const memberSince = profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '';
+  const memberSince = profile?.createdAt ? new Date(profile.createdAt).toLocaleDateString(i18n.resolvedLanguage, { month: 'long', year: 'numeric' }) : '';
 
   return (
     <AppLayout>
@@ -511,41 +513,41 @@ function ProfileContent() {
             <div className="flex min-w-0 items-center gap-4 sm:gap-5">
               <Avatar name={profile.username} src={avatarPreview ?? profileImage(profile.profile?.avatarUrl)} presence={presence} size="xl" />
               <div className="min-w-0">
-                <div className="mb-2 flex flex-wrap items-center gap-2"><Badge tone={profile.status === 'ONLINE' ? 'success' : 'muted'}>{profile.status.toLowerCase()}</Badge><span className="profile-eyebrow">PERSONAL PROFILE</span></div>
+                <div className="mb-2 flex flex-wrap items-center gap-2"><Badge tone={profile.status === 'ONLINE' ? 'success' : 'muted'}>{t(`profile.presence.${profile.status.toLowerCase()}`)}</Badge><span className="profile-eyebrow">{t('profile.personalProfile')}</span></div>
                 <h1 className="break-words font-serif text-3xl tracking-[-0.04em] text-[#f2e5d2] sm:text-4xl">{profile.username}</h1>
-                <p className="mt-1 text-sm text-[#a88a83]">Member since {memberSince}</p>
+                <p className="mt-1 text-sm text-[#a88a83]">{t('profile.memberSince', { date: memberSince })}</p>
               </div>
             </div>
             {isOwnProfile && <div className="flex flex-wrap gap-2">
               <Button type="button" variant="secondary" onClick={() => void downloadJournal()} disabled={isExportingJournal}>
-                {isExportingJournal ? 'Preparing journal...' : 'Download journal'}
+                {isExportingJournal ? t('profile.preparingJournal') : t('profile.downloadJournal')}
               </Button>
-              <Button type="button" onClick={() => setIsEditing((current) => !current)}>{isEditing ? 'Close editor' : 'Edit profile'}</Button>
+              <Button type="button" onClick={() => setIsEditing((current) => !current)}>{isEditing ? t('profile.closeEditor') : t('profile.editProfile')}</Button>
             </div>}
-            {!isOwnProfile && (friendship?.status === 'NONE' || friendship?.status === 'DECLINED') && <Button type="button" onClick={() => void sendFriendRequest()}>+ Add friend</Button>}
-            {!isOwnProfile && friendship?.status === 'OUTGOING_PENDING' && <Badge tone="muted">Request sent</Badge>}
-            {!isOwnProfile && friendship?.status === 'ACCEPTED' && <Badge tone="success">Friends</Badge>}
-            {!isOwnProfile && friendship?.status === 'INCOMING_PENDING' && <div className="flex gap-2"><Button type="button" onClick={() => void respondToFriendRequest('accept')}>Accept</Button><Button type="button" variant="ghost" onClick={() => void respondToFriendRequest('reject')}>Reject</Button></div>}
-			{!isOwnProfile && (profile.isBlocked ? <Button type="button" variant="ghost" className="text-amber-400 hover:text-amber-300" onClick={() => void unblockUser(profile.id)}>Unblock user</Button> : <Button type="button" variant="ghost" className="text-red-400 hover:text-red-300" onClick={() => void blockUser()}>Block user</Button>)}
+            {!isOwnProfile && (friendship?.status === 'NONE' || friendship?.status === 'DECLINED') && <Button type="button" onClick={() => void sendFriendRequest()}>{t('profile.addFriend')}</Button>}
+            {!isOwnProfile && friendship?.status === 'OUTGOING_PENDING' && <Badge tone="muted">{t('profile.requestSent')}</Badge>}
+            {!isOwnProfile && friendship?.status === 'ACCEPTED' && <Badge tone="success">{t('profile.friends')}</Badge>}
+            {!isOwnProfile && friendship?.status === 'INCOMING_PENDING' && <div className="flex gap-2"><Button type="button" onClick={() => void respondToFriendRequest('accept')}>{t('notifications.accept')}</Button><Button type="button" variant="ghost" onClick={() => void respondToFriendRequest('reject')}>{t('notifications.reject')}</Button></div>}
+			{!isOwnProfile && (profile.isBlocked ? <Button type="button" variant="ghost" className="text-amber-400 hover:text-amber-300" onClick={() => void unblockUser(profile.id)}>{t('profile.unblockUser')}</Button> : <Button type="button" variant="ghost" className="text-red-400 hover:text-red-300" onClick={() => void blockUser()}>{t('profile.blockUser')}</Button>)}
           </div>
-            <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#e0bfb7]">{profile.profile?.bio || (isLockedPrivateProfile ? '' : 'No bio yet. Tell the community what you are cooking.')}</p>
+            <p className="mt-6 max-w-2xl text-base leading-relaxed text-[#e0bfb7]">{profile.profile?.bio || (isLockedPrivateProfile ? '' : t('profile.noBioPrompt'))}</p>
           </section>
 
           <div className="profile-grid">
             <div className="min-w-0">
         {isEditing && <section className="my-8 max-w-2xl border-b border-border pb-8">
           <div className="grid gap-5 sm:grid-cols-2">
-            <Input label="Username" value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} />
-            <Input label="Email address" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+            <Input label={t('auth.username')} value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} />
+            <Input label={t('auth.email')} type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
           </div>
-          <label className="mt-5 block text-xs font-medium text-text-soft">Bio
+          <label className="mt-5 block text-xs font-medium text-text-soft">{t('profile.bio')}
             <textarea value={form.bio} onChange={(event) => setForm({ ...form, bio: event.target.value })} rows={4} className="mt-1.5 w-full resize-y rounded-control border border-border bg-surface-raised px-4 py-2.5 text-sm text-text focus:border-primary focus:outline-none" />
           </label>
 		  {/* PUBLIC/PRIVATE PROFILE BUTTON GOES HERE */}
 		  <div className="mt-5 flex items-center justify-between rounded-control border border-border bg-surface-raised p-4">
             <div>
-              <p className="text-sm font-medium text-text">Private account</p>
-              <p className="text-xs text-muted">Only accepted friends will be able to see your posts and ratings.</p>
+              <p className="text-sm font-medium text-text">{t('profile.privateAccount')}</p>
+              <p className="text-xs text-muted">{t('profile.privateAccountDescription')}</p>
             </div>
             <button
               type="button"
@@ -580,14 +582,14 @@ function ProfileContent() {
             </div>
             <div className="mt-5 flex flex-wrap gap-3">
                 <Button type="button" onClick={() => void saveProfile()} disabled={isSavingProfile}>
-                  {isSavingProfile ? 'Saving...' : 'Save changes'}
+                  {isSavingProfile ? t('profile.saving') : t('profile.saveChanges')}
                 </Button>
                 <Button
                     type="button"
                     variant="secondary"
                     onClick={() => setIsAvatarDropzoneVisible((current) => !current)}
                 >
-                    {isAvatarDropzoneVisible ? 'Close avatar picker' : 'Change avatar'}
+                    {isAvatarDropzoneVisible ? t('profile.closeAvatarPicker') : t('profile.changeAvatar')}
                 </Button>
                 {profile?.profile?.avatarUrl?.startsWith('/uploads/') && (
                     <Button
@@ -595,7 +597,7 @@ function ProfileContent() {
                     variant="secondary"
                     onClick={() => void deleteAvatar()}
                     >
-                    Remove avatar
+                    {t('profile.removeAvatar')}
                     </Button>
                 )}
             </div>
@@ -607,7 +609,7 @@ function ProfileContent() {
           {isOwnProfile && <section className="mt-8 max-w-2xl space-y-8 border-y border-border py-6">
             {/* 1. Friends */}
 			<div>
-              <div className="flex items-center justify-between"><h2 className="font-serif text-2xl">Friends</h2><Badge tone="success">{friends.length}</Badge></div>
+              <div className="flex items-center justify-between"><h2 className="font-serif text-2xl">{t('profile.friends')}</h2><Badge tone="success">{friends.length}</Badge></div>
               <div className="mt-4 space-y-3">
                 {friends.length ? friends.map((friend) => (
                   <div key={friend.id} className="flex items-center justify-between gap-3 border border-border bg-surface p-3">
@@ -626,20 +628,20 @@ function ProfileContent() {
                       onClick={() => void removeFriend(friend)}
                       className="shrink-0 px-3 py-1 text-xs text-red-400 hover:bg-red-500/10"
                     >
-                      {removingFriendId === friend.id ? 'Removing...' : 'Remove'}
+                      {removingFriendId === friend.id ? t('profile.removing') : t('profile.remove')}
                     </Button>
                   </div>
-                )) : <p className="text-sm text-muted">Your accepted friends will appear here.</p>}
+                )) : <p className="text-sm text-muted">{t('profile.friendsEmpty')}</p>}
               </div>
             </div>
 			{/* 2. Requests */}
             <div>
-              <div className="flex items-center justify-between"><h2 className="font-serif text-2xl">Friend requests</h2><Badge tone="accent">{incomingRequests.length + outgoingRequests.length} pending</Badge></div>
-              <div className="mt-4 space-y-3">{incomingRequests.map((request) => <div key={request.id} className="flex items-center justify-between gap-3 border border-border bg-surface p-3"><div className="flex items-center gap-3"><Avatar name={request.sender.username} src={profileImage(request.sender.profile?.avatarUrl)} size="sm" /><span className="text-sm font-semibold">{request.sender.username}</span></div><div className="flex gap-2"><Button type="button" onClick={() => void respondToFriendRequest('accept', request.id)} className="px-3 py-1 text-xs">Accept</Button><Button type="button" variant="ghost" onClick={() => void respondToFriendRequest('reject', request.id)} className="px-3 py-1 text-xs">Reject</Button></div></div>)}{outgoingRequests.map((request) => <div key={request.id} className="flex items-center justify-between gap-3 border border-border bg-surface p-3"><div className="flex items-center gap-3"><Avatar name={request.receiver.username} src={profileImage(request.receiver.profile?.avatarUrl)} size="sm" /><span className="text-sm text-muted">Waiting for {request.receiver.username}</span></div><Button type="button" variant="ghost" onClick={() => void cancelFriendRequest(request.id)} className="px-3 py-1 text-xs text-primary-soft">Cancel</Button></div>)}{!incomingRequests.length && !outgoingRequests.length && <p className="text-sm text-muted">No pending requests.</p>}</div>
+              <div className="flex items-center justify-between"><h2 className="font-serif text-2xl">{t('profile.friendRequests')}</h2><Badge tone="accent">{t('profile.pendingCount', { count: incomingRequests.length + outgoingRequests.length })}</Badge></div>
+              <div className="mt-4 space-y-3">{incomingRequests.map((request) => <div key={request.id} className="flex items-center justify-between gap-3 border border-border bg-surface p-3"><div className="flex items-center gap-3"><Avatar name={request.sender.username} src={profileImage(request.sender.profile?.avatarUrl)} size="sm" /><span className="text-sm font-semibold">{request.sender.username}</span></div><div className="flex gap-2"><Button type="button" onClick={() => void respondToFriendRequest('accept', request.id)} className="px-3 py-1 text-xs">{t('notifications.accept')}</Button><Button type="button" variant="ghost" onClick={() => void respondToFriendRequest('reject', request.id)} className="px-3 py-1 text-xs">{t('notifications.reject')}</Button></div></div>)}{outgoingRequests.map((request) => <div key={request.id} className="flex items-center justify-between gap-3 border border-border bg-surface p-3"><div className="flex items-center gap-3"><Avatar name={request.receiver.username} src={profileImage(request.receiver.profile?.avatarUrl)} size="sm" /><span className="text-sm text-muted">{t('profile.waitingFor', { username: request.receiver.username })}</span></div><Button type="button" variant="ghost" onClick={() => void cancelFriendRequest(request.id)} className="px-3 py-1 text-xs text-primary-soft">{t('common.cancel')}</Button></div>)}{!incomingRequests.length && !outgoingRequests.length && <p className="text-sm text-muted">{t('profile.noPendingRequests')}</p>}</div>
             </div>
 			<div>
               <div className="flex items-center justify-between">
-                <h2 className="font-serif text-2xl">Blocked users</h2>
+                <h2 className="font-serif text-2xl">{t('profile.blockedUsers')}</h2>
                 <Badge tone="muted">{blockedUsers.length}</Badge>
               </div>
               <div className="mt-4 space-y-3">
@@ -656,12 +658,12 @@ function ProfileContent() {
                         onClick={() => void unblockUser(item.user.id)}
                         className="px-3 py-1 text-xs text-red-400 hover:text-red-300"
                       >
-                        Unblock
+                        {t('profile.unblockUser')}
                       </Button>
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted">No blocked users.</p>
+                  <p className="text-sm text-muted">{t('profile.noBlockedUsers')}</p>
                 )}
               </div>
             </div>
@@ -674,14 +676,14 @@ function ProfileContent() {
                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface-raised text-2xl border border-border">
                   🔒
 				</span>
-                <h2 className="mt-4 font-serif text-2xl tracking-tight">This account is private</h2>
+                <h2 className="mt-4 font-serif text-2xl tracking-tight">{t('profile.privateTitle')}</h2>
                 <p className="mt-2 max-w-md text-sm text-muted">
-                  {profile.message || 'Follow or become friends with this user to see their recipe reviews, ratings, and shared posts.'}
+                  {profile.message || t('profile.privateDescription')}
                 </p>
                 {friendship?.status === 'NONE' && (
                   <div className="mt-6">
                     <Button type="button" onClick={() => void sendFriendRequest()}>
-                      Send friend request
+                      {t('profile.sendFriendRequest')}
                     </Button>
                   </div>
                 )}
@@ -690,12 +692,12 @@ function ProfileContent() {
               <>
         	    <Tabs 
 					tabs={[
-						{ id: 'overview', label: 'Overview' }, 
-						{ id: 'dish-reviews', label: 'Dish reviews' },
-            { id: 'favorite-restaurants', label: 'Favorite restaurants' },
-						{ id: 'posts', label: 'Posts' },
-            ...(isOwnProfile ? [{ id: 'liked-posts', label: 'Liked posts' }] : []),
-						...(isOwnProfile ? [{ id: 'privacy', label: 'Security & Privacy' }] : [])
+						{ id: 'overview', label: t('profile.tabs.overview') },
+						{ id: 'dish-reviews', label: t('profile.tabs.dishReviews') },
+            { id: 'favorite-restaurants', label: t('profile.tabs.favoriteRestaurants') },
+						{ id: 'posts', label: t('profile.tabs.posts') },
+            ...(isOwnProfile ? [{ id: 'liked-posts', label: t('profile.tabs.likedPosts') }] : []),
+						...(isOwnProfile ? [{ id: 'privacy', label: t('profile.tabs.securityPrivacy') }] : [])
 					]} 
 					activeTab={activeTab} 
 					onChange={setActiveTab} 
@@ -703,20 +705,20 @@ function ProfileContent() {
           	    {activeTab === 'overview' && profile.stats ? (
 				  <div className="mt-8 grid gap-6 md:grid-cols-3">
 				    <div className="border-l-2 border-primary px-5">
-					  <p className="text-sm text-muted">Recipes rated</p>
+					  <p className="text-sm text-muted">{t('profile.recipesRated')}</p>
 					  <p className="mt-2 font-serif text-3xl text-text">{profile.stats.recipesRated}</p>
 				    </div>
 				    <div className="border-l-2 border-primary px-5">
-				      <p className="text-sm text-muted">Average recipe rating</p>
+				      <p className="text-sm text-muted">{t('profile.averageRecipeRating')}</p>
 					  <p className="mt-2 font-serif text-3xl text-text">{profile.stats.averageRecipeRating || '--'}<span className="ml-1 text-base text-muted">/ 5</span></p>
 				    </div>
 				    <div className="border-l-2 border-primary px-5">
-					  <p className="text-sm text-muted">Favourite ingredients</p>
+					  <p className="text-sm text-muted">{t('profile.favoriteIngredients')}</p>
 				      <div className="mt-2 flex flex-wrap gap-2">
 						{profile.stats.favoriteIngredients?.length ? (
 						  profile.stats.favoriteIngredients.map((ingredient) => <Badge key={ingredient} tone="accent">{ingredient}</Badge>)
 						) : (
-						  <span className="font-serif text-lg text-text">Not rated yet</span>
+						  <span className="font-serif text-lg text-text">{t('profile.notRatedYet')}</span>
 					    )}
 					  </div>
 				    </div>
@@ -729,7 +731,7 @@ function ProfileContent() {
 						<div className="flex items-start justify-between gap-3">
 							<div className="min-w-0 flex-1">
 								<p className="text-[10px] font-bold tracking-[1.6px] text-[#fabc4d] uppercase">
-									{CUISINE_LABELS[review.cuisine] ?? review.cuisine}
+									{t(`cuisines.${review.cuisine}`, { defaultValue: CUISINE_LABELS[review.cuisine] ?? review.cuisine })}
 								</p>
 								<h2 className="mt-2 line-clamp-2 text-[18px] leading-snug tracking-[-0.02em] text-[#e6e1df] transition-colors group-hover:text-[#fabc4d]">
 									{review.name}
@@ -751,15 +753,15 @@ function ProfileContent() {
 							<p className="mt-4 line-clamp-2 text-[13px] leading-5 text-[#a88a83]">{review.comment}</p>
 						)}
 						<div className="mt-5 flex items-center justify-between gap-3 border-t border-white/5 pt-3">
-							<span className="text-[11px] text-[#a88a83]">Dish review</span>
+							<span className="text-[11px] text-[#a88a83]">{t('profile.dishReview')}</span>
 							<span className="text-[10px] tracking-[1px] text-[#a88a83] uppercase transition-colors group-hover:text-[#fabc4d]">
-								Rated
+								{t('profile.rated')}
 							</span>
 						</div>
 					  </article>
 				    ))
 				  ) : (
-				    <p className="text-[#a88a83]">Dish reviews will appear after you review a dish.</p>
+				    <p className="text-[#a88a83]">{t('profile.dishReviewsEmpty')}</p>
 				  )}
 			    </div>
           ) : activeTab === 'favorite-restaurants' ? (
@@ -770,14 +772,14 @@ function ProfileContent() {
                 ))
               ) : (
                 <p className="text-[#a88a83]">
-                  Favorite restaurants will appear here.
+                  {t('profile.favoriteRestaurantsEmpty')}
                 </p>
               )}
             </div>
 			  ) : activeTab === 'posts' ? (
 			    <div className="mt-8 space-y-4">
 				  {profilePostsLoading && !profilePosts.length ? (
-					<Loader label="Loading posts" />
+					<Loader label={t('profile.loadingPosts')} />
 				  ) : profilePosts.length ? (
 					profilePosts.map((post) => (
 						<SocialPostCard
@@ -792,16 +794,16 @@ function ProfileContent() {
 						/>
 					))
 				  ) : ( 
-				    <p className="text-muted">No visible posts yet.</p>
+				    <p className="text-muted">{t('profile.noVisiblePosts')}</p>
 				  )}
 				  <div ref={profilePostsEndRef} className="min-h-16">
-					{profilePostsLoading && <Loader label="Loading more posts" />}
+					{profilePostsLoading && <Loader label={t('profile.loadingMorePosts')} />}
 				  </div>
 			    </div>
 		      ) : activeTab === 'liked-posts' && isOwnProfile ? (
 			    <div className="mt-8 space-y-4">
 				  {likedPostsLoading && !likedPosts.length ? (
-					<Loader label="Loading liked posts" />
+					<Loader label={t('profile.loadingLikedPosts')} />
 				  ) : likedPosts.length ? (
 					likedPosts.map((post) => (
 						<SocialPostCard
@@ -819,10 +821,10 @@ function ProfileContent() {
 						/>
 					))
 				  ) : (
-				    <p className="text-muted">Posts you like will appear here.</p>
+				    <p className="text-muted">{t('profile.likedPostsEmpty')}</p>
 				  )}
 				  <div ref={likedPostsEndRef} className="min-h-16">
-					{likedPostsLoading && <Loader label="Loading more liked posts" />}
+					{likedPostsLoading && <Loader label={t('profile.loadingMoreLikedPosts')} />}
 				  </div>
 			    </div>
 		      ) : activeTab === 'privacy' && isOwnProfile ? (
@@ -839,33 +841,33 @@ function ProfileContent() {
             <aside className="profile-aside">
               <section className="profile-panel">
                 <div className="profile-panel-heading">
-                  <p className="profile-eyebrow">PROFILE DETAILS</p>
+                  <p className="profile-eyebrow">{t('profile.details')}</p>
                   <span className={`profile-status-dot ${presence}`} />
                 </div>
                 <dl className="profile-details">
-                  <div><dt>USERNAME</dt><dd>@{profile.username}</dd></div>
-                  <div><dt>ACCOUNT</dt><dd>{isPrivate ? 'Private' : 'Public'}</dd></div>
-                  <div><dt>MEMBER SINCE</dt><dd>{memberSince}</dd></div>
+                  <div><dt>{t('auth.username').toUpperCase()}</dt><dd>@{profile.username}</dd></div>
+                  <div><dt>{t(isPrivate ? 'profile.private' : 'profile.public').toUpperCase()}</dt><dd>{t(isPrivate ? 'profile.private' : 'profile.public')}</dd></div>
+                  <div><dt>{t('profile.memberSinceLabel').toUpperCase()}</dt><dd>{memberSince}</dd></div>
                 </dl>
               </section>
               <section className="profile-panel">
                 <div className="profile-panel-heading">
-                  <p className="profile-eyebrow">CULINARY STATS</p>
-                  <span className="text-xs text-[#a88a83]">ALL TIME</span>
+                  <p className="profile-eyebrow">{t('profile.culinaryStats')}</p>
+                  <span className="text-xs text-[#a88a83]">{t('profile.allTime')}</span>
                 </div>
                 <div className="profile-stat-list">
-                  <div><span>Recipes rated</span><strong>{profile.stats?.recipesRated ?? 0}</strong></div>
-                  <div><span>Average rating</span><strong>{profile.stats?.averageRecipeRating || '--'}<small>/5</small></strong></div>
+                  <div><span>{t('profile.recipesRated')}</span><strong>{profile.stats?.recipesRated ?? 0}</strong></div>
+                  <div><span>{t('profile.averageRating')}</span><strong>{profile.stats?.averageRecipeRating || '--'}<small>/5</small></strong></div>
                 </div>
-                <p className="mt-5 text-[10px] font-bold tracking-[1.6px] text-[#a88a83] uppercase">Favorite ingredients</p>
+                <p className="mt-5 text-[10px] font-bold tracking-[1.6px] text-[#a88a83] uppercase">{t('profile.favoriteIngredients')}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {profile.stats?.favoriteIngredients?.length ? profile.stats.favoriteIngredients.map((ingredient) => <Badge key={ingredient} tone="accent">{ingredient}</Badge>) : <span className="text-sm text-[#a88a83]">Not rated yet</span>}
+                  {profile.stats?.favoriteIngredients?.length ? profile.stats.favoriteIngredients.map((ingredient) => <Badge key={ingredient} tone="accent">{ingredient}</Badge>) : <span className="text-sm text-[#a88a83]">{t('profile.notRatedYet')}</span>}
                 </div>
               </section>
               <section className="profile-panel profile-panel-accent">
-                <p className="profile-eyebrow">YOUR SPACE</p>
-                <h2 className="mt-2 font-serif text-2xl text-[#f2e5d2]">{isOwnProfile ? 'Shape your culinary identity.' : `Discover ${profile.username}'s table.`}</h2>
-                <p className="mt-3 text-xs leading-5 text-[#bfa99b]">{isOwnProfile ? 'Keep your profile current so the community knows what you enjoy.' : 'Explore dish reviews, favorite restaurants and shared posts.'}</p>
+                <p className="profile-eyebrow">{t('profile.yourSpace')}</p>
+                <h2 className="mt-2 font-serif text-2xl text-[#f2e5d2]">{t(isOwnProfile ? 'profile.ownSpaceTitle' : 'profile.otherSpaceTitle', { username: profile.username })}</h2>
+                <p className="mt-3 text-xs leading-5 text-[#bfa99b]">{t(isOwnProfile ? 'profile.ownSpaceDescription' : 'profile.otherSpaceDescription')}</p>
               </section>
             </aside>
           </div>

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import UploadCloud from './Elements/UploadCloud';
 import Close from './Elements/Close';
 import AlertCircle from './Elements/AlertCircle';
+import { useTranslation } from 'react-i18next';
 
 // 1. Contract / type definition
 interface ImageDropzoneProps {
@@ -21,6 +22,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
   uploadProgress = 0,
   variant = 'post',
 }) => {
+  const { t } = useTranslation();
   // 1. State to detect when the user is dragging a file over the area (to change the border/color)
   const [isDragging, setIsDragging] = useState<boolean>(false);
   // 2. State for the preview URL (starts with the current photo if one exists)
@@ -43,14 +45,14 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
     // Validate MIME type (valid images only)
     const allowedTypes = ['image/jpeg', 'image/png'];
     if (!allowedTypes.includes(file.type)) {
-      setErrorMessage('Invalid format. Only images are allowed (JPG, PNG).');
+      setErrorMessage(t('imageDropzone.invalidFormat'));
       return;
     }
 
     // Validate size (maximum 2 MB)
     const maxSizeBytes = 2 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
-      setErrorMessage('The image exceeds the maximum allowed weight (2 MB).');
+      setErrorMessage(t('imageDropzone.tooLarge'));
       return;
     }
 
@@ -124,7 +126,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               <div className="relative group">
                 <img
                   src={previewUrl}
-                  alt="Image preview"
+                  alt={t('imageDropzone.preview')}
                   className={
                     variant === 'avatar'
                       ? 'w-28 h-28 rounded-full object-cover shadow-md border-2 border-secondary mx-auto'
@@ -139,7 +141,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
                       handleClear();
                     }}
                     className="absolute -top-2 -right-2 p-1.5 bg-red-600 text-white rounded-full hover:bg-red-700 transition shadow"
-                    title="Remove image"
+                    title={t('imageDropzone.remove')}
                   >
                     <Close />
                   </button>
@@ -160,10 +162,10 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
               <p className="text-sm font-medium text-text text-text-soft">
                 {selectedFile
                   ? selectedFile.name
-                  : `Drag and drop your ${variant === 'avatar' ? 'avatar' : 'image'} here, or click to explore`}
+                  : t(variant === 'avatar' ? 'imageDropzone.dropAvatar' : 'imageDropzone.dropImage')}
               </p>
               <p className="text-xs text-text text-text-soft">
-                PNG or JPG (máx. 2MB)
+                {t('imageDropzone.allowedFormats')}
               </p>
             </div>
           </div>
@@ -172,7 +174,7 @@ export const ImageDropzone: React.FC<ImageDropzoneProps> = ({
           {isUploading && (
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-semibold text-text text-text-soft">
-                <span>Subiendo archivo...</span>
+                <span>{t('imageDropzone.uploading')}</span>
                 <span>{uploadProgress}%</span>
               </div>
               <div className="w-full h-2 bg-gray-200 bg-gray-700 rounded-full overflow-hidden">

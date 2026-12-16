@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { Footer } from "./Footer";
+import { LanguageSwitcher } from "./LanguageSwitcher";
+import { useTranslation } from "react-i18next";
 import {
   getNotificationActionLabel,
   getNotificationMessage,
@@ -30,10 +32,10 @@ const API_BASE_URL =
       : "";
 
 const NAV_ITEMS = [
-  { id: "flux", label: "HOME", icon: Compass, href: "/dashboard" },
-  { id: "curiosities", label: "EXPLORE", icon: Search, href: "/discover" },
-  { id: "salons", label: "MESSAGES", icon: MessageCircle, href: "/chat" },
-  { id: "atelier", label: "NOTIFICATIONS", icon: Bell, href: "/notifications" },
+  { id: "flux", label: "home", icon: Compass, href: "/dashboard" },
+  { id: "curiosities", label: "explore", icon: Search, href: "/discover" },
+  { id: "salons", label: "messages", icon: MessageCircle, href: "/chat" },
+  { id: "atelier", label: "notifications", icon: Bell, href: "/notifications" },
 ];
 
 interface AppLayoutProps {
@@ -57,9 +59,10 @@ export default function AppLayout({
   fullHeight = false,
 }: AppLayoutProps) {
   const { user, logout } = useAuth();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const username = user?.username ?? "User";
+  const username = user?.username ?? t("common.user");
   const {
     notification,
     incomingNotification,
@@ -120,7 +123,7 @@ export default function AppLayout({
   }, [isNavOpen]);
 
   return (
-    <div className={`relative flex w-full max-w-[100vw] overflow-x-hidden bg-[#141312] font-['Liberation_Serif',serif] text-[#e6e1df] lg:pl-[288px] ${
+    <div className={`relative flex w-full max-w-[100vw] overflow-x-clip bg-[#141312] font-['Liberation_Serif',serif] text-[#e6e1df] lg:pl-[288px] ${
       fullHeight ? "h-dvh overflow-hidden" : "min-h-screen"
     }`}>
       {toastNotification && (
@@ -142,16 +145,16 @@ export default function AppLayout({
               }}
             >
               <p className="text-[10px] font-bold tracking-[1.8px] text-[#fabc4d] uppercase">
-                New notification
+                {t("notifications.newNotification")}
               </p>
-              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{getNotificationMessage(toastNotification)}</p>
+              <p className="mt-1 text-sm leading-5 text-[#e6e1df]">{getNotificationMessage(toastNotification, t)}</p>
               <p className="mt-2 text-[10px] tracking-[1px] text-[#a88a83] uppercase">
-                {getNotificationActionLabel(toastNotification.type)}
+                {getNotificationActionLabel(toastNotification.type, t)}
               </p>
             </button>
             <button
               type="button"
-              aria-label="Close notification"
+              aria-label={t("notifications.closeNotification")}
               onClick={() => setToastNotification(undefined)}
               className="text-[#a88a83] transition-colors hover:text-[#e6e1df]"
             >
@@ -166,7 +169,7 @@ export default function AppLayout({
       {isNavOpen && (
         <button
           type="button"
-          aria-label="Close navigation"
+          aria-label={t("navigation.closeNavigation")}
           className="fixed inset-0 z-30 bg-black/60 lg:hidden"
           onClick={() => setIsNavOpen(false)}
         />
@@ -181,15 +184,15 @@ export default function AppLayout({
           <div className="flex h-[64px] items-center justify-between border-b border-white/5 px-5 sm:h-[80px] sm:px-6">
             <div>
               <p className="text-[11px] font-bold tracking-[2.75px] text-[#fabc4d] uppercase">
-                MAIN DASHBOARD
+                {t("navigation.mainDashboard")}
               </p>
-              <h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">My Space</h2>
+              <h2 className="text-[20px] font-bold tracking-[-0.5px] text-[#e6e1df]">{t("navigation.mySpace")}</h2>
             </div>
             <div className="flex items-center gap-2">
               <ChefHat aria-hidden="true" className="h-4 w-4 text-[#fabc4d]" strokeWidth={1.5} />
               <button
                 type="button"
-                aria-label="Close menu"
+                aria-label={t("navigation.closeMenu")}
                 onClick={() => setIsNavOpen(false)}
                 className="flex size-8 items-center justify-center text-[#a88a83] hover:text-[#e6e1df] lg:hidden"
               >
@@ -200,9 +203,9 @@ export default function AppLayout({
 
           <div className="px-4 pt-6">
             <p className="px-3 pb-2 text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase">
-              MENU
+              {t("navigation.menu")}
             </p>
-            <nav aria-label="Main navigation" className="flex flex-col gap-1">
+            <nav aria-label={t("navigation.main")} className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
                 const isActive = location.pathname === item.href;
                 return (
@@ -220,7 +223,7 @@ export default function AppLayout({
                     }`}
                   >
                     <item.icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span>{item.label}</span>
+                    <span>{t(`navigation.${item.label}`)}</span>
                   </button>
                 );
               })}
@@ -236,7 +239,7 @@ export default function AppLayout({
           <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <button
               type="button"
-              aria-label="Open menu"
+              aria-label={t("navigation.openMenu")}
               aria-expanded={isNavOpen}
               onClick={() => setIsNavOpen(true)}
               className="flex size-9 shrink-0 items-center justify-center border border-white/5 bg-[#211f1e] hover:border-white/20 lg:hidden"
@@ -248,23 +251,24 @@ export default function AppLayout({
               <div className="min-w-0">
                 <p className="truncate text-[18px] font-bold tracking-[-0.5px] text-[#e6e1df] sm:text-[20px]">TasteSync</p>
                 <p className="hidden text-[11px] font-bold tracking-[2.2px] text-[#a88a83] uppercase sm:block">
-                  RESTAURANT & DISHES
+                  {t("navigation.restaurantAndDishes")}
                 </p>
               </div>
             </div>
             <div className="hidden items-center gap-1.5 border border-amber-500/10 bg-[#1d1b1a] px-3 py-1 md:flex">
               <span className="size-1.5 rounded-full bg-[#fabc4d]" />
               <span className="text-[11px] font-bold tracking-[1.98px] text-[#fabc4d] uppercase">
-                ONLINE
+                {t("navigation.online")}
               </span>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-4">
             <div className="relative flex items-center gap-1 border-r border-white/5 pr-2 sm:gap-2 sm:pr-4">
+              <LanguageSwitcher />
               <button
                 type="button"
-                aria-label="Saved items"
+                aria-label={t("notifications.savedItems")}
                 aria-pressed={isSaved}
                 onClick={onToggleSaved ?? (() => navigate("/dashboard"))}
                 className="flex size-9 items-center justify-center hover:bg-white/5"
@@ -278,7 +282,7 @@ export default function AppLayout({
               <button
                 type="button"
                 onClick={() => setIsNotificationOpen((current) => !current)}
-                aria-label="Notifications"
+                aria-label={t("navigation.notifications")}
                 aria-expanded={isNotificationOpen}
                 className="relative flex size-9 items-center justify-center hover:bg-white/5"
               >
@@ -292,15 +296,15 @@ export default function AppLayout({
               {isNotificationOpen && (
                 <div
                   role="dialog"
-                  aria-label="Notification preview"
+                  aria-label={t("notifications.preview")}
                   className="absolute top-[calc(100%+8px)] right-0 z-30 w-[min(360px,calc(100vw-1.5rem))] border border-white/10 bg-[#211f1e] p-4 text-left shadow-2xl shadow-black/40"
                 >
                   <div className="flex items-start justify-between gap-4 border-b border-white/5 pb-3">
                     <div>
                       <p className="text-[11px] font-bold tracking-[2px] text-[#fabc4d] uppercase">
-                        NOTIFICATION CENTER
+                        {t("notifications.center")}
                       </p>
-                      <h2 className="mt-1 text-[20px] text-[#e6e1df]">Notifications</h2>
+                      <h2 className="mt-1 text-[20px] text-[#e6e1df]">{t("navigation.notifications")}</h2>
                     </div>
                     {notification.length > 0 && (
                       <div className="flex flex-col items-end gap-1">
@@ -310,7 +314,7 @@ export default function AppLayout({
                             onClick={() => void markAllAsRead()}
                             className="text-[10px] tracking-[0.5px] text-[#a88a83] uppercase hover:text-[#fabc4d]"
                           >
-                            Mark all as read
+                            {t("notifications.markAllRead")}
                           </button>
                         )}
                         <button
@@ -318,7 +322,7 @@ export default function AppLayout({
                           onClick={() => void dismissAllNotifications()}
                           className="text-[10px] tracking-[0.5px] text-red-300 uppercase hover:text-red-200"
                         >
-                          Delete all
+                          {t("notifications.deleteAll")}
                         </button>
                       </div>
                     )}
@@ -331,7 +335,7 @@ export default function AppLayout({
                   <div className="max-h-64 overflow-y-auto py-2">
                     {notification.length === 0 ? (
                       <p className="py-5 text-center text-[12px] text-[#a88a83]">
-                        You have no new notifications.
+                        {t("notifications.emptyPreview")}
                       </p>
                     ) : (
                       notification.slice(0, 5).map((item) => (
@@ -349,9 +353,9 @@ export default function AppLayout({
                                 navigateToNotification(navigate, item);
                               }}
                             >
-                              <span className="block text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item)}</span>
+                              <span className="block text-[12px] leading-5 text-[#e6e1df]">{getNotificationMessage(item, t)}</span>
                               <p className="mt-1 text-[10px] tracking-[0.6px] text-[#a88a83] uppercase">
-                                {getNotificationTypeLabel(item.type)}
+                                {getNotificationTypeLabel(item.type, t)}
                               </p>
                             </button>
                             {item.type === "friend_request" && item.requestId && (
@@ -365,13 +369,13 @@ export default function AppLayout({
                                       setNotificationActionError(
                                         requestError instanceof Error
                                           ? requestError.message
-                                          : "Could not update the friend request.",
+                                          : t("notifications.updateFriendRequestError"),
                                       );
                                     });
                                   }}
                                   className="border border-[#fabc4d]/40 px-2 py-1 text-[10px] tracking-[1px] text-[#fabc4d] uppercase disabled:opacity-50"
                                 >
-                                  Accept
+                                  {t("notifications.accept")}
                                 </button>
                                 <button
                                   type="button"
@@ -382,20 +386,20 @@ export default function AppLayout({
                                       setNotificationActionError(
                                         requestError instanceof Error
                                           ? requestError.message
-                                          : "Could not update the friend request.",
+                                          : t("notifications.updateFriendRequestError"),
                                       );
                                     });
                                   }}
                                   className="border border-white/10 px-2 py-1 text-[10px] tracking-[1px] text-[#a88a83] uppercase disabled:opacity-50"
                                 >
-                                  Reject
+                                  {t("notifications.reject")}
                                 </button>
                               </span>
                             )}
                           </div>
                           <button
                             type="button"
-                            aria-label="Dismiss notification"
+                            aria-label={t("notifications.dismiss")}
                             onClick={() => void dismissNotification(item.id)}
                             className="shrink-0 text-[#a88a83] transition-colors hover:text-[#e6e1df]"
                           >
@@ -413,7 +417,7 @@ export default function AppLayout({
                     }}
                     className="mt-2 w-full border border-[#fabc4d]/30 bg-[#2b2a28] px-3 py-2 text-[11px] font-bold tracking-[1px] text-[#fabc4d] uppercase transition-colors hover:bg-[#fabc4d]/10"
                   >
-                    View all notifications
+                    {t("notifications.viewAll")}
                   </button>
                 </div>
               )}
@@ -427,7 +431,7 @@ export default function AppLayout({
               <div className="hidden text-right sm:block">
                 <p className="text-[12px] text-[#e6e1df]">{username}</p>
                 <p className="text-[11px] font-bold tracking-[0.55px] text-[#a88a83] uppercase">
-                  MY PROFILE
+                  {t("navigation.myProfile")}
                 </p>
               </div>
               {(() => {
@@ -458,6 +462,7 @@ export default function AppLayout({
 
 export function SidebarAccount({ onLogout }: { onLogout: () => void }) {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const username = user?.username ?? "User";
 
   return (
@@ -470,8 +475,8 @@ export function SidebarAccount({ onLogout }: { onLogout: () => void }) {
         <button
           type="button"
           onClick={onLogout}
-          title="Log out"
-          aria-label="Log out"
+          title={t("app.logout")}
+          aria-label={t("app.logout")}
           className="flex size-8 shrink-0 items-center justify-center border border-white/5 bg-[#141312] text-[#ffb4a1] transition-colors hover:border-[#ef6540]/40 hover:bg-[#ef6540]/10"
         >
           <LogOut aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
