@@ -152,11 +152,11 @@ const { t } = useTranslation();
 <Button>{t('common.cancel')}</Button>
 ```
 
-Keep user-generated content unchanged. The shared `LanguageSwitcher` cycles
-through English, Spanish, and French, saves the selection in local storage, and
-updates the document language. HTTP requests send the active language, and the
-backend localizes HTTP exception and validation messages to match. The live chat
-WebSocket also receives language changes for chat errors.
+Keep user-generated content unchanged. The shared `LanguageSwitcher` displays
+English, Spanish, and French as direct choices, saves the selection in local
+storage, and updates the document language. HTTP requests include the active
+language, and the backend localizes HTTP exceptions and validation messages.
+The live chat WebSocket also receives language changes for chat errors.
 
 ## Playground
 
