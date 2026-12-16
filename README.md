@@ -82,10 +82,10 @@ The Makefile automatically enables `docker-compose-gpu.yml` when `nvidia-smi` an
 make up COMPOSE_FILE=docker-compose-dev.yml
 ```
 
-The development stack sets `target: build` in both `backend/Dockerfile` and `frontend/Dockerfile` so containers stop at the `build` stage, mount local source directories as volumes, and run with live reload without Nginx:
-- Frontend (Vite dev server): `http://localhost:8080` (mapped to container port `5173`)
-- Backend (NestJS watch mode): `http://localhost:3000`
-- PostgreSQL: `localhost:5432`
+The development stack sets `target: build` in both `backend/Dockerfile` and `frontend/Dockerfile` so containers stop at the `build` stage, mount local source directories as volumes, and run with live reload behind the development Nginx:
+- Application (Vite dev server, backend and WebSockets): `https://localhost:8443`
+- HTTP entry point: `http://localhost:8080` (redirects to HTTPS)
+- Backend (NestJS watch mode) and PostgreSQL: private inside Docker
 - Monitoring stack: still started by `make up` and connected to `backend` over `ft_transcendence_shared`.
 
 Pass the same `COMPOSE_FILE=docker-compose-dev.yml` value to Make commands (`ps`, `logs`, `down`, `restart`, `push`, `seed`, `backup`, `restore`, `clean`) when managing the development stack.
@@ -184,7 +184,7 @@ make monitor-down  # Stop and remove monitoring containers
      ```sh
      docker compose -f docker-compose-prod.yml exec backend wget -qO- http://localhost:3000/metrics
      ```
-   - In **development (`docker-compose-dev.yml`)**, port `3000` is published, so you can visit `http://localhost:3000/metrics` directly.
+   - In **development (`docker-compose-dev.yml`)**, `/metrics` is available through the private backend service and can be inspected with `docker compose -f docker-compose-dev.yml exec backend wget -qO- http://localhost:3000/metrics`.
 
 ### How to access cAdvisor
 
