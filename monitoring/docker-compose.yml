@@ -1,0 +1,124 @@
+services:
+  cadvisor:
+      image: gcr.io/cadvisor/cadvisor:v0.49.1
+      container_name: cadvisor
+      hostname: cadvisor
+      restart: unless-stopped
+      privileged: true
+      devices:
+        - /dev/kmsg:/dev/kmsg
+# cAdvisor needs access to the host's system directories (:ro)
+# to monitor container and system-wide performance metrics (CPU, memory, disk, network) via the Linux kernel.
+      command:
+        - "--docker=unix:///run/docker-host.sock"
+        - "--docker_only=true"
+      volumes:
+        #Mounts the host's entire root filesystem as a virtual directory
+        - "/:/rootfs:ro"
+        #The directory containing the Docker daemon socket (docker.sock) and other system processes.
+        # cAdvisor reads the exact CPU, memory, and I/O usage assigned by the kernel cgroups to each process and container from here.
+        - "/sys:/sys:ro"
+        # Directory containing Docker's data and metadata, including container images, layers, and configuration files.
+        - "${DOCKER_SOCK:-/var/run/docker.sock}:/run/docker-host.sock"
+        #Information about physical disks and partitions connected to the operating system
+        - "/dev/disk/:/dev/disk:ro"
+      ports:
+        - "8081:8080"
+      networks:
+      - monitoring-net
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    configs:
+      - source: prometheus_cfg
+        target: /etc/prometheus/prometheus.yml
+      - source: alert_rules
+        target: /etc/prometheus/alert-rules.yml
+    volumes:
+    - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - monitoring-net
+  grafana:
+    build: ./grafana
+    container_name: grafana
+    restart: unless-stopped
+    volumes:
+      - grafana_data:/var/lib/grafana
+    environment:
+        GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+        GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    ports:
+      - "9000:3000"
+    networks:
+      - monitoring-net
+
+configs:
+  prometheus_cfg:
+    content: |
+        global:
+            scrape_interval: 15s
+        rule_files:
+            - /etc/prometheus/alert-rules.yml
+        scrape_configs:
+            - job_name: 'cadvisor'
+              scrape_interval: 5s
+              static_configs:
+                - targets: ['cadvisor:8080']
+            - job_name: 'backend'
+              metrics_path: /metrics
+              static_configs:
+                - targets: ['backend:3000']
+              scrape_interval: 5s
+  alert_rules:
+    content: |
+      groups:
+        - name: backend-alerts
+          rules:
+            - alert: BackendDown
+              expr: up{job="backend"} == 0
+              for: 1m
+              labels:
+                severity: critical
+              annotations:
+                summary: "Prometheus cannot scrape the backend"
+                description: "The backend target has been unreachable for more than one minute."
+
+            - alert: HighHttp5xxRate
+              expr: |
+                (
+                  sum(rate(http_requests_total{job="backend", status_code=~"5.."}[5m]))
+                  /
+                  sum(rate(http_requests_total{job="backend"}[5m]))
+                ) > 0.05
+                and
+                sum(rate(http_requests_total{job="backend"}[5m])) > 0.1
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "High HTTP 5xx error rate"
+                description: "More than 5% of backend requests have failed for 5 minutes."
+
+            - alert: HighHttpLatency
+              expr: |
+                histogram_quantile(
+                  0.95,
+                  sum by (le) (rate(http_request_duration_seconds_bucket{job="backend"}[5m]))
+                ) > 1
+              for: 5m
+              labels:
+                severity: warning
+              annotations:
+                summary: "High backend latency"
+                description: "The 95th percentile of HTTP latency is above 1 second."
+networks:
+  monitoring-net:
+      external: true
+      name: ft_transcendence_shared
+
+
+volumes:
+  grafana_data:
+  prometheus_data:

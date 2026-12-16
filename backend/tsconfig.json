@@ -1,16 +1,9 @@
+// tsconfig.json
 {
+  "extends": "./tsconfig.build.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "outDir": "dist",
-    "rootDir": ".",
-    "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true
+    "isolatedModules": true,
+    "types": ["node", "jest"],
   },
-  "typeAcquisition": {
-    "enable": true
-  },
-  "include": ["src", "routes", "middleware", "models", "types"]
+  "exclude": ["node_modules"]
 }

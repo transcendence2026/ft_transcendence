@@ -1,0 +1,109 @@
+services:
+  db:
+    image: postgres:15-alpine
+    build:
+      context: ./db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: transcendence
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d transcendence"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      target: build
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://postgres:postgrespassword@db:5432/transcendence?schema=public
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
+      BACKEND_URL: ${BACKEND_URL:-http://localhost:3000}
+      FORTY_TWO_CLIENT_ID: ${FORTY_TWO_CLIENT_ID:-dummy_id}
+      FORTY_TWO_CLIENT_SECRET: ${FORTY_TWO_CLIENT_SECRET:-dummy_secret}
+      FORTY_TWO_REDIRECT_URI: ${FORTY_TWO_REDIRECT_URI:-https://localhost:8443/api/auth/oauth/42/callback}
+      AI_PROVIDER_URL: ${AI_PROVIDER_URL:-http://ollama:11434/v1}
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      AI_API_KEY: ${AI_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    networks:
+      - default
+      - shared
+    command: sh -c "npm install --include=dev && npm run db:push && npm run start:dev"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+
+  frontend:
+    build:
+      context: ./frontend
+      target: build
+      args:
+        VITE_API_URL: ${VITE_API_URL:-https://localhost:8443}
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-https://localhost:8443}
+    command: sh -c "npm install --include=dev && npm run dev -- --host 0.0.0.0"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    depends_on:
+      - backend
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./proxy/certs:/etc/nginx/certs:ro
+      - ./frontend/nginx-dev.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/ollama-entrypoint.sh"]
+    environment:
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./docker/ollama-entrypoint.sh:/opt/ollama-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$${AI_MODEL}\" >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+
+volumes:
+  postgres_data:
+  backend_node_modules:
+  frontend_node_modules:
+  ollama_models:
+    external: true
+    name: ft_transcendence_ollama_models
+
+networks:
+  shared:
+    name: ft_transcendence_shared

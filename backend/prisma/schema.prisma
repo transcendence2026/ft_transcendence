@@ -1,0 +1,294 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// USERS AND PROFILES
+
+enum Role {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+enum Status {
+  OFFLINE
+  ONLINE
+}
+
+model User {
+  id                 String   @id @default(uuid())
+  email              String   @unique
+  username           String   @unique
+  passwordHash       String? // Optional if logged in via OAuth 42/Google
+  role               Role     @default(USER)
+  status             Status   @default(OFFLINE)
+  isPrivate          Boolean  @default(false)
+  isTwoFactorEnabled Boolean  @default(false)
+  twoFactorSecret    String?
+  hashedRefreshToken String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  //Relations
+  profile             Profile?
+  preference          Preference?
+  sentFriendships     Friendship[]         @relation("UserSentFriendships")
+  receivedFriendships Friendship[]         @relation("UserReceivedFriendships")
+  blockedUsers        Block[]              @relation("UserBlocks")
+  blockedBy           Block[]              @relation("UserBlockedBy")
+  posts               Post[]
+  reviews             Review[]
+  favoriteRestaurants FavoriteRestaurant[]
+  sentMessages        Message[]            @relation("UserSentMessages")
+  receivedMessages    Message[]            @relation("UserReceivedMessages")
+  notificationsSent   Notification[]       @relation("NotificationSender")
+  notifications       Notification[]       @relation("NotificationReceiver")
+  archivedConversations ConversationArchive[] @relation("ArchivedConversations")
+  conversationsArchivedByOthers ConversationArchive[] @relation("ArchivedConversationPeer")
+  postLikes           PostLike[]
+  postComments        PostComment[]
+}
+
+model Profile {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName String?
+  lastName  String?
+  avatarUrl String?  @default("default-avatar.png")
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PostLike {
+  id        String   @id @default(uuid())
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([postId, userId])
+  @@index([postId])
+  @@index([userId])
+}
+
+// GASTRONOMIC PREFERENCES
+
+enum Cuisine {
+  ITALIAN
+  JAPANESE
+  MEXICAN
+  INDIAN
+  FRENCH
+  SPANISH
+  THAI
+  AMERICAN
+  MEDITERRANEAN
+  CHINESE
+  KOREAN
+  VIETNAMESE
+}
+
+model Preference {
+  id     String @id @default(uuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  favoriteCuisines  Cuisine[] // e.g. ["Italian", "Japanese"]
+  spicyLevel        Int       @default(2) // 1 = mild ... 5 = very spicy
+  preferredPriceMin Int       @default(1) // matches Restaurant.priceRange (1-4)
+  preferredPriceMax Int       @default(4)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// SOCIAL AND RELATIONS
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model Friendship {
+  id         String           @id @default(uuid())
+  senderId   String
+  sender     User             @relation("UserSentFriendships", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User             @relation("UserReceivedFriendships", fields: [receiverId], references: [id], onDelete: Cascade)
+  status     FriendshipStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([senderId, receiverId])
+  @@index([senderId])
+  @@index([receiverId])
+}
+
+model Block {
+  id        String   @id @default(uuid())
+  blockerId String
+  blocker   User     @relation("UserBlocks", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("UserBlockedBy", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@index([blockerId])
+  @@index([blockedId])
+}
+
+// CONTENT, RESTAURANTS, DISHES, REVIEWS 
+
+model Post {
+  id        String      @id @default(uuid())
+  title     String
+  content   String
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  images    PostImage[]
+  likes     PostLike[]
+  comments  PostComment[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([authorId, createdAt])
+}
+
+model PostImage {
+  id     String @id @default(uuid())
+  url    String // URL o path 
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId])
+}
+
+model PostComment {
+  id        String   @id @default(uuid())
+  content   String
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([postId, createdAt])
+  @@index([authorId])
+}
+
+model Restaurant {
+  id         String   @id @default(uuid())
+  name       String
+  cuisine    Cuisine
+  priceRange Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  dishes              Dish[]
+  favoriteRestaurants FavoriteRestaurant[]
+
+  @@index([cuisine, priceRange])
+  @@index([createdAt, id])
+}
+
+model FavoriteRestaurant {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+
+  @@unique([userId, restaurantId])
+  @@index([userId])
+  @@index([restaurantId])
+}
+
+model Dish {
+  id           String     @id @default(uuid())
+  name         String
+  description  String?
+  price        Float
+  restaurantId String
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  reviews Review[]
+  tags    Tag[]    @relation("DishTags")
+
+  @@index([restaurantId])
+}
+
+model Tag {
+  id     String @id @default(uuid())
+  name   String @unique
+  dishes Dish[] @relation("DishTags")
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  rating    Int // Rating, e.g. from 1 to 5
+  comment   String?
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  dishId    String
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([authorId, dishId]) // One review per user for each dish
+  @@index([authorId])
+  @@index([dishId, rating])
+}
+
+// CHAT AND MESSAGING
+
+model Message {
+  id         String   @id @default(uuid())
+  text       String
+  senderId   String
+  sender     User     @relation("UserSentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("UserReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@index([senderId])
+  @@index([receiverId])
+}
+
+model ConversationArchive {
+  userId     String
+  user       User     @relation("ArchivedConversations", fields: [userId], references: [id], onDelete: Cascade)
+  peerId     String
+  peer       User     @relation("ArchivedConversationPeer", fields: [peerId], references: [id], onDelete: Cascade)
+  archivedAt DateTime @default(now())
+
+  @@id([userId, peerId])
+  @@index([peerId])
+}
+
+model Notification {
+  id         String   @id @default(uuid())
+  senderId   String
+  sender     User     @relation("NotificationSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId String
+  receiver   User     @relation("NotificationReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  type       String
+  message    String
+  requestId  String?
+  resourceId String?
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([receiverId, read, createdAt])
+}

@@ -1,0 +1,161 @@
+services:
+  nginx:
+    # Public entry point for HTTPS traffic with HTTP-to-HTTPS redirects.
+    build:
+      context: ./frontend
+    ports:
+      - "${HTTPS_PORT:-8443}:443"
+      - "${HTTP_PORT:-8080}:80"   # Redirects HTTP traffic (301) to HTTPS (8443).
+    volumes:
+      # Certificates are mounted read-only so they can be replaced without rebuilding.
+      - ./proxy/certs:/etc/nginx/certs:ro
+      - ./frontend/nginx.conf:/etc/nginx/nginx.conf:ro
+      # Share uploaded files with the backend while serving them read-only through Nginx.
+      - uploads_data:/usr/share/nginx/uploads:ro
+    networks:
+      - proxy-net
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Restart the proxy automatically unless it is stopped explicitly.
+    restart: unless-stopped
+  db:
+    image: postgres:15-alpine
+    # PostgreSQL is kept on the private backend network.
+    build:
+      context: ./db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      POSTGRES_DB: ${POSTGRES_DB:-transcendence}
+    # Keep the database inaccessible from the host by default.
+    networks:
+      - backend-net
+    volumes:
+      # Persist database data across container recreations.
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-transcendence}"]
+      # Backend startup waits for PostgreSQL to accept connections.
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    # API server and WebSocket gateway.
+    build:
+      context: ./backend
+    environment:
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgrespassword}@db:5432/${POSTGRES_DB:-transcendence}?schema=public}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-me}
+      FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
+      BACKEND_URL: ${BACKEND_URL:-http://localhost:3000}
+      FORTY_TWO_CLIENT_ID: ${FORTY_TWO_CLIENT_ID:-dummy_id}
+      FORTY_TWO_CLIENT_SECRET: ${FORTY_TWO_CLIENT_SECRET:-dummy_secret}
+      FORTY_TWO_REDIRECT_URI: ${FORTY_TWO_REDIRECT_URI:-https://localhost:8443/api/auth/oauth/42/callback}
+      AI_PROVIDER_URL: ${AI_PROVIDER_URL:-http://ollama:11434/v1}
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      AI_API_KEY: ${AI_API_KEY:-}
+      BACKUP_DIR: /app/backups
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-"TasteSync Privacy" <privacy@tastesync.local>}
+    networks:
+      # The backend can access the database and receive traffic from the proxy.
+      - backend-net
+      - proxy-net
+      - ai-net
+      - shared
+    expose:
+      # Expose port 3000 only to other services, not directly to the host.
+      - "3000"
+    # Initialize the schema before starting so a new database can become healthy.
+    command: sh -c "npm run db:push && npm run start:prod"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    volumes:
+      # Persist uploads and make them available to the Nginx container.
+      - uploads_data:/app/uploads
+      - ./backups:/app/backups:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/opt/ollama-entrypoint.sh"]
+    environment:
+      AI_MODEL: ${AI_MODEL:-qwen3:4b}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-5m}
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./docker/ollama-entrypoint.sh:/opt/ollama-entrypoint.sh:ro
+    networks:
+      - ai-net
+    healthcheck:
+      test: ["CMD-SHELL", "ollama show \"$${AI_MODEL}\" >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30s
+
+  backup:
+    # Automated pg_dump loop (default: once per day). Manual: make backup
+    image: postgres:15-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgrespassword}
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGDATABASE: ${POSTGRES_DB:-transcendence}
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_KEEP_COUNT: ${BACKUP_KEEP_COUNT:-14}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["/bin/sh", "/backup-loop.sh"]
+    networks:
+      - backend-net
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
+    networks:
+      - backend-net
+      - proxy-net
+    restart: unless-stopped
+
+networks:
+  # Frontend and Nginx communication network.
+  proxy-net:
+    driver: bridge
+  # Internal network that prevents direct external access to the database.
+  backend-net:
+    driver: bridge
+    internal: true
+  # Private to the backend and model service; not published to the host.
+  ai-net:
+    driver: bridge
+  shared:
+    name: ft_transcendence_shared
+
+volumes:
+  # Named volumes preserve state and dependencies between container restarts.
+  postgres_data:
+  uploads_data:
+  ollama_models:
+    external: true
+    name: ft_transcendence_ollama_models
