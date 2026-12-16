@@ -47,13 +47,6 @@ export const createMulterOptions = (subfolder: string): MulterOptions => ({
 
   // 3. Size limit (e.g., 2 MB).
   limits: {
-    fileSize: 1024 * 1024 * 2 - 1,
+    fileSize: 1024 * 1024 * 2,
   },
 });
-
-// export const createAvatarMulterOptions = (): MulterOptions => ({
-//   storage: memoryStorage(),
-//   limits: {
-//     fileSize: 1024 * 1024 * 2 - 1,
-//   },
-// });
