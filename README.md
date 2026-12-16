@@ -301,7 +301,7 @@ Key enums are `Role` (`USER`, `ADMIN`, `MODERATOR`), `Status` (`ONLINE`, `OFFLIN
 
 ## Modules
 
-The implementation claims 14 mandatory points plus 7 bonus points (21 points total).
+The implementation covers 14 mandatory points and additional bonus points.
 
 | Module | Type | Pts | Implementation |
 |---|---|---:|---|
